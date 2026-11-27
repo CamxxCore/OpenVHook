@@ -2,7 +2,9 @@
 #include "ScriptEngine.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\General.h"
+#include "..\Utility\GameImage.h"
 #include "..\DirectXHook\DirectXHook.h"
+#include "..\DirectXHook\DX12Hook.h"
 #include "..\Utility\PEImage.h"
 #include "Types.h"
 #include "..\Input\InputHook.h"
@@ -107,11 +109,9 @@ size_t ScriptManagerThread::LoadScripts() {
 	
 	LOG_PRINT( "Loading *.asi plugins" );
 
-	const std::string currentFolder = GetRunningExecutableFolder();
+	const auto loadPlugins = [&]( const std::string& asiFolder, const char * pattern ) {
 
-	const auto loadPlugins = [&]( const std::string& asiFolder ) {
-
-		const std::string asiSearchQuery = asiFolder + "\\*.asi";
+		const std::string asiSearchQuery = asiFolder + "\\" + pattern;
 
 		WIN32_FIND_DATAA fileData;
 		HANDLE fileHandle = FindFirstFileA( asiSearchQuery.c_str(), &fileData );
@@ -160,9 +160,18 @@ size_t ScriptManagerThread::LoadScripts() {
 		}
 	};
 
-	loadPlugins( currentFolder );
+	// The layer loads OpenVHook from its own plugin folder and does not recurse, so plugins live one level below.
+	if ( GetGameImage().id == GameId::GTAVI ) {
 
-	loadPlugins( currentFolder + "\\asi" );
+		const std::string scriptsFolder = GetOurModuleFolder() + "\\scripts";
+		loadPlugins( scriptsFolder, "*.asi" );
+		loadPlugins( scriptsFolder, "*.dll" );
+	} else {
+
+		const std::string currentFolder = GetRunningExecutableFolder();
+		loadPlugins( currentFolder, "*.asi" );
+		loadPlugins( currentFolder + "\\asi", "*.asi" );
+	}
 
 	LOG_PRINT( "Finished loading *.asi plugins" );
 
@@ -374,10 +383,22 @@ void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL 
 
 DLL_EXPORT uint64_t* getGlobalPtr(int index)
 {
+	if (globalTable.GlobalBasePtr == nullptr) {
+		return nullptr;
+	}
+
 	return (uint64_t*)globalTable.AddressOf(index);
 }
 
 BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
+
+	if (GetGameImage().id == GameId::GTAVI) {
+		return handle != -1 ? pools.FindSlotPoolObject(handle) : nullptr;
+	}
+
+	if (!pools.IsReady()) {
+		return nullptr;
+	}
 
 	if (handle != -1)
 	{
@@ -397,6 +418,14 @@ BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
 }
 
 int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
+
+	if (GetGameImage().id == GameId::GTAVI) {
+		return pools.CollectSlotPoolHandles(SlotPoolId::Vehicles, ScriptHandleGTAVI::TypeVehicle, array, arraySize);
+	}
+
+	if (!pools.IsReady()) {
+		return 0;
+	}
 
 	int index = 0;
 
@@ -420,6 +449,10 @@ int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 
 int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 
+	if (!pools.IsReady()) {
+		return 0;
+	}
+
 	int index = 0;
 
 	auto pedPool = pools.GetPedPool();
@@ -441,6 +474,10 @@ int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 }
 
 int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
+
+	if (!pools.IsReady()) {
+		return 0;
+	}
 
 	int index = 0;
 
@@ -464,6 +501,10 @@ int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
 
 int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
 
+	if (!pools.IsReady()) {
+		return 0;
+	}
+
 	int index = 0;
 
 	auto pickupPool = pools.GetPickupsPool();
@@ -484,8 +525,17 @@ int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
 	return index;
 }
 
+static bool UsesD3D12() {
+
+	return GetGameImage().id == GameId::GTAVI;
+}
+
 DLL_EXPORT int createTexture(const char* fileName)
-{	
+{
+	if (UsesD3D12()) {
+		return g_D3D12Hook.CreateTexture(fileName);
+	}
+
 	return g_D3DHook.CreateTexture(fileName);
 }
 
@@ -494,6 +544,12 @@ DLL_EXPORT void drawTexture(int id, int index, int level, int time,
 	float posX, float posY, float rotation, float screenHeightScaleFactor,
 	float r, float g, float b, float a)
 {
+	if (UsesD3D12()) {
+		g_D3D12Hook.DrawTexture(id, index, level, time, sizeX, sizeY, centerX, centerY,
+			posX, posY, rotation, screenHeightScaleFactor, r, g, b, a);
+		return;
+	}
+
 	g_D3DHook.DrawTexture(id, index, level, time,
 		sizeX, sizeY, centerX, centerY,
 		posX, posY, rotation, screenHeightScaleFactor,
@@ -512,12 +568,22 @@ DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function)
 }
 
 /* D3d SwapChain */
-DLL_EXPORT void presentCallbackRegister(PresentCallback cb) 
+DLL_EXPORT void presentCallbackRegister(PresentCallback cb)
 {
+	if (UsesD3D12()) {
+		g_D3D12Hook.AddCallback(cb);
+		return;
+	}
+
 	g_D3DHook.AddCallback(cb);
 }
 
-DLL_EXPORT void presentCallbackUnregister(PresentCallback cb) 
+DLL_EXPORT void presentCallbackUnregister(PresentCallback cb)
 {
+	if (UsesD3D12()) {
+		g_D3D12Hook.RemoveCallback(cb);
+		return;
+	}
+
 	g_D3DHook.RemoveCallback(cb);
 }

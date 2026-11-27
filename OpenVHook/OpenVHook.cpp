@@ -3,9 +3,11 @@
 #include "Scripting\ScriptManager.h"
 #include "Utility\Console.h"
 #include "Utility\General.h"
+#include "Utility\GameImage.h"
 #include "Utility\Pattern.h"
 #include "Utility\Thread.h"
 #include "DirectXHook/DirectXHook.h"
+#include "DirectXHook/DX12Hook.h"
 
 using namespace Utility;
 
@@ -32,6 +34,8 @@ static Thread reloadPluginThread = Thread([](ThreadState*) {
 	}
 });
 
+static bool g_scriptEngineReady = false;
+
 static Thread initThread = Thread([](ThreadState* ts) {
 	ts->shouldExit = 1;
 
@@ -40,6 +44,12 @@ static Thread initThread = Thread([](ThreadState* ts) {
 #endif
 
 	LOG_PRINT( "Initializing..." );
+
+	// On GTA VI OpenVHook is the plugin loader, so native plugins load before anything waits on the game.
+	const bool loaderMode = GetGameImage().id == GameId::GTAVI;
+	if ( loaderMode ) {
+		g_ScriptManagerThread.LoadScripts();
+	}
 
 	if ( !InputHook::Initialize() ) {
 
@@ -50,8 +60,14 @@ static Thread initThread = Thread([](ThreadState* ts) {
 	if ( !ScriptEngine::Initialize() ) {
 
 		LOG_ERROR( "Failed to initialize ScriptEngine" );
+
+		if ( loaderMode ) {
+			reloadPluginThread.Run();
+		}
 		return;
 	}
+
+	g_scriptEngineReady = true;
 
 	ScriptEngine::CreateThread( &g_ScriptManagerThread );
 
@@ -70,11 +86,17 @@ void Cleanup() {
 
 	InputHook::Remove();
 
-	g_D3DHook.ReleaseDevices(true);
+	if ( g_scriptEngineReady ) {
+		g_D3DHook.ReleaseDevices(true);
+	}
+
+	g_D3D12Hook.RemoveHooks();
 
 	g_ScriptManagerThread.FreeScripts();
 
-	ScriptEngine::RemoveAllThreads();
+	if ( g_scriptEngineReady ) {
+		ScriptEngine::RemoveAllThreads();
+	}
 
 	if ( GetConsole()->IsAllocated() ) {
 		GetConsole()->DeAllocate();

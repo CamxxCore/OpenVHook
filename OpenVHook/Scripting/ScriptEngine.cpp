@@ -1,7 +1,10 @@
 #include "ScriptEngine.h"
 #include "..\Utility\Pattern.h"
+#include "..\Utility\GameImage.h"
 #include "..\Utility\Log.h"
+#include "..\Utility\Thread.h"
 #include "..\DirectXHook\DirectXHook.h"
+#include "..\DirectXHook\DX12Hook.h"
 
 #include <iostream>
 #include <string>
@@ -184,8 +187,117 @@ static std::string GameVersionToString(int version) {
 	return GameVersionString[version];
 }
 
+// GTA VI script runner slot: node, encoded program handle (negative = live), entry index, work flags.
+struct ScriptRunnerSlot
+{
+	void *		node;
+	int32_t		programHandle;
+	uint16_t	entryIndex;
+	uint8_t		workFlags;
+	uint8_t		pad;
+};
+
+static const int kScriptRunnerSlots = 400;
+static ScriptRunnerSlot * g_scriptRunnerSlots = nullptr;
+
+static Thread scriptRunnerMonitor = Thread([](ThreadState * ts) {
+
+	static int samples = 0;
+
+	int withNode = 0;
+	int live = 0;
+	int firstLive = -1;
+	for (int i = 0; i < kScriptRunnerSlots; i++) {
+
+		const ScriptRunnerSlot & slot = g_scriptRunnerSlots[i];
+		if (slot.node != nullptr) {
+			withNode++;
+		}
+		if (slot.programHandle < 0) {
+			live++;
+			if (firstLive < 0) {
+				firstLive = i;
+			}
+		}
+	}
+
+	if (firstLive >= 0) {
+		const ScriptRunnerSlot & slot = g_scriptRunnerSlots[firstLive];
+		LOG_DEBUG("script runners: %d with node, %d live; slot %d handle 0x%08X entry %u flags 0x%02X",
+			withNode, live, firstLive, static_cast<uint32_t>(slot.programHandle), slot.entryIndex, slot.workFlags);
+	} else {
+		LOG_DEBUG("script runners: %d with node, 0 live", withNode);
+	}
+
+	static const char * kPoolLabels[] = { "vehicles", "tag4", "tag6" };
+	for (int id = 0; id < static_cast<int>(SlotPoolId::Count); id++) {
+		if (const SlotPool * pool = pools.GetSlotPool(static_cast<SlotPoolId>(id))) {
+			LOG_DEBUG("slot pool %s: live %u / capacity %u, item size 0x%X",
+				kPoolLabels[id], pool->m_liveCount, pool->m_capacity, pool->m_itemSize);
+		}
+	}
+
+	if (++samples >= 24) {
+		ts->shouldExit = true;
+		return;
+	}
+
+	Sleep(5000);
+});
+
+static bool InitializeGTAVI() {
+
+	if (!g_D3D12Hook.InitializeHooks()) {
+		LOG_ERROR("Failed to initialize Direct3D 12 hooks");
+	}
+
+	executable_meta executable;
+	executable.EnsureInit();
+
+	char * vehiclePoolRef = pattern("48 8B 0D ? ? ? ? 44 89 44 24 ? 4D 89 CD").count(1).get(0).get<char>(3);
+	char * handleEpochRef = pattern("8B 0D ? ? ? ? C1 E1 16 8D AC 08").count(1).get(0).get<char>(2);
+
+	if (vehiclePoolRef == nullptr || handleEpochRef == nullptr) {
+		LOG_ERROR("GTA VI signatures not found (vehicle pool %p, handle epoch %p)", vehiclePoolRef, handleEpochRef);
+		return false;
+	}
+
+	auto vehiclePool = reinterpret_cast<SlotPool **>(vehiclePoolRef + *reinterpret_cast<int32_t *>(vehiclePoolRef) + 4);
+	auto handleEpoch = reinterpret_cast<uint32_t *>(handleEpochRef + *reinterpret_cast<int32_t *>(handleEpochRef) + 4);
+
+	LOG_DEBUG("vehiclePool\t 0x%p (0x%.8X)", vehiclePool, reinterpret_cast<uintptr_t>(vehiclePool) - executable.begin());
+	LOG_DEBUG("handleEpoch\t 0x%p (0x%.8X)", handleEpoch, reinterpret_cast<uintptr_t>(handleEpoch) - executable.begin());
+
+	if (!pools.InitializeGTAVI()) {
+		LOG_ERROR("Some GTA VI slot pools were not found");
+	}
+
+	if (pools.GetSlotPool(SlotPoolId::Vehicles) != *vehiclePool) {
+		LOG_ERROR("vehicle slot pool mismatch: name-hash lookup and signature disagree");
+	}
+
+	char * runnerSlotsRef = pattern("48 8D 1D ? ? ? ? C1 E7 04").count(1).get(0).get<char>(3);
+	if (runnerSlotsRef != nullptr) {
+		g_scriptRunnerSlots = reinterpret_cast<ScriptRunnerSlot *>(runnerSlotsRef + *reinterpret_cast<int32_t *>(runnerSlotsRef) + 4);
+		LOG_DEBUG("scriptRunnerSlots\t 0x%p (0x%.8X)", g_scriptRunnerSlots, reinterpret_cast<uintptr_t>(g_scriptRunnerSlots) - executable.begin());
+		scriptRunnerMonitor.Run();
+	} else {
+		LOG_ERROR("scriptRunnerSlots signature not found");
+	}
+
+	LOG_ERROR("GTA VI script runtime bindings are not mapped yet; script engine disabled");
+	return false;
+}
+
 bool ScriptEngine::Initialize() {
 	LOG_PRINT("Initializing ScriptEngine...");
+
+	const GameImage & image = GetGameImage();
+	LOG_PRINT("Game image: %s at 0x%p", GameIdToString(image.id), reinterpret_cast<void *>(image.base));
+
+	if (image.id == GameId::GTAVI) {
+		return InitializeGTAVI();
+	}
 
 	// init Direct3d hook
 	if (!g_D3DHook.InitializeHooks())
@@ -198,10 +310,14 @@ bool ScriptEngine::Initialize() {
 	executable.EnsureInit();
 
 	auto p_launcherCheck = pattern("E8 ? ? ? ? 84 C0 75 0C B2 01 B9 2F").count(1).get(0).get<char>(0);
-	memset(p_launcherCheck, 0x90, 21);
+	if (p_launcherCheck != nullptr) {
+		memset(p_launcherCheck, 0x90, 21);
+	}
 
 	auto p_legalNotice = pattern("72 1F E8 ? ? ? ? 8B 0D").count(1).get(0).get<char>(0);
-	memset(p_legalNotice, 0x90, 2);
+	if (p_legalNotice != nullptr) {
+		memset(p_legalNotice, 0x90, 2);
+	}
 
 	auto scrThreadCollectionPattern = pattern("48 8B C8 EB 03 48 8B CB 48 8B 05");
 
@@ -230,7 +346,7 @@ bool ScriptEngine::Initialize() {
 
 	auto scrThreadCountPattern = pattern("FF 0D ? ? ? ? 48 8B F9");
 
-	location = scrThreadCountPattern.get(0).get<char>(2);
+	location = scrThreadCountPattern.count(1).get(0).get<char>(2);
 	if (location == nullptr) {
 
 		LOG_ERROR("Unable to find scrThreadCount");
@@ -422,6 +538,10 @@ static int DumpAllNativeHashAndHandlers() {
 
 ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t oldHash ) {
 
+	if ( registrationTable == nullptr ) {
+		return nullptr;
+	}
+
 #if _DEBUG && 0
 	static int dumped_native_count = DumpAllNativeHashAndHandlers();
 #endif
@@ -501,6 +621,10 @@ eGameState ScriptEngine::GetGameState() {
 
 int ScriptEngine::GetGameVersion()
 {
+	if (GetGameImage().id != GameId::GTAV) {
+		return -1;
+	}
+
 	LPVOID pModule = GetModuleHandleA(NULL);
 
 	DWORD codeSig = *(DWORD*)((DWORD64)pModule + 0x870000);
