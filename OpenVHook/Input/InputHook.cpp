@@ -7,6 +7,32 @@ using namespace Utility;
 WNDPROC	oWndProc;
 std::set<TWndProcFn> g_WndProcCb;
 
+static HWND g_hookedWindow = NULL;
+
+static BOOL CALLBACK FindProcessWindow( HWND hwnd, LPARAM lParam ) {
+
+	DWORD processId = 0;
+	GetWindowThreadProcessId( hwnd, &processId );
+
+	if ( processId != GetCurrentProcessId() || !IsWindowVisible( hwnd ) || GetWindow( hwnd, GW_OWNER ) != NULL ) {
+		return TRUE;
+	}
+
+	*reinterpret_cast<HWND *>( lParam ) = hwnd;
+	return FALSE;
+}
+
+// Under a translation layer the game renders into the layer's own window class.
+static HWND FindGameWindow() {
+
+	HWND windowHandle = FindWindow( "grcWindow", NULL );
+	if ( windowHandle == NULL ) {
+		EnumWindows( FindProcessWindow, reinterpret_cast<LPARAM>( &windowHandle ) );
+	}
+
+	return windowHandle;
+}
+
 KeyState keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
@@ -40,7 +66,7 @@ bool InputHook::Initialize() {
 	HWND windowHandle = NULL;
 	while ( windowHandle == NULL ) {
 
-		windowHandle = FindWindow( "grcWindow", NULL );
+		windowHandle = FindGameWindow();
 		Sleep( 100 );
 	}
 
@@ -49,17 +75,21 @@ bool InputHook::Initialize() {
 
 		LOG_ERROR( "Failed to attach input hook" );
 		return false;
-	} else {
-
-		LOG_PRINT( "Input hook attached: WndProc 0x%p", (DWORD_PTR)oWndProc );
-		return true;
 	}
+
+	g_hookedWindow = windowHandle;
+	LOG_PRINT( "Input hook attached: WndProc 0x%p", (DWORD_PTR)oWndProc );
+	return true;
 }
 
 void InputHook::Remove() {
 
-	HWND windowHandle = FindWindow( "grcWindow", NULL );
-	SetWindowLongPtr( windowHandle, GWLP_WNDPROC, (LONG_PTR)oWndProc );
+	if ( g_hookedWindow == NULL ) {
+		return;
+	}
+
+	SetWindowLongPtr( g_hookedWindow, GWLP_WNDPROC, (LONG_PTR)oWndProc );
+	g_hookedWindow = NULL;
 	LOG_DEBUG( "Removed input hook" );
 }
 
