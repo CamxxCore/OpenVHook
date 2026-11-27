@@ -7,8 +7,8 @@
 enum class SlotPoolId
 {
 	Vehicles,
-	Tag4,
-	Tag6,
+	Peds,
+	Objects,
 	Count,
 };
 
@@ -34,7 +34,7 @@ public:
 		return slot ? *slot : nullptr;
 	}
 
-	int CollectSlotPoolHandles(SlotPoolId id, uint32_t typeTag, int * handles, int maxHandles) const;
+	int CollectSlotPoolHandles(SlotPoolId id, uint32_t typeCode, int * handles, int maxHandles) const;
 
 	uint8_t * FindSlotPoolObject(int32_t handle) const;
 

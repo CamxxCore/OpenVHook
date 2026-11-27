@@ -449,6 +449,10 @@ int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 
 int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 
+	if (GetGameImage().id == GameId::GTAVI) {
+		return pools.CollectSlotPoolHandles(SlotPoolId::Peds, ScriptHandleGTAVI::TypePed, array, arraySize);
+	}
+
 	if (!pools.IsReady()) {
 		return 0;
 	}
@@ -474,6 +478,10 @@ int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 }
 
 int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
+
+	if (GetGameImage().id == GameId::GTAVI) {
+		return pools.CollectSlotPoolHandles(SlotPoolId::Objects, ScriptHandleGTAVI::TypeObject, array, arraySize);
+	}
 
 	if (!pools.IsReady()) {
 		return 0;

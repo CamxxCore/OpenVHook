@@ -229,7 +229,7 @@ static Thread scriptRunnerMonitor = Thread([](ThreadState * ts) {
 		LOG_DEBUG("script runners: %d with node, 0 live", withNode);
 	}
 
-	static const char * kPoolLabels[] = { "vehicles", "tag4", "tag6" };
+	static const char * kPoolLabels[] = { "vehicles", "peds", "objects" };
 	for (int id = 0; id < static_cast<int>(SlotPoolId::Count); id++) {
 		if (const SlotPool * pool = pools.GetSlotPool(static_cast<SlotPoolId>(id))) {
 			LOG_DEBUG("slot pool %s: live %u / capacity %u, item size 0x%X",
@@ -254,26 +254,17 @@ static bool InitializeGTAVI() {
 	executable_meta executable;
 	executable.EnsureInit();
 
-	char * vehiclePoolRef = pattern("48 8B 0D ? ? ? ? 44 89 44 24 ? 4D 89 CD").count(1).get(0).get<char>(3);
 	char * handleEpochRef = pattern("8B 0D ? ? ? ? C1 E1 16 8D AC 08").count(1).get(0).get<char>(2);
-
-	if (vehiclePoolRef == nullptr || handleEpochRef == nullptr) {
-		LOG_ERROR("GTA VI signatures not found (vehicle pool %p, handle epoch %p)", vehiclePoolRef, handleEpochRef);
+	if (handleEpochRef == nullptr) {
+		LOG_ERROR("GTA VI handle epoch signature not found");
 		return false;
 	}
 
-	auto vehiclePool = reinterpret_cast<SlotPool **>(vehiclePoolRef + *reinterpret_cast<int32_t *>(vehiclePoolRef) + 4);
 	auto handleEpoch = reinterpret_cast<uint32_t *>(handleEpochRef + *reinterpret_cast<int32_t *>(handleEpochRef) + 4);
-
-	LOG_DEBUG("vehiclePool\t 0x%p (0x%.8X)", vehiclePool, reinterpret_cast<uintptr_t>(vehiclePool) - executable.begin());
 	LOG_DEBUG("handleEpoch\t 0x%p (0x%.8X)", handleEpoch, reinterpret_cast<uintptr_t>(handleEpoch) - executable.begin());
 
 	if (!pools.InitializeGTAVI()) {
 		LOG_ERROR("Some GTA VI slot pools were not found");
-	}
-
-	if (pools.GetSlotPool(SlotPoolId::Vehicles) != *vehiclePool) {
-		LOG_ERROR("vehicle slot pool mismatch: name-hash lookup and signature disagree");
 	}
 
 	char * runnerSlotsRef = pattern("48 8D 1D ? ? ? ? C1 E7 04").count(1).get(0).get<char>(3);

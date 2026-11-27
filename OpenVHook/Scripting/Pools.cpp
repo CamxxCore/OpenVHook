@@ -106,9 +106,9 @@ static SlotPool ** FindSlotPoolByNameHash(uint32_t nameHash)
 bool CPools::InitializeGTAVI()
 {
 	static const struct { SlotPoolId id; uint32_t nameHash; const char * label; } kPools[] = {
-		{ SlotPoolId::Vehicles,	0xAF3469BC, "vehicleSlotPool" },
-		{ SlotPoolId::Tag4,		0x23A26452, "tag4SlotPool" },
-		{ SlotPoolId::Tag6,		0x69497B33, "tag6SlotPool" },
+		{ SlotPoolId::Vehicles,	0x23A26452, "vehicleSlotPool" },
+		{ SlotPoolId::Peds,		0x69497B33, "pedSlotPool" },
+		{ SlotPoolId::Objects,	0xAF3469BC, "objectSlotPool" },
 	};
 
 	executable_meta executable;
@@ -135,10 +135,10 @@ bool CPools::InitializeGTAVI()
 uint8_t * CPools::FindSlotPoolObject(int32_t handle) const
 {
 	SlotPoolId id;
-	switch (ScriptHandleGTAVI::TypeTag(handle)) {
+	switch (ScriptHandleGTAVI::TypeCode(handle)) {
 		case ScriptHandleGTAVI::TypeVehicle:	id = SlotPoolId::Vehicles; break;
-		case 4:									id = SlotPoolId::Tag4; break;
-		case 6:									id = SlotPoolId::Tag6; break;
+		case ScriptHandleGTAVI::TypePed:		id = SlotPoolId::Peds; break;
+		case ScriptHandleGTAVI::TypeObject:		id = SlotPoolId::Objects; break;
 		default:								return nullptr;
 	}
 
@@ -158,7 +158,7 @@ uint8_t * CPools::FindSlotPoolObject(int32_t handle) const
 	return nullptr;
 }
 
-int CPools::CollectSlotPoolHandles(SlotPoolId id, uint32_t typeTag, int * handles, int maxHandles) const
+int CPools::CollectSlotPoolHandles(SlotPoolId id, uint32_t typeCode, int * handles, int maxHandles) const
 {
 	const SlotPool * pool = GetSlotPool(id);
 	if (pool == nullptr) {
@@ -174,7 +174,7 @@ int CPools::CollectSlotPoolHandles(SlotPoolId id, uint32_t typeTag, int * handle
 		}
 
 		const int32_t handle = *reinterpret_cast<const int32_t *>(object);
-		if (handle != 0 && ScriptHandleGTAVI::TypeTag(handle) == typeTag) {
+		if (handle != 0 && ScriptHandleGTAVI::TypeCode(handle) == typeCode) {
 			handles[count++] = handle;
 		}
 	}

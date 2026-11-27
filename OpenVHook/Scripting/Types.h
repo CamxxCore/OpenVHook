@@ -129,15 +129,18 @@ struct SlotPool
 	}
 };
 
-// GTA VI script handle: (epoch << 22) | (typeTag << 16) | serial. Registered objects store their handle at +0x0.
+// GTA VI script handle: (epoch << 22) + (typeCode << 17) + serial. Registered objects store their handle at +0x0.
 namespace ScriptHandleGTAVI
 {
 	inline uint32_t Serial(int32_t handle) { return static_cast<uint32_t>(handle) & 0xFFFF; }
-	inline uint32_t TypeTag(int32_t handle) { return (static_cast<uint32_t>(handle) >> 16) & 0x3F; }
+	inline uint32_t TypeCode(int32_t handle) { return (static_cast<uint32_t>(handle) >> 17) & 0x1F; }
 	inline uint32_t Epoch(int32_t handle) { return static_cast<uint32_t>(handle) >> 22; }
 
+	// Type code 4 covers props, pickups and other generic script entities.
 	enum : uint32_t
 	{
-		TypeVehicle = 8,
+		TypeVehicle = 2,
+		TypePed = 3,
+		TypeObject = 4,
 	};
 }
