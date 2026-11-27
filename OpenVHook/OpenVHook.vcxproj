@@ -105,6 +105,7 @@
     <ClCompile Include="Utility\Pattern.cpp" />
     <ClCompile Include="Utility\PEImage.cpp" />
     <ClCompile Include="Utility\GameImage.cpp" />
+    <ClCompile Include="DirectXHook\DX12Hook.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\SDK\inc\main.h" />
@@ -128,6 +129,7 @@
     <ClInclude Include="Utility\Pattern.h" />
     <ClInclude Include="Utility\PEImage.h" />
     <ClInclude Include="Utility\GameImage.h" />
+    <ClInclude Include="DirectXHook\DX12Hook.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />

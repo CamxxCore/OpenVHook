@@ -35,6 +35,9 @@
     <ClCompile Include="Utility\GameImage.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
+    <ClCompile Include="DirectXHook\DX12Hook.cpp">
+      <Filter>DirectXHook</Filter>
+    </ClCompile>
     <ClCompile Include="Utility\Thread.cpp">
       <Filter>Utility\Thread</Filter>
     </ClCompile>
@@ -135,6 +138,9 @@
     </ClInclude>
     <ClInclude Include="Utility\GameImage.h">
       <Filter>Utility\PE Image</Filter>
+    </ClInclude>
+    <ClInclude Include="DirectXHook\DX12Hook.h">
+      <Filter>DirectXHook</Filter>
     </ClInclude>
     <ClInclude Include="..\SDK\inc\main.h">
       <Filter>SDK</Filter>
