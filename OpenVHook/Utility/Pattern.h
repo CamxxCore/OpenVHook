@@ -34,17 +34,19 @@ namespace Utility {
 	private:
 
 		uintptr_t	m_begin;
+		uintptr_t	m_scanBegin;
 		uintptr_t	m_end;
 
 	public:
 
 		executable_meta()
-			: m_begin( 0 ), m_end( 0 ) {
+			: m_begin( 0 ), m_scanBegin( 0 ), m_end( 0 ) {
 		}
 
 		void EnsureInit();
 
 		inline uintptr_t begin() { return m_begin; }
+		inline uintptr_t scanBegin() { return m_scanBegin; }
 		inline uintptr_t end() { return m_end; }
 	};
 
@@ -108,6 +110,11 @@ namespace Utility {
 		pattern( const char( &pattern )[Len] ) {
 
 			Initialize( pattern, Len );
+		}
+
+		explicit pattern( const std::string & text ) {
+
+			Initialize( text.c_str(), text.size() + 1 );
 		}
 
 		inline pattern & count( int expected ) {

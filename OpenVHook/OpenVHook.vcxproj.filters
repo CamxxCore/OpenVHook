@@ -32,6 +32,9 @@
     <ClCompile Include="Utility\PEImage.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
+    <ClCompile Include="Utility\GameImage.cpp">
+      <Filter>Utility\PE Image</Filter>
+    </ClCompile>
     <ClCompile Include="Utility\Thread.cpp">
       <Filter>Utility\Thread</Filter>
     </ClCompile>
@@ -128,6 +131,9 @@
       <Filter>Utility\General</Filter>
     </ClInclude>
     <ClInclude Include="Utility\PEImage.h">
+      <Filter>Utility\PE Image</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\GameImage.h">
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
     <ClInclude Include="..\SDK\inc\main.h">
