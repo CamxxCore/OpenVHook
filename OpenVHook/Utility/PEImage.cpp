@@ -31,6 +31,11 @@ namespace Utility {
 
 	bool PEImage::ParsePE() {
 
+		ntHeader = nullptr;
+		if ( fileBuffer.size() < sizeof( IMAGE_DOS_HEADER ) ) {
+			return false;
+		}
+
 		// Get DOS header
 		const IMAGE_DOS_HEADER * dosHeader = reinterpret_cast<const IMAGE_DOS_HEADER*>( fileBuffer.data() );
 
@@ -39,8 +44,17 @@ namespace Utility {
 			return false;
 		}
 
+		const size_t offset = static_cast<size_t>( dosHeader->e_lfanew );
+		if ( offset > fileBuffer.size() || fileBuffer.size() - offset < sizeof( IMAGE_NT_HEADERS64 ) ) {
+			return false;
+		}
+
 		// Get NT header
-		ntHeader = reinterpret_cast<const IMAGE_NT_HEADERS64*>( reinterpret_cast<const uint8_t*>(dosHeader)+dosHeader->e_lfanew );
+		auto header = reinterpret_cast<const IMAGE_NT_HEADERS64*>( fileBuffer.data() + offset );
+		if ( header->Signature != IMAGE_NT_SIGNATURE || header->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ) {
+			return false;
+		}
+		ntHeader = header;
 
 		return true;
 	}

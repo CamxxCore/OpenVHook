@@ -692,8 +692,8 @@ void DX12Hook::OnPresent( IDXGISwapChain * swapChain ) {
 
 bool DX12Hook::UploadTexture( Sprite & sprite ) {
 
-	std::vector<uint8_t> pixels;
-	if ( !DecodeImage( sprite.path, pixels, sprite.width, sprite.height ) ) {
+	std::vector<uint8_t> pixels = std::move( sprite.pixels );
+	if ( pixels.empty() && !DecodeImage( sprite.path, pixels, sprite.width, sprite.height ) ) {
 		return false;
 	}
 
@@ -806,19 +806,30 @@ void DX12Hook::LoadPendingTextures() {
 
 	for ( auto & sprite : pending ) {
 
+		Sprite * loaded = nullptr;
 		{
 			std::lock_guard<std::mutex> lock( m_textureLock );
-			sprite.srvIndex = FreeSrvIndex();
+			auto it = std::find_if( m_sprites.begin(), m_sprites.end(), [&]( const Sprite & s ) { return s.id == sprite.id; } );
+			loaded = it != m_sprites.end() ? &*it : nullptr;
+			sprite.srvIndex = loaded ? loaded->srvIndex : FreeSrvIndex();
 		}
 
+		// UploadTexture waits for the GPU, so a replaced texture's resource and descriptor are no longer in use.
 		if ( sprite.srvIndex >= kMaxSprites || !UploadTexture( sprite ) ) {
 			LOG_ERROR( "DX12Hook: unable to load texture %s (id %d)", wstr_to_str( sprite.path ).c_str(), sprite.id );
 			continue;
 		}
 
-		LOG_DEBUG( "DX12Hook: loaded texture %d (%ux%u)", sprite.id, sprite.width, sprite.height );
 		std::lock_guard<std::mutex> lock( m_textureLock );
-		m_sprites.push_back( sprite );
+		if ( loaded ) {
+			loaded->resource = sprite.resource;
+			loaded->width = sprite.width;
+			loaded->height = sprite.height;
+			continue;
+		}
+
+		LOG_DEBUG( "DX12Hook: loaded texture %d (%ux%u)", sprite.id, sprite.width, sprite.height );
+		m_sprites.push_back( std::move( sprite ) );
 	}
 
 	if ( SUCCEEDED( com ) ) {
@@ -954,6 +965,58 @@ int DX12Hook::CreateTexture( const char * texFileName, HMODULE owner ) {
 	sprite.id = ++m_nextTextureId;
 	m_pendingTextures.push_back( sprite );
 	return sprite.id;
+}
+
+static bool ValidPixels( const void * rgba, int width, int height ) {
+
+	return rgba && width > 0 && height > 0 && width <= D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION && height <= D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION;
+}
+
+int DX12Hook::CreateTexture( const void * rgba, int width, int height, HMODULE owner ) {
+
+	if ( !ValidPixels( rgba, width, height ) ) {
+		LOG_ERROR( "DX12Hook: invalid texture pixels (%dx%d)", width, height );
+		return -1;
+	}
+
+	Sprite sprite;
+	sprite.owner = owner;
+	sprite.width = static_cast<UINT>( width );
+	sprite.height = static_cast<UINT>( height );
+	sprite.pixels.assign( static_cast<const uint8_t *>( rgba ), static_cast<const uint8_t *>( rgba ) + static_cast<size_t>( width ) * height * 4 );
+
+	std::lock_guard<std::mutex> lock( m_textureLock );
+	const int id = sprite.id = ++m_nextTextureId;
+	m_pendingTextures.push_back( std::move( sprite ) );
+	return id;
+}
+
+bool DX12Hook::UpdateTexture( int id, const void * rgba, int width, int height, HMODULE owner ) {
+
+	if ( !ValidPixels( rgba, width, height ) ) {
+		LOG_ERROR( "DX12Hook: invalid texture pixels for texture %d (%dx%d)", id, width, height );
+		return false;
+	}
+
+	std::lock_guard<std::mutex> lock( m_textureLock );
+	auto owns = [&]( const Sprite & s ) { return s.id == id && s.owner == owner; };
+	auto pending = std::find_if( m_pendingTextures.begin(), m_pendingTextures.end(), owns );
+	if ( pending == m_pendingTextures.end() && std::none_of( m_sprites.begin(), m_sprites.end(), owns ) ) {
+		return false;
+	}
+
+	if ( pending == m_pendingTextures.end() ) {
+		Sprite update;
+		update.id = id;
+		update.owner = owner;
+		pending = m_pendingTextures.insert( m_pendingTextures.end(), std::move( update ) );
+	}
+
+	pending->path.clear();
+	pending->width = static_cast<UINT>( width );
+	pending->height = static_cast<UINT>( height );
+	pending->pixels.assign( static_cast<const uint8_t *>( rgba ), static_cast<const uint8_t *>( rgba ) + static_cast<size_t>( width ) * height * 4 );
+	return true;
 }
 
 void DX12Hook::DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,

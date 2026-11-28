@@ -20,6 +20,15 @@
 
 IMPORT int createTexture(const char *texFileName);
 
+// Create texture from memory (Direct3D 12 only)
+//	rgba	- width * height pixels, 4 bytes each in R, G, B, A order, rows top to bottom without padding
+//	returns	internal texture id for drawTexture(), or -1
+IMPORT int createTextureFromMemory(const void *rgba, int width, int height);
+
+// Replace the pixels of a texture this module created (Direct3D 12 only); the size may change
+//	Draw parameters are kept, and the new pixels show from the next frame that loads them
+IMPORT bool updateTexture(int id, const void *rgba, int width, int height);
+
 // Draw texture
 //	id		-	texture id recieved from createTexture()
 //	index	-	each texture can have up to 64 different instances on screen at one time

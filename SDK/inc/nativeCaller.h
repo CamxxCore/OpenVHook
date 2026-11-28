@@ -8,6 +8,25 @@
 
 #include "main.h"
 
+#include <string.h>
+
+#ifdef OPENVHOOK_GTA_VI
+
+template <typename T>
+static inline void nativePush(T val)
+{
+	static_assert(sizeof(T) <= sizeof(UINT64) || sizeof(T) == 2 * sizeof(UINT64), "a native argument is one or two 8-byte slots");
+	UINT64 slots[2] = {};
+	memcpy(slots, &val, sizeof(T));
+	nativePush64(slots[0]);
+	if (sizeof(T) > sizeof(UINT64))
+	{
+		nativePush64(slots[1]);
+	}
+}
+
+#else
+
 template <typename T>
 static inline void nativePush(T val)
 {
@@ -19,6 +38,8 @@ static inline void nativePush(T val)
 	*reinterpret_cast<T *>(&val64) = val; // &val + sizeof(dw) - sizeof(val)
 	nativePush64(val64);
 }
+
+#endif
 
 template <typename R>
 static inline R invoke(UINT64 hash)

@@ -587,15 +587,40 @@ static bool UsesD3D12() {
 	return GetGameImage().id == GameId::GTAVI;
 }
 
+static HMODULE CallerModule(void* returnAddress) {
+
+	HMODULE caller = NULL;
+	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(returnAddress), &caller);
+	return caller;
+}
+
 DLL_EXPORT int createTexture(const char* fileName)
 {
 	if (UsesD3D12()) {
-		HMODULE caller = NULL;
-		GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(_ReturnAddress()), &caller);
-		return g_D3D12Hook.CreateTexture(fileName, caller);
+		return g_D3D12Hook.CreateTexture(fileName, CallerModule(_ReturnAddress()));
 	}
 
 	return g_D3DHook.CreateTexture(fileName);
+}
+
+DLL_EXPORT int createTextureFromMemory(const void* rgba, int width, int height)
+{
+	if (!UsesD3D12()) {
+		LOG_ERROR("createTextureFromMemory is available on Direct3D 12 only");
+		return -1;
+	}
+
+	return g_D3D12Hook.CreateTexture(rgba, width, height, CallerModule(_ReturnAddress()));
+}
+
+DLL_EXPORT bool updateTexture(int id, const void* rgba, int width, int height)
+{
+	if (!UsesD3D12()) {
+		LOG_ERROR("updateTexture is available on Direct3D 12 only");
+		return false;
+	}
+
+	return g_D3D12Hook.UpdateTexture(id, rgba, width, height, CallerModule(_ReturnAddress()));
 }
 
 DLL_EXPORT void drawTexture(int id, int index, int level, int time,
@@ -618,11 +643,13 @@ DLL_EXPORT void drawTexture(int id, int index, int level, int time,
 /*Input*/
 DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function) 
 {
+	std::lock_guard<std::mutex> lock( g_WndProcCbMutex );
 	g_WndProcCb.insert(function);
 }
 
 DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function) 
 {
+	std::lock_guard<std::mutex> lock( g_WndProcCbMutex );
 	g_WndProcCb.erase(function);
 }
 
