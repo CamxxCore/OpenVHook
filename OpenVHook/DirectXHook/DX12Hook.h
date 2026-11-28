@@ -24,6 +24,8 @@ public:
 	void ReleaseModule( HMODULE module );
 
 	int CreateTexture( const char * texFileName, HMODULE owner );
+	int CreateTexture( const void * rgba, int width, int height, HMODULE owner );
+	bool UpdateTexture( int id, const void * rgba, int width, int height, HMODULE owner );
 	void DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,
 		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a );
 
@@ -43,6 +45,7 @@ private:
 	{
 		int								id = 0;
 		std::wstring					path;
+		std::vector<uint8_t>			pixels;
 		HMODULE							owner = NULL;
 		ComPtr<ID3D12Resource>			resource;
 		UINT							width = 0;

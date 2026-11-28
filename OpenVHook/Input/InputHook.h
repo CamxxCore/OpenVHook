@@ -15,6 +15,7 @@ typedef void(*TWndProcFn)(UINT, WPARAM, LPARAM);
 
 extern KeyState				keyboardState[];
 extern std::set<TWndProcFn>	g_WndProcCb;
+extern std::mutex			g_WndProcCbMutex;
 
 namespace InputHook {
 
