@@ -82,3 +82,102 @@ bool CPools::Initialize()
 
 	return true;
 }
+
+// The initialiser loads the pool-name hash with `mov r8d, imm32` and later stores the new pool with `mov cs:global, rsi`.
+static SlotPool ** FindSlotPoolByNameHash(uint32_t nameHash)
+{
+	char text[32];
+	sprintf_s(text, "41 B8 %02X %02X %02X %02X", nameHash & 0xFF, (nameHash >> 8) & 0xFF, (nameHash >> 16) & 0xFF, nameHash >> 24);
+
+	char * hashLoad = pattern(std::string(text)).count(1).get(0).get<char>(0);
+	if (hashLoad == nullptr) {
+		return nullptr;
+	}
+
+	for (char * p = hashLoad + 6; p < hashLoad + 0x100; p++) {
+		if (p[0] == '\x48' && p[1] == '\x89' && p[2] == '\x35') {
+			return reinterpret_cast<SlotPool **>(p + 7 + *reinterpret_cast<int32_t *>(p + 3));
+		}
+	}
+
+	return nullptr;
+}
+
+bool CPools::InitializeScarlett()
+{
+	static const struct { SlotPoolId id; uint32_t nameHash; const char * label; } kPools[] = {
+		{ SlotPoolId::Vehicles,	0x23A26452, "vehicleSlotPool" },
+		{ SlotPoolId::Peds,		0x69497B33, "pedSlotPool" },
+		{ SlotPoolId::Objects,	0xAF3469BC, "objectSlotPool" },
+	};
+
+	executable_meta executable;
+	executable.EnsureInit();
+
+	bool all = true;
+	for (const auto & entry : kPools) {
+
+		SlotPool ** global = FindSlotPoolByNameHash(entry.nameHash);
+		m_pSlotPools[static_cast<int>(entry.id)] = global;
+
+		if (global == nullptr) {
+			LOG_ERROR("%s not found (name hash 0x%08X)", entry.label, entry.nameHash);
+			all = false;
+			continue;
+		}
+
+		LOG_DEBUG("%s\t 0x%p (0x%.8X)", entry.label, global, reinterpret_cast<uintptr_t>(global) - executable.begin());
+	}
+
+	return all;
+}
+
+uint8_t * CPools::FindSlotPoolObject(int32_t handle) const
+{
+	SlotPoolId id;
+	switch (ScriptHandleGTA::TypeCode(handle)) {
+		case ScriptHandleGTA::TypeVehicle:	id = SlotPoolId::Vehicles; break;
+		case ScriptHandleGTA::TypePed:		id = SlotPoolId::Peds; break;
+		case ScriptHandleGTA::TypeObject:		id = SlotPoolId::Objects; break;
+		default:								return nullptr;
+	}
+
+	const SlotPool * pool = GetSlotPool(id);
+	if (pool == nullptr) {
+		return nullptr;
+	}
+
+	for (uint32_t i = 0; i < pool->m_capacity; i++) {
+
+		uint8_t * object = pool->GetAt(i);
+		if (object != nullptr && *reinterpret_cast<const int32_t *>(object) == handle) {
+			return object;
+		}
+	}
+
+	return nullptr;
+}
+
+int CPools::CollectSlotPoolHandles(SlotPoolId id, uint32_t typeCode, int * handles, int maxHandles) const
+{
+	const SlotPool * pool = GetSlotPool(id);
+	if (pool == nullptr) {
+		return 0;
+	}
+
+	int count = 0;
+	for (uint32_t i = 0; i < pool->m_capacity && count < maxHandles; i++) {
+
+		const uint8_t * object = pool->GetAt(i);
+		if (object == nullptr) {
+			continue;
+		}
+
+		const int32_t handle = *reinterpret_cast<const int32_t *>(object);
+		if (handle != 0 && ScriptHandleGTA::TypeCode(handle) == typeCode) {
+			handles[count++] = handle;
+		}
+	}
+
+	return count;
+}

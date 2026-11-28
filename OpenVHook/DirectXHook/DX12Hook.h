@@ -1,0 +1,114 @@
+#pragma once
+
+#include "DirectXHook.h"
+
+#include <d3d12.h>
+#include <dxgi1_4.h>
+
+#include <atomic>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
+
+class DX12Hook
+{
+public:
+
+	bool InitializeHooks();
+
+	bool AddCallback( PresentCallback callback );
+	bool RemoveCallback( PresentCallback callback );
+
+	// Removes a module's present callbacks and textures once neither a callback nor the GPU still uses them; call before
+	// unloading the module.
+	void ReleaseModule( HMODULE module );
+
+	int CreateTexture( const char * texFileName, HMODULE owner );
+	void DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,
+		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a );
+
+	void OnPresent( IDXGISwapChain * swapChain );
+	void OnExecuteCommandLists( ID3D12CommandQueue * queue );
+	void OnResizeBuffers( IDXGISwapChain * swapChain );
+	void OnPresentQueueChanged( IDXGISwapChain * swapChain, IUnknown * queue );
+
+	std::mutex & RenderLock() { return m_renderLock; }
+
+	IDXGISwapChain *			m_pSwapChain = nullptr;
+	ID3D12CommandQueue *		m_pCommandQueue = nullptr;
+
+private:
+
+	struct Sprite
+	{
+		int								id = 0;
+		std::wstring					path;
+		HMODULE							owner = NULL;
+		ComPtr<ID3D12Resource>			resource;
+		UINT							width = 0;
+		UINT							height = 0;
+		UINT							srvIndex = 0;
+		bool							enabled = false;
+		ULONGLONG						disableTime = 0;
+		float							sizeX = 0, sizeY = 0, centerX = 0, centerY = 0, posX = 0, posY = 0, rotation = 0;
+		float							r = 1, g = 1, b = 1, a = 1;
+	};
+
+	struct Frame
+	{
+		ComPtr<ID3D12CommandAllocator>	allocator;
+		ComPtr<ID3D12Resource>			backBuffer;
+		D3D12_CPU_DESCRIPTOR_HANDLE		rtv = {};
+		UINT64							fenceValue = 0;
+	};
+
+	bool CreateOverlay( IDXGISwapChain * swapChain );
+	bool CreatePipeline( DXGI_FORMAT format );
+	bool CreateFrames();
+	void ReleaseFrames();
+	void ReleaseOverlay();
+	void WaitForFence( UINT64 value );
+	UINT64 SignalSubmitted();
+	void WaitForGpu();
+	void LoadPendingTextures();
+	UINT FreeSrvIndex() const;
+	bool UploadTexture( Sprite & sprite );
+	void DrawOverlay();
+	ID3D12CommandQueue * FindPresentQueue( IDXGISwapChain * swapChain );
+
+	std::mutex					m_callbackLock;
+	std::set<PresentCallback>	m_presentCallbacks;
+	std::atomic<int>			m_dispatchingCallbacks = 0;
+	bool						m_hooked = false;
+
+	std::mutex							m_renderLock;
+	std::mutex							m_queueLock;
+	std::vector<ID3D12CommandQueue *>	m_directQueues;
+	std::atomic<bool>					m_overlayReady = false;
+	std::atomic<bool>					m_overlayFailed = false;
+	int									m_framesWithoutBoundPresent = 0;
+
+	ComPtr<ID3D12Device>				m_device;
+	ComPtr<IDXGISwapChain3>				m_swapChain3;
+	ComPtr<ID3D12RootSignature>			m_rootSignature;
+	ComPtr<ID3D12PipelineState>			m_pipelineState;
+	DXGI_FORMAT							m_pipelineFormat = DXGI_FORMAT_UNKNOWN;
+	ComPtr<ID3D12DescriptorHeap>		m_rtvHeap;
+	ComPtr<ID3D12DescriptorHeap>		m_srvHeap;
+	ComPtr<ID3D12GraphicsCommandList>	m_commandList;
+	ComPtr<ID3D12Resource>				m_vertexBuffer;
+	uint8_t *							m_vertexData = nullptr;
+	ComPtr<ID3D12Fence>					m_fence;
+	HANDLE								m_fenceEvent = NULL;
+	UINT64								m_fenceValue = 0;
+	std::vector<Frame>					m_frames;
+	UINT								m_width = 0;
+	UINT								m_height = 0;
+
+	std::mutex								m_textureLock;
+	std::vector<Sprite>						m_pendingTextures;
+	std::vector<Sprite>						m_sprites;
+	int										m_nextTextureId = 0;
+};
+
+extern DX12Hook g_D3D12Hook;

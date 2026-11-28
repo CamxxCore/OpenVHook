@@ -103,3 +103,46 @@ struct EntityRef
 	char pad[0x8];
 	void * m_pEntity;
 };
+
+// Grand Theft Auto VI lock-free slot pool (constructed by rage::fwSlotPool::fwSlotPool);
+// object = m_storage + index * m_itemSize.
+// Large pools commit storage lazily in 64 KiB pages, so only live slots may be dereferenced.
+struct SlotPool
+{
+	uint8_t *			m_storage;		// off=0x00
+	uint32_t			m_itemSize;		// off=0x08
+	uint32_t			m_capacity;		// off=0x0C
+	volatile uint32_t	m_liveCount;	// off=0x10
+	uint32_t			pad0;			// off=0x14
+	uint16_t *			m_pageCommit;	// off=0x18, per-64 KiB commit counts; null when storage is fully committed
+	volatile uint64_t	m_freeHead;		// off=0x20, low 32 bits index (0x1FFFE = empty), high 32 bits ABA tag
+	uint32_t *			m_slotWords;	// off=0x28, low 17 bits next free index (0x1FFFF = live), high 15 bits generation
+	uint32_t			m_liveMarker;	// off=0x30, 0x1FFFF, OR'd into a slot word on allocation
+
+	bool IsLive(uint32_t index) const
+	{
+		return index < m_capacity && (m_slotWords[index] & 0x1FFFF) == 0x1FFFF;
+	}
+
+	uint8_t * GetAt(uint32_t index) const
+	{
+		return IsLive(index) ? m_storage + static_cast<uint64_t>(index) * m_itemSize : nullptr;
+	}
+};
+
+// Grand Theft Auto VI script handle: (epoch << 22) + (typeCode << 17) + serial. Registered objects store their handle
+// at +0x0.
+namespace ScriptHandleGTA
+{
+	inline uint32_t Serial(int32_t handle) { return static_cast<uint32_t>(handle) & 0xFFFF; }
+	inline uint32_t TypeCode(int32_t handle) { return (static_cast<uint32_t>(handle) >> 17) & 0x1F; }
+	inline uint32_t Epoch(int32_t handle) { return static_cast<uint32_t>(handle) >> 22; }
+
+	// Type code 4 covers props, pickups and other generic script entities.
+	enum : uint32_t
+	{
+		TypeVehicle = 2,
+		TypePed = 3,
+		TypeObject = 4,
+	};
+}

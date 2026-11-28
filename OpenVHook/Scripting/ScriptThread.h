@@ -36,7 +36,7 @@ protected:
 	scrThreadContext			m_Context;			//0x0008
 	__int64						m_pStack;			//0x00B0
 	char _0x00B8[16];
-	char *						m_pszExitMessage;	//0x00C8
+	const char *				m_pszExitMessage;	//0x00C8
 
 public:
 
