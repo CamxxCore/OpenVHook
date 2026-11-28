@@ -72,6 +72,9 @@ public:
 	// Gets a native function handler
 	static NativeHandler GetNativeHandler( uint64_t oldHash );
 
+	// Calls a native handler with the context's arguments and returns a pointer to its results
+	static uint64_t * CallNative( NativeHandler handler, NativeContext * context );
+
 	static uint64_t GetNewHashFromOldHash( uint64_t oldHash );
 
 	static eGameState GetGameState();

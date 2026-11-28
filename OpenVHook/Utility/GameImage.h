@@ -22,6 +22,9 @@ namespace Utility {
 	const GameImage & GetGameImage();
 
 	const char * GameIdToString( GameId id );
+
+	// Start of the game function containing an address, from the image's unwind data; 0 when no function covers it.
+	uintptr_t FindFunctionStart( uintptr_t address );
 }
 
 #endif // __GAME_IMAGE_H__

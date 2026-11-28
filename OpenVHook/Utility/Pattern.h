@@ -78,6 +78,18 @@ namespace Utility {
 
 			return get<T>( 0 );
 		}
+
+		// Target of the rel32 operand at offset, for instructions that end with that operand (call, jmp, rip-relative loads).
+		template<typename T>
+		T * resolve( int offset ) {
+
+			int32_t * relative = get<int32_t>( offset );
+			if ( relative == nullptr ) {
+				return nullptr;
+			}
+
+			return reinterpret_cast<T *>( reinterpret_cast<char *>( relative + 1 ) + *relative );
+		}
 	};
 
 	typedef std::vector<pattern_match> matchVec;

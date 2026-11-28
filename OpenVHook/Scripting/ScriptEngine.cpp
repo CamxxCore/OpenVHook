@@ -1,7 +1,9 @@
 #include "ScriptEngine.h"
 #include "..\Utility\Pattern.h"
 #include "..\Utility\GameImage.h"
+#include "..\Utility\Hooking.h"
 #include "..\Utility\Log.h"
+#include "..\Utility\ThreadLocalStorage.h"
 #include "..\Utility\Thread.h"
 #include "..\DirectXHook\DirectXHook.h"
 #include "..\DirectXHook\DX12Hook.h"
@@ -187,63 +189,155 @@ static std::string GameVersionToString(int version) {
 	return GameVersionString[version];
 }
 
-// GTA VI script runner slot: node, encoded program handle (negative = live), entry index, work flags.
-struct ScriptRunnerSlot
+// A GTA VI thread whose state is 7 has been killed; one with a program context is running a script. The title finds a
+// thread's context by looking its id up in the thread table.
+struct ScriptThreadData
 {
-	void *		node;
-	int32_t		programHandle;
-	uint16_t	entryIndex;
-	uint8_t		workFlags;
-	uint8_t		pad;
+	uint8_t		pad0[0x344];
+	uint8_t		state;
+	uint8_t		pad345[3];
+	uint32_t	id;
+	uint8_t		pad34C[0x2C];
+	void *		programContext;
 };
 
-static const int kScriptRunnerSlots = 400;
-static ScriptRunnerSlot * g_scriptRunnerSlots = nullptr;
+// GTA VI keeps its script threads in an open-addressed table of 16-byte entries.
+struct ScriptThreadEntry
+{
+	uint32_t			threadId;
+	uint32_t			pad;
+	ScriptThreadData *	thread;
+};
 
-static Thread scriptRunnerMonitor = Thread([](ThreadState * ts) {
+// GTA VI reaches its active thread through a holder object at the TLS offset.
+struct ScriptThreadHolder
+{
+	void *		pad0;
+	scrThread *	activeThread;
+};
 
-	static int samples = 0;
+static uint32_t * scrThreadTableSize;
+static ScriptThreadEntry ** scrThreadTable;
 
-	int withNode = 0;
-	int live = 0;
-	int firstLive = -1;
-	for (int i = 0; i < kScriptRunnerSlots; i++) {
+static void( *scrThreadUpdateAll )( void * threads );
+static ScriptThread * tickedThread;
 
-		const ScriptRunnerSlot & slot = g_scriptRunnerSlots[i];
-		if (slot.node != nullptr) {
-			withNode++;
+// Every GTA VI handler checks "cmp dword [rcx+10h], 0; js" and on that branch stores its own 64-bit hash with "mov reg, imm64".
+static bool ReadNativeHash( const uint8_t * check, uintptr_t codeEnd, uint64_t & hash ) {
+
+	const uint8_t * branch = nullptr;
+	for ( int k = 4; k < 20; k++ ) {
+		if ( check[k] == 0x78 ) {
+			branch = check + k + 2 + static_cast<int8_t>( check[k + 1] );
+			break;
 		}
-		if (slot.programHandle < 0) {
-			live++;
-			if (firstLive < 0) {
-				firstLive = i;
-			}
-		}
-	}
-
-	if (firstLive >= 0) {
-		const ScriptRunnerSlot & slot = g_scriptRunnerSlots[firstLive];
-		LOG_DEBUG("script runners: %d with node, %d live; slot %d handle 0x%08X entry %u flags 0x%02X",
-			withNode, live, firstLive, static_cast<uint32_t>(slot.programHandle), slot.entryIndex, slot.workFlags);
-	} else {
-		LOG_DEBUG("script runners: %d with node, 0 live", withNode);
-	}
-
-	static const char * kPoolLabels[] = { "vehicles", "peds", "objects" };
-	for (int id = 0; id < static_cast<int>(SlotPoolId::Count); id++) {
-		if (const SlotPool * pool = pools.GetSlotPool(static_cast<SlotPoolId>(id))) {
-			LOG_DEBUG("slot pool %s: live %u / capacity %u, item size 0x%X",
-				kPoolLabels[id], pool->m_liveCount, pool->m_capacity, pool->m_itemSize);
+		if ( check[k] == 0x0F && check[k + 1] == 0x88 ) {
+			branch = check + k + 6 + *reinterpret_cast<const int32_t *>( check + k + 2 );
+			break;
 		}
 	}
 
-	if (++samples >= 24) {
-		ts->shouldExit = true;
+	if ( branch == nullptr || reinterpret_cast<uintptr_t>( branch ) + 34 > codeEnd ) {
+		return false;
+	}
+
+	for ( int m = 0; m < 24; m++ ) {
+		if ( ( branch[m] == 0x48 || branch[m] == 0x49 ) && branch[m + 1] >= 0xB8 && branch[m + 1] <= 0xBF ) {
+			hash = *reinterpret_cast<const uint64_t *>( branch + m + 2 );
+			return hash != 0;
+		}
+	}
+	return false;
+}
+
+// Handlers are found by their own hash, so no table tied to one build's addresses is needed. A handler starts at the
+// unwind-described function holding the check (prologues save up to 0x40 bytes of registers first) or, for leaf
+// handlers without unwind data, at the 16-byte aligned check itself.
+static size_t CollectNativeHandlers() {
+
+	const uintptr_t codeEnd = GetGameImage().codeEnd;
+	auto checks = pattern( "83 79 10 00" );
+
+	for ( size_t i = 0; i < checks.size(); i++ ) {
+
+		uint8_t * check = checks.get( static_cast<int>( i ) ).get<uint8_t>();
+		uint64_t hash = 0;
+		if ( !ReadNativeHash( check, codeEnd, hash ) ) continue;
+
+		const uintptr_t address = reinterpret_cast<uintptr_t>( check );
+		uintptr_t start = FindFunctionStart( address );
+		if ( start == 0 || address - start > 0x40 ) {
+			if ( address & 0xF ) continue;
+			start = address;
+		}
+
+		foundHashCache.emplace( hash, reinterpret_cast<ScriptEngine::NativeHandler>( start ) );
+	}
+
+	return foundHashCache.size();
+}
+
+static scrThread ** ActiveThreadSlot() {
+
+	if ( GetGameImage().id == GameId::GTAVI ) {
+		ScriptThreadHolder * holder = ThreadLocalStorage::Get<ScriptThreadHolder *>( activeThreadTlsOffset );
+		return holder ? &holder->activeThread : nullptr;
+	}
+	return &ThreadLocalStorage::Get<scrThread *>( activeThreadTlsOffset );
+}
+
+static scrThread * FindLiveThread() {
+
+	if ( scrThreadTableSize == nullptr || scrThreadTable == nullptr || *scrThreadTable == nullptr ) {
+		return nullptr;
+	}
+
+	const uint32_t size = *scrThreadTableSize;
+	if ( size == 0 ) {
+		return nullptr;
+	}
+
+	ScriptThreadData * fallback = nullptr;
+	for ( uint32_t i = 0; i < size; i++ ) {
+
+		const ScriptThreadEntry & entry = ( *scrThreadTable )[i];
+		if ( entry.threadId == 0 || entry.thread == nullptr || entry.thread->state == 7 || entry.thread->id != entry.threadId ) continue;
+
+		if ( entry.thread->programContext != nullptr ) {
+			return reinterpret_cast<scrThread *>( entry.thread );
+		}
+		if ( fallback == nullptr ) {
+			fallback = entry.thread;
+		}
+	}
+	return reinterpret_cast<scrThread *>( fallback );
+}
+
+// Plugin scripts tick after the game's own scripts, as ScriptThread::Run does on GTA V. Natives read their command context
+// through the TLS holder's active thread, so a live game script thread is made active for the tick, through a holder on
+// this frame when the title has none installed.
+static void HookScrThreadUpdateAll( void * threads ) {
+
+	scrThreadUpdateAll( threads );
+
+	ScriptThreadHolder *& holderSlot = ThreadLocalStorage::Get<ScriptThreadHolder *>( activeThreadTlsOffset );
+	scrThread * liveThread = FindLiveThread();
+	if ( liveThread == nullptr ) {
+		tickedThread->DoRun();
 		return;
 	}
 
-	Sleep(5000);
-});
+	ScriptThreadHolder tickHolder = {};
+	ScriptThreadHolder * savedHolder = holderSlot;
+	ScriptThreadHolder * holder = savedHolder ? savedHolder : &tickHolder;
+	scrThread * savedThread = holder->activeThread;
+
+	holderSlot = holder;
+	holder->activeThread = liveThread;
+	tickedThread->DoRun();
+	holder->activeThread = savedThread;
+	holderSlot = savedHolder;
+}
 
 static bool InitializeGTAVI() {
 
@@ -254,30 +348,52 @@ static bool InitializeGTAVI() {
 	executable_meta executable;
 	executable.EnsureInit();
 
-	char * handleEpochRef = pattern("8B 0D ? ? ? ? C1 E1 16 8D AC 08").count(1).get(0).get<char>(2);
-	if (handleEpochRef == nullptr) {
+	auto handleEpoch = pattern("8B 0D ? ? ? ? C1 E1 16 8D AC 08").count(1).get(0).resolve<uint32_t>(2);
+	if (handleEpoch == nullptr) {
 		LOG_ERROR("GTA VI handle epoch signature not found");
 		return false;
 	}
 
-	auto handleEpoch = reinterpret_cast<uint32_t *>(handleEpochRef + *reinterpret_cast<int32_t *>(handleEpochRef) + 4);
 	LOG_DEBUG("handleEpoch\t 0x%p (0x%.8X)", handleEpoch, reinterpret_cast<uintptr_t>(handleEpoch) - executable.begin());
 
 	if (!pools.InitializeGTAVI()) {
 		LOG_ERROR("Some GTA VI slot pools were not found");
 	}
 
-	char * runnerSlotsRef = pattern("48 8D 1D ? ? ? ? C1 E7 04").count(1).get(0).get<char>(3);
-	if (runnerSlotsRef != nullptr) {
-		g_scriptRunnerSlots = reinterpret_cast<ScriptRunnerSlot *>(runnerSlotsRef + *reinterpret_cast<int32_t *>(runnerSlotsRef) + 4);
-		LOG_DEBUG("scriptRunnerSlots\t 0x%p (0x%.8X)", g_scriptRunnerSlots, reinterpret_cast<uintptr_t>(g_scriptRunnerSlots) - executable.begin());
-		scriptRunnerMonitor.Run();
-	} else {
-		LOG_ERROR("scriptRunnerSlots signature not found");
+	pattern_match holderLoad = pattern("48 8B 00 48 8B 90 ? ? ? ? 31 C0 48 85 D2 75 03 89 01 C3").count(1).get(0);
+	pattern_match tableLookup = pattern("44 8B 05 ? ? ? ? 45 85 C0 0F 84 ? ? ? ? 89 F0 41 FF C8 C1 E8 10 31 F0 69 C0 6B CA EB 85").count(1).get(0);
+	scrThreadUpdateAll = pattern("41 57 41 56 56 57 55 53 48 83 EC 28 48 8D B1 10 07 00 00").count(1).get(0).get<void(void *)>(0);
+	if (holderLoad.get<char>() == nullptr || tableLookup.get<char>() == nullptr || scrThreadUpdateAll == nullptr) {
+		LOG_ERROR("Unable to find the GTA VI script thread holder, thread table or scrThread::UpdateAll");
+		return false;
 	}
 
-	LOG_ERROR("GTA VI script runtime bindings are not mapped yet; script engine disabled");
-	return false;
+	activeThreadTlsOffset = *holderLoad.get<uint32_t>(6);
+
+	// The nine bytes before the holder load are the original gs:[58h] read or a call to the layer's TLS accessor.
+	if (*holderLoad.get<uint8_t>(-9) == 0xE8) {
+		ThreadLocalStorage::SetAccessor(holderLoad.resolve<char **()>(-8));
+	}
+
+	scrThreadTableSize = tableLookup.resolve<uint32_t>(3);
+
+	// The table pointer load follows the size load within the same lookup.
+	char * tableRef = tableLookup.get<char>();
+	auto tableLoads = pattern("48 8B 15 ? ? ? ? 44 21 C0 49 89 C1 49 C1 E1 04");
+	for (size_t i = 0; i < tableLoads.size() && scrThreadTable == nullptr; i++) {
+		pattern_match & load = tableLoads.get(static_cast<int>(i));
+		if (load.get<char>() > tableRef && load.get<char>() < tableRef + 0x80) {
+			scrThreadTable = load.resolve<ScriptThreadEntry *>(3);
+		}
+	}
+	if (scrThreadTable == nullptr) {
+		LOG_ERROR("Unable to find the GTA VI script thread table");
+		return false;
+	}
+
+	const size_t natives = CollectNativeHandlers();
+	LOG_PRINT("GTA VI: %zu native handlers, active thread TLS +0x%X%s", natives, activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (layer TLS accessor)" : "");
+	return natives != 0;
 }
 
 bool ScriptEngine::Initialize() {
@@ -437,17 +553,28 @@ pgPtrCollection<ScriptThread>* ScriptEngine::GetThreadCollection() {
 
 scrThread * ScriptEngine::GetActiveThread() {
 
-	char * moduleTls = *(char**)__readgsqword( 88 );
-	return *reinterpret_cast<scrThread**>( moduleTls + activeThreadTlsOffset );
+	scrThread ** slot = ActiveThreadSlot();
+	return slot ? *slot : nullptr;
 }
 
 void ScriptEngine::SetActiveThread( scrThread * thread ) {
 
-	char * moduleTls = *(char**)__readgsqword( 88 );
-	*reinterpret_cast<scrThread**>( moduleTls + activeThreadTlsOffset ) = thread;
+	if ( scrThread ** slot = ActiveThreadSlot() ) {
+		*slot = thread;
+	}
 }
 
 void ScriptEngine::CreateThread( ScriptThread * thread ) {
+
+	// GTA VI has no thread collection to join; the thread is ticked from scrThread::UpdateAll instead.
+	if ( scrThreadUpdateAll != nullptr ) {
+
+		tickedThread = thread;
+		if ( !CreateHook( scrThreadUpdateAll, HookScrThreadUpdateAll ) || !ApplyHooks() ) {
+			LOG_ERROR( "Unable to hook scrThread::UpdateAll" );
+		}
+		return;
+	}
 
 	// get a free thread slot
 	auto collection = GetThreadCollection();
@@ -529,6 +656,11 @@ static int DumpAllNativeHashAndHandlers() {
 
 ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t oldHash ) {
 
+	auto cachePair = foundHashCache.find(oldHash);
+	if (cachePair != foundHashCache.end()) {
+		return cachePair->second;
+	}
+
 	if ( registrationTable == nullptr ) {
 		return nullptr;
 	}
@@ -536,11 +668,6 @@ ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t oldHash ) {
 #if _DEBUG && 0
 	static int dumped_native_count = DumpAllNativeHashAndHandlers();
 #endif
-
-	auto cachePair = foundHashCache.find(oldHash);
-	if (cachePair != foundHashCache.end()) {
-		return cachePair->second;
-	}
 
 	NativeHandler handler = nullptr;
 	uint64_t newHash = GetNewHashFromOldHash( oldHash );
@@ -564,6 +691,30 @@ ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t oldHash ) {
 	}
 	foundHashCache[oldHash] = handler;
 	return handler;
+}
+
+// GTA VI handlers take { arguments, results, argument count, result count }; results go after the arguments.
+struct NativeFrame
+{
+	void *		args;
+	void *		results;
+	uint32_t	argCount;
+	uint32_t	resultCount;
+};
+
+uint64_t * ScriptEngine::CallNative( NativeHandler handler, NativeContext * context ) {
+
+	if ( GetGameImage().id == GameId::GTAVI ) {
+
+		auto args = reinterpret_cast<uint64_t *>( context->GetArgumentPointer() );
+		NativeFrame frame = { args, args + context->GetArgumentCount(), static_cast<uint32_t>( context->GetArgumentCount() ), 0 };
+		reinterpret_cast<void( * )( NativeFrame * )>( handler )( &frame );
+		return reinterpret_cast<uint64_t *>( frame.results );
+	}
+
+	handler( context );
+	scrNativeCallContext::SetVectorResults( context );
+	return reinterpret_cast<uint64_t *>( context->GetResultPointer() );
 }
 
 uint64_t ScriptEngine::GetNewHashFromOldHash( uint64_t oldHash ) {
@@ -605,9 +756,10 @@ uint64_t ScriptEngine::GetNewHashFromOldHash( uint64_t oldHash ) {
 	return 0;
 }
 
+// GTA VI has no mapped game state; its scripts only tick while the game runs its own.
 eGameState ScriptEngine::GetGameState() {
 
-	return *gameState;
+	return gameState != nullptr ? *gameState : GameStatePlaying;
 }
 
 int ScriptEngine::GetGameVersion()

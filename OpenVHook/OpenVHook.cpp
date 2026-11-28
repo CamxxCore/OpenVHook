@@ -18,23 +18,15 @@ static Thread reloadPluginThread = Thread([](ThreadState*) {
 	{
 		keyboardState[0x52].lastUpTime = 0;
 
-		if (g_ScriptManagerThread.Count()) {
-			LOG_PRINT("Unloading .asi plugins...");
-			g_ScriptManagerThread.FreeScripts();
+		const bool unloading = g_ScriptManagerThread.Count() != 0;
+		g_ScriptManagerThread.ReloadScripts();
+
+		for (int i = 0; i < ( unloading ? 1 : 3 ); i++) {
 			MessageBeep(0);
-		}
-		else {
-			LOG_PRINT("Reloading .asi plugins...");
-			g_ScriptManagerThread.LoadScripts();
-			for (int i = 0; i < 3; i++) {
-				MessageBeep(0);
-				Sleep(200);
-			}
+			Sleep(200);
 		}
 	}
 });
-
-static bool g_scriptEngineReady = false;
 
 static Thread initThread = Thread([](ThreadState* ts) {
 	ts->shouldExit = 1;
@@ -67,8 +59,6 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		return;
 	}
 
-	g_scriptEngineReady = true;
-
 	ScriptEngine::CreateThread( &g_ScriptManagerThread );
 
 	LOG_PRINT( "Initialization finished" );
@@ -76,62 +66,16 @@ static Thread initThread = Thread([](ThreadState* ts) {
 	reloadPluginThread.Run();
 });
 
-void Cleanup() {
+// Plugins import OpenVHook, so unloading them during hot reload would otherwise unload it too. Pinned, it stays mapped
+// for the life of the process and only detaches at process exit, when the hooked threads are already gone.
+BOOL APIENTRY DllMain( HINSTANCE hModule, DWORD dwReason, LPVOID ) {
 
-	LOG_PRINT( "Cleanup" );
+	if ( dwReason == DLL_PROCESS_ATTACH ) {
 
-	initThread.Exit();
-
-	reloadPluginThread.Exit();
-
-	InputHook::Remove();
-
-	if ( g_scriptEngineReady ) {
-		g_D3DHook.ReleaseDevices(true);
-	}
-
-	g_D3D12Hook.RemoveHooks();
-
-	g_ScriptManagerThread.FreeScripts();
-
-	if ( g_scriptEngineReady ) {
-		ScriptEngine::RemoveAllThreads();
-	}
-
-	if ( GetConsole()->IsAllocated() ) {
-		GetConsole()->DeAllocate();
-	}
-}
-
-// OpenVHook is loaded into game process as a dependency,
-// without this function, refcount of OpenVHook will dec to 0 after the last asi plugins being unload.
-// then OpenVHook itself will be unload immediately, which breaks hot-reload
-static void EnsureSelfReference(HINSTANCE hModule) {
-	auto fullpath = GetModuleFullName(hModule);
-	// this increase ref count of OpenVHook
-	static auto g_hmodule_self = LoadLibrary(fullpath.c_str());
-	LOG_PRINT("Kept OpenVHook reference: %p", g_hmodule_self);
-}
-
-static void CancelSelfReference(HINSTANCE hModule) {
-	// dec ref count
-	FreeLibrary(hModule);
-}
-
-BOOL APIENTRY DllMain( HINSTANCE hModule, DWORD dwReason, LPVOID lpvReserved ) {
-
-	switch ( dwReason ) {
-		case DLL_PROCESS_ATTACH: {
-			EnsureSelfReference(hModule);
-			SetOurModuleHandle( hModule );
-			initThread.Run();
-			break;
-		}
-		case DLL_PROCESS_DETACH: {
-			CancelSelfReference(hModule);
-			Cleanup();
-			break;
-		}
+		HMODULE pinned = NULL;
+		GetModuleHandleExA( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCSTR>( &DllMain ), &pinned );
+		SetOurModuleHandle( hModule );
+		initThread.Run();
 	}
 
 	return TRUE;

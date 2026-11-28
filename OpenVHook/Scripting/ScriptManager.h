@@ -16,11 +16,6 @@ public:
 		m_nArgCount = 0;
 		m_nDataCount = 0;
 	}
-
-	void* GetResultPointer() {
-
-		return m_pReturn;
-	}
 };
 
 #undef Yield
@@ -32,7 +27,8 @@ public:
 		name = scriptName;
 		scriptFiber = nullptr;
 		callbackFunction = function;
-		wakedAt = timeGetTime();
+		wakedAt = 0;
+		sleepingForever = false;
 	}
 
 	~Script() {
@@ -56,7 +52,8 @@ public:
 private:
 
 	HANDLE			scriptFiber;
-	uint32_t		wakedAt;
+	uint64_t		wakedAt;
+	bool			sleepingForever;
 	void( *callbackFunction )( );
 
 	void			Run();
@@ -75,6 +72,7 @@ public:
 	eThreadState	Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) override;
 	size_t					LoadScripts();
 	void					FreeScripts();
+	void					ReloadScripts();
 	size_t					Count();
 	void					AddScript( HMODULE module, void( *fn )( ) );
 	void					RemoveScript( void( *fn )( ) );

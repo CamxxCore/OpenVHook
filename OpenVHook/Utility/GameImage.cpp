@@ -1,5 +1,7 @@
 #include "GameImage.h"
 
+#include <algorithm>
+
 namespace {
 
 	bool IsReadable( const MEMORY_BASIC_INFORMATION & mbi ) {
@@ -103,6 +105,26 @@ const Utility::GameImage & Utility::GetGameImage() {
 
 	static const GameImage image = DetectGameImage();
 	return image;
+}
+
+uintptr_t Utility::FindFunctionStart( uintptr_t address ) {
+
+	const GameImage & image = GetGameImage();
+	auto nt = GetNtHeaders( image.base, SIZE_MAX );
+	const IMAGE_DATA_DIRECTORY & directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+
+	auto functions = reinterpret_cast<const RUNTIME_FUNCTION *>( image.base + directory.VirtualAddress );
+	auto functionsEnd = functions + directory.Size / sizeof( RUNTIME_FUNCTION );
+
+	const DWORD rva = static_cast<DWORD>( address - image.base );
+	auto next = std::upper_bound( functions, functionsEnd, rva, []( DWORD value, const RUNTIME_FUNCTION & function ) {
+		return value < function.BeginAddress;
+	} );
+
+	if ( next == functions || rva >= ( next - 1 )->EndAddress ) {
+		return 0;
+	}
+	return image.base + ( next - 1 )->BeginAddress;
 }
 
 const char * Utility::GameIdToString( GameId id ) {

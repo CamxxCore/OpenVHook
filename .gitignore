@@ -154,7 +154,8 @@ $RECYCLE.BIN/
 
 # Mac desktop service store files
 .DS_Store
-/SDK/lib/OpenVHook.lib
+/SDK/lib/*.lib
+vcpkg_installed/
 *.opendb
 *.db
 .vs/

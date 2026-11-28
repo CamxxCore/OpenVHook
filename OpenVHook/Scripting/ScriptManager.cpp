@@ -9,6 +9,8 @@
 #include "Types.h"
 #include "..\Input\InputHook.h"
 
+#include <intrin.h>
+
 using namespace Utility;
 
 #pragma comment(lib, "winmm.lib")
@@ -18,18 +20,32 @@ enum eGameVersion;
 
 ScriptManagerThread g_ScriptManagerThread;
 
-static HANDLE		mainFiber;
-static Script *		currentScript;
+// The game can run its script update on more than one thread, so each ticking thread has its own return fiber.
+static thread_local HANDLE	mainFiber;
+static Script *				currentScript;
 
 std::mutex mutex;
+
+// Held for a whole tick and for plugin reloads, so a plugin is never unloaded while one of its fibers can run. Scripts
+// never take it, so they can still register and unregister scripts through the registry mutex.
+static std::mutex tickMutex;
+
+static uint64_t NowMilliseconds() {
+
+	static const LONGLONG ticksPerMillisecond = [] { LARGE_INTEGER frequency; QueryPerformanceFrequency( &frequency ); return frequency.QuadPart / 1000; }();
+
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter( &counter );
+	return static_cast<uint64_t>( counter.QuadPart / ticksPerMillisecond );
+}
 
 void Script::Tick() {
 
 	if ( mainFiber == nullptr ) {
-		mainFiber = ConvertThreadToFiber( nullptr );
+		mainFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber( nullptr );
 	}
 
-	if ( timeGetTime() < wakedAt ) {
+	if ( sleepingForever || NowMilliseconds() < wakedAt ) {
 		return;
 	}
 
@@ -43,15 +59,21 @@ void Script::Tick() {
 	else if (ScriptEngine::GetGameState() == GameStatePlaying) {
 
 		scriptFiber = CreateFiber(NULL, [](LPVOID handler) {
+			Script * script = reinterpret_cast<Script*>( handler );
 			const char* script_name = "";
 			__try {
-				script_name = reinterpret_cast<Script*>(handler)->name.c_str();
+				script_name = script->name.c_str();
 				LOG_PRINT("Launching script %s", script_name);
-				reinterpret_cast<Script*>( handler )->Run();
+				script->Run();
 			} __except (EXCEPTION_EXECUTE_HANDLER) {
 				// here we can not easily break & debug.
 				// check dump at C:\Users\<UserName>\AppData\Local\CrashDumps\GTA5.exe.<PID>.dmp
 				LOG_ERROR("Error in script->Run %s", script_name);
+			}
+
+			// A fiber's start routine must not return: that exits the game thread running it.
+			for ( ;; ) {
+				script->Yield( MAXDWORD );
 			}
 		}, this );
 	}
@@ -64,15 +86,20 @@ void Script::Run() {
 
 void Script::Yield( uint32_t time ) {
 
-	wakedAt = timeGetTime() + time;
+	sleepingForever = time == MAXDWORD;
+	wakedAt = NowMilliseconds() + time;
 	SwitchToFiber( mainFiber );
 }
 
 void ScriptManagerThread::DoRun() {
 
-	std::unique_lock<std::mutex> lock(mutex);
+	std::unique_lock<std::mutex> tick(tickMutex);
 
-	scriptMap thisIterScripts( m_scripts );
+	scriptMap thisIterScripts;
+	{
+		std::unique_lock<std::mutex> lock(mutex);
+		thisIterScripts = m_scripts;
+	}
 
 	for ( auto & pair : thisIterScripts ) {
 		for ( auto & script : pair.second ) {
@@ -180,14 +207,34 @@ size_t ScriptManagerThread::LoadScripts() {
 	return m_scripts.size();
 }
 
-void ScriptManagerThread::FreeScripts() {
-	
-	scriptMap tempScripts {m_scripts};
+void ScriptManagerThread::ReloadScripts() {
 
+	std::unique_lock<std::mutex> tick(tickMutex);
+
+	if ( Count() ) {
+		LOG_PRINT( "Unloading .asi plugins..." );
+		FreeScripts();
+	} else {
+		LOG_PRINT( "Reloading .asi plugins..." );
+		LoadScripts();
+	}
+}
+
+void ScriptManagerThread::FreeScripts() {
+
+	scriptMap tempScripts;
+	{
+		std::unique_lock<std::mutex> lock(mutex);
+		tempScripts = m_scripts;
+	}
+
+	// Present callbacks and textures are released here, outside the loader lock FreeLibrary holds while the plugin detaches.
 	for (auto && pair : tempScripts) {
+		g_D3D12Hook.ReleaseModule( pair.first );
 		FreeLibrary( pair.first );
 	}
 
+	std::unique_lock<std::mutex> lock(mutex);
 	m_scripts.clear();
 	m_scriptNames.clear();
 }
@@ -220,15 +267,20 @@ void ScriptManagerThread::AddScript( HMODULE module, void( *fn )( ) ) {
 
 void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 
-	for (auto & pair : m_scripts) {
-		for (auto script : pair.second) {
-			if (script->GetCallbackFunction() == fn) {
-
-				RemoveScript(pair.first);
-
-				break;
+	HMODULE module = NULL;
+	{
+		std::unique_lock<std::mutex> lock(mutex);
+		for (auto & pair : m_scripts) {
+			for (auto & script : pair.second) {
+				if (script->GetCallbackFunction() == fn) {
+					module = pair.first;
+				}
 			}
 		}
+	}
+
+	if (module != NULL) {
+		RemoveScript(module);
 	}
 }
 
@@ -309,9 +361,7 @@ uint64_t* nativeCallWithLog()
 
 		__try {
 
-			fn( &g_context );
-			scrNativeCallContext::SetVectorResults(&g_context);
-			result = g_context.GetResult<uint64_t>();
+			result = *ScriptEngine::CallNative( fn, &g_context );
 		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
 			has_exception = true;
 			// zero result on exception so we can possibly handle it in script
@@ -345,8 +395,7 @@ DLL_EXPORT uint64_t * nativeCall() {
 
 		__try {
 
-			fn( &g_context );
-			scrNativeCallContext::SetVectorResults(&g_context);
+			return ScriptEngine::CallNative( fn, &g_context );
 		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
 			LOG_ERROR( "Error in nativeCall: oldHash=>handler(a1, ...): %p=>%p(%x)", g_hash, fn, g_context.GetArgument<uint64_t>(0));
 			
@@ -541,7 +590,9 @@ static bool UsesD3D12() {
 DLL_EXPORT int createTexture(const char* fileName)
 {
 	if (UsesD3D12()) {
-		return g_D3D12Hook.CreateTexture(fileName);
+		HMODULE caller = NULL;
+		GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(_ReturnAddress()), &caller);
+		return g_D3D12Hook.CreateTexture(fileName, caller);
 	}
 
 	return g_D3DHook.CreateTexture(fileName);

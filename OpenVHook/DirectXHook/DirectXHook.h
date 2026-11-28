@@ -2,24 +2,16 @@
 
 #include "..\..\SDK\inc\types.h"
 #include "..\Utility\Log.h"
-#include <Detours.h>
 
 #include <d3d11.h>
 #include <d3d11_1.h>
-#include <Model.h>
-#include <CommonStates.h>
-#include <DDSTextureLoader.h>
-#include <DirectXHelpers.h>
-#include <Effects.h>
-#include <GamePad.h>
-#include <GeometricPrimitive.h>
-#include <PrimitiveBatch.h>
-#include <ScreenGrab.h>
-#include <SimpleMath.h>
-#include <SpriteFont.h>
-#include <SpriteBatch.h>
-#include <VertexTypes.h>
-#include <WICTextureLoader.h>
+#include <wrl/client.h>
+#include <directxtk/CommonStates.h>
+#include <directxtk/PrimitiveBatch.h>
+#include <directxtk/SimpleMath.h>
+#include <directxtk/SpriteBatch.h>
+#include <directxtk/VertexTypes.h>
+#include <directxtk/WICTextureLoader.h>
 
 using namespace DirectX;
 using namespace Microsoft::WRL;
@@ -245,97 +237,3 @@ public:
 	}
 };
 
-template <typename F>
-class DetourHook;
-
-template <typename R, typename... T>
-class DetourHook<R(T...)>
-{
-public:
-	using F = R(*)(T...);
-
-protected:
-	F _original;
-	F _detour;
-	const char* _name;
-	DETOUR_TRAMPOLINE* _trampoline;
-
-public:
-	DetourHook()
-	: _original(nullptr)
-	, _detour(nullptr)
-	, _trampoline(nullptr)
-	, _name(nullptr)
-	{ }
-
-	~DetourHook()
-	{
-		if (_trampoline)
-		{
-			UnHook();
-
-			MessageBoxA(NULL, _name, "Hook was not removed", MB_OK | MB_TOPMOST);
-
-		}
-	}
-
-	bool Hook(F original, F detour, const char* name)
-	{
-		_original = original;
-		_detour = detour;
-		_name = name;
-
-		DetourTransactionBegin();
-		DetourUpdateThread(GetCurrentThread());
-
-		DetourAttachEx(reinterpret_cast<void**>(&_original), _detour, &_trampoline, NULL, NULL);
-
-		if (DetourTransactionCommit() != NO_ERROR)
-		{
-			LOG_ERROR("Could not hook '%s'", name);
-			DetourTransactionAbort(); 
-			return nullptr;
-		}
-
-		LOG_DEBUG("Hooked %s at %p", name, original);
-
-		return true;
-	}
-
-	bool UnHook()
-	{
-		DetourTransactionBegin();
-		DetourUpdateThread(GetCurrentThread());
-
-		DetourDetach(reinterpret_cast<void**>(&_original), _detour);
-
-		bool success = DetourTransactionCommit() == NO_ERROR;
-
-		if (!success)
-		{
-			LOG_ERROR("Could not unhook '%s'", _name);
-			DetourTransactionAbort();
-		}
-		else
-		{
-			LOG_DEBUG("Unhooked %s at %p", _name, _original);
-		}
-
-		_original = nullptr;
-		_detour = nullptr;
-		_trampoline = nullptr;
-
-		return success;
-	}
-
-	R operator()(T&... args)
-	{
-		return reinterpret_cast<F>(_trampoline)(std::forward<T>(args)...);
-	}
-};
-
-template <typename R, typename... T>
-class DetourHook<R(*)(T...)> : public DetourHook<R(T...)> { };
-
-template <typename R, typename... T>
-class DetourHook<R(&)(T...)> : public DetourHook<R(T...)> { };

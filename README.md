@@ -12,8 +12,10 @@ OpenVHook is a standalone script hook for Grand Theft Auto V and fully open sour
 
 ## Building
 ### Requirements
-- Latest Windows 10 SDK Version
-- Visual Studio 2019
+- Visual Studio 2026 (v145 toolset) with the bundled vcpkg integrated (`vcpkg integrate install`)
+- Windows SDK 10.0.26100.0
+
+MinHook and DirectXTK are restored from `vcpkg.json` on the first build.
 
 ## Bug Reporting
 Report bugs under [Github Issues](https://github.com/attitus3/OpenVHook/issues)
