@@ -6,6 +6,7 @@ using namespace Utility;
 
 WNDPROC	oWndProc;
 std::set<TWndProcFn> g_WndProcCb;
+std::mutex g_WndProcCbMutex;
 
 static HWND g_hookedWindow = NULL;
 
@@ -49,7 +50,18 @@ KeyState keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
-	for (auto& wndproc : g_WndProcCb) wndproc(uMsg, wParam, lParam );
+	std::set<TWndProcFn> callbacks;
+	{
+		std::lock_guard<std::mutex> lock( g_WndProcCbMutex );
+		callbacks = g_WndProcCb;
+	}
+	for (auto wndproc : callbacks) {
+		{
+			std::lock_guard<std::mutex> lock( g_WndProcCbMutex );
+			if ( g_WndProcCb.count( wndproc ) == 0 ) continue;
+		}
+		wndproc(uMsg, wParam, lParam );
+	}
 
 	if (uMsg == WM_KEYDOWN || uMsg == WM_KEYUP || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP) {
 
