@@ -7,6 +7,44 @@ using namespace Utility;
 WNDPROC	oWndProc;
 std::set<TWndProcFn> g_WndProcCb;
 
+static HWND g_hookedWindow = NULL;
+
+// A console window is owned by conhost but reports the attached process, and it cannot be subclassed from here.
+static bool IsConsoleWindow( HWND hwnd ) {
+
+	if ( hwnd == GetConsoleWindow() ) {
+		return true;
+	}
+
+	char className[64] = {};
+	GetClassNameA( hwnd, className, sizeof( className ) );
+	return strcmp( className, "ConsoleWindowClass" ) == 0 || strcmp( className, "PseudoConsoleWindow" ) == 0;
+}
+
+static BOOL CALLBACK FindProcessWindow( HWND hwnd, LPARAM lParam ) {
+
+	DWORD processId = 0;
+	GetWindowThreadProcessId( hwnd, &processId );
+
+	if ( processId != GetCurrentProcessId() || !IsWindowVisible( hwnd ) || GetWindow( hwnd, GW_OWNER ) != NULL || IsConsoleWindow( hwnd ) ) {
+		return TRUE;
+	}
+
+	*reinterpret_cast<HWND *>( lParam ) = hwnd;
+	return FALSE;
+}
+
+// Without a grcWindow, the game window is this process's visible top-level window.
+static HWND FindGameWindow() {
+
+	HWND windowHandle = FindWindow( "grcWindow", NULL );
+	if ( windowHandle == NULL ) {
+		EnumWindows( FindProcessWindow, reinterpret_cast<LPARAM>( &windowHandle ) );
+	}
+
+	return windowHandle;
+}
+
 KeyState keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
@@ -40,7 +78,7 @@ bool InputHook::Initialize() {
 	HWND windowHandle = NULL;
 	while ( windowHandle == NULL ) {
 
-		windowHandle = FindWindow( "grcWindow", NULL );
+		windowHandle = FindGameWindow();
 		Sleep( 100 );
 	}
 
@@ -49,17 +87,24 @@ bool InputHook::Initialize() {
 
 		LOG_ERROR( "Failed to attach input hook" );
 		return false;
-	} else {
-
-		LOG_PRINT( "Input hook attached: WndProc 0x%p", (DWORD_PTR)oWndProc );
-		return true;
 	}
+
+	g_hookedWindow = windowHandle;
+
+	char className[64] = {}, title[128] = {};
+	GetClassNameA( windowHandle, className, sizeof( className ) );
+	GetWindowTextA( windowHandle, title, sizeof( title ) );
+	LOG_PRINT( "Input hook attached: window 0x%p class \"%s\" title \"%s\", WndProc 0x%p", windowHandle, className, title, (DWORD_PTR)oWndProc );
+	return true;
 }
 
 void InputHook::Remove() {
 
-	HWND windowHandle = FindWindow( "grcWindow", NULL );
-	SetWindowLongPtr( windowHandle, GWLP_WNDPROC, (LONG_PTR)oWndProc );
+	if ( g_hookedWindow == NULL ) {
+		return;
+	}
+
+	SetWindowLongPtr( g_hookedWindow, GWLP_WNDPROC, (LONG_PTR)oWndProc );
+	g_hookedWindow = NULL;
 	LOG_DEBUG( "Removed input hook" );
 }
-

@@ -1,19 +1,21 @@
 # OpenVHook
-OpenVHook is a standalone script hook for Grand Theft Auto V and fully open source.
+OpenVHook is a standalone script hook for Grand Theft Auto VI and fully open source.
 
 ## Features
-- Compatible with existing asi plugins and Script Hook V's asi loader
+- Compatible with existing asi plugins and Script Hook V/ VI asi loader
 - Ability to create standalone mods/scripts
-- Drop in replacement for Script Hook V
+- Drop in replacement for Script Hook V/ VI
 
 ## Requirements
-- Grand Theft Auto Five
-- An Asi loader
+- Grand Theft Auto V or Grand Theft Auto VI
+- An Asi loader (Grand Theft Auto V)
 
 ## Building
 ### Requirements
-- Latest Windows 10 SDK Version
-- Visual Studio 2019
+- Visual Studio 2026 (v145 toolset) with the bundled vcpkg integrated (`vcpkg integrate install`)
+- Windows SDK 10.0.26100.0
+
+MinHook and DirectXTK are restored from `vcpkg.json` on the first build.
 
 ## Bug Reporting
 Report bugs under [Github Issues](https://github.com/attitus3/OpenVHook/issues)

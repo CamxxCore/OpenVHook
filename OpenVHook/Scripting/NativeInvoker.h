@@ -34,6 +34,16 @@ public:
 		return m_nArgCount;
 	}
 
+	inline void * GetArgumentPointer() {
+
+		return m_pArgs;
+	}
+
+	inline void * GetResultPointer() {
+
+		return m_pReturn;
+	}
+
 	template<typename T>
 	inline T GetResult( int idx ) {
 
@@ -50,11 +60,12 @@ private:
 	// Configuration
 	enum {
 		MaxNativeParams = 32,
+		MaxNativeResults = 4,
 		ArgSize = 8,
 	};
 
-	// Anything temporary that we need
-	uint8_t m_TempStack[MaxNativeParams * ArgSize];
+	// Anything temporary that we need; Grand Theft Auto VI handlers write their results after the arguments
+	uint8_t m_TempStack[( MaxNativeParams + MaxNativeResults ) * ArgSize];
 
 public:
 

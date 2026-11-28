@@ -1,4 +1,5 @@
 #include "Pattern.h"
+#include "GameImage.h"
 #include <future>
 
 static std::multimap<uint64_t, uintptr_t> g_hints;
@@ -9,12 +10,11 @@ void Utility::executable_meta::EnsureInit() {
 		return;
 	}
 
-	HMODULE gtaModule = GetModuleHandle( NULL );
+	const GameImage & image = GetGameImage();
 
-	m_begin = reinterpret_cast<uintptr_t>( gtaModule );
-	const IMAGE_DOS_HEADER * dosHeader = reinterpret_cast<const IMAGE_DOS_HEADER*>( gtaModule );
-	const IMAGE_NT_HEADERS * ntHeader = reinterpret_cast<const IMAGE_NT_HEADERS64*>( reinterpret_cast<const uint8_t*>(dosHeader)+dosHeader->e_lfanew );
-	m_end = m_begin + ntHeader->OptionalHeader.SizeOfCode;
+	m_begin = image.base;
+	m_scanBegin = image.codeBegin;
+	m_end = image.codeEnd;
 }
 
 void Utility::TransformPattern( const std::string & pattern, std::string & data, std::string & mask ) {
@@ -151,7 +151,7 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 
 	if ( !sse42 ) {
 
-		for ( uintptr_t i = executable.begin(); i <= executable.end(); i++ ) {
+		for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
 
 			if ( ConsiderMatch( i ) ) {
 
@@ -171,7 +171,7 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 		__m128i mask = _mm_load_si128( reinterpret_cast<const __m128i*>( desiredMask ) );
 		__m128i comparand = _mm_loadu_si128( reinterpret_cast<const __m128i*>( m_bytes.c_str() ) );
 
-		for ( uintptr_t i = executable.begin(); i <= executable.end(); i++ ) {
+		for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
 
 			__m128i value = _mm_loadu_si128( reinterpret_cast<const __m128i*>( i ) );
 			__m128i result = _mm_cmpestrm( value, 16, comparand, (int)m_bytes.size(), _SIDD_CMP_EQUAL_EACH );

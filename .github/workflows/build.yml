@@ -1,0 +1,21 @@
+name: build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: windows-2025
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Integrate vcpkg
+        run: vcpkg integrate install
+      - name: Build
+        run: msbuild OpenVHook.sln /m /p:Configuration=${{ matrix.configuration }} /p:Platform=x64 /p:PlatformToolset=v143
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenVHook-${{ matrix.configuration }}
+          path: Build/${{ matrix.configuration }}/*

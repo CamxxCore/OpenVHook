@@ -32,6 +32,18 @@
     <ClCompile Include="Utility\PEImage.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
+    <ClCompile Include="Utility\GameImage.cpp">
+      <Filter>Utility\PE Image</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\Hooking.cpp">
+      <Filter>Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\ThreadLocalStorage.cpp">
+      <Filter>Utility\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXHook\DX12Hook.cpp">
+      <Filter>DirectXHook</Filter>
+    </ClCompile>
     <ClCompile Include="Utility\Thread.cpp">
       <Filter>Utility\Thread</Filter>
     </ClCompile>
@@ -130,6 +142,18 @@
     <ClInclude Include="Utility\PEImage.h">
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\GameImage.h">
+      <Filter>Utility\PE Image</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\Hooking.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\ThreadLocalStorage.h">
+      <Filter>Utility\Thread</Filter>
+    </ClInclude>
+    <ClInclude Include="DirectXHook\DX12Hook.h">
+      <Filter>DirectXHook</Filter>
+    </ClInclude>
     <ClInclude Include="..\SDK\inc\main.h">
       <Filter>SDK</Filter>
     </ClInclude>
@@ -157,7 +181,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
-    <None Include="packages.config" />
+    <None Include="..\vcpkg.json" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="LICENSE-ntauthority.txt" />
