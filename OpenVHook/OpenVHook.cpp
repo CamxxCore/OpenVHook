@@ -26,6 +26,8 @@ static Thread reloadPluginThread = Thread([](ThreadState*) {
 			Sleep(200);
 		}
 	}
+
+	Sleep( 22 );
 });
 
 static Thread initThread = Thread([](ThreadState* ts) {
