@@ -28,7 +28,7 @@ class CPools
 public:
 	bool Initialize();
 
-	bool InitializeScarlett();
+	bool InitializeSlotPools();
 
 	SlotPool * GetSlotPool(SlotPoolId id) const {
 		SlotPool ** slot = m_pSlotPools[static_cast<int>(id)];

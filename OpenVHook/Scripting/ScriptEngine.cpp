@@ -340,7 +340,7 @@ static void HookScrThreadUpdateAll( void * threads ) {
 	holderSlot = savedHolder;
 }
 
-static bool InitializeScarlett() {
+static bool InitializeGTAVI() {
 
 	if (!g_D3D12Hook.InitializeHooks()) {
 		LOG_ERROR("Failed to initialize Direct3D 12 hooks");
@@ -357,7 +357,7 @@ static bool InitializeScarlett() {
 
 	LOG_DEBUG("handleEpoch\t 0x%p (0x%.8X)", handleEpoch, reinterpret_cast<uintptr_t>(handleEpoch) - executable.begin());
 
-	if (!pools.InitializeScarlett()) {
+	if (!pools.InitializeSlotPools()) {
 		LOG_ERROR("Some Grand Theft Auto VI slot pools were not found");
 	}
 
@@ -404,7 +404,7 @@ bool ScriptEngine::Initialize() {
 	LOG_PRINT("Game image: %s at 0x%p", GameIdToString(image.id), reinterpret_cast<void *>(image.base));
 
 	if (image.id == GameId::GTAVI) {
-		return InitializeScarlett();
+		return InitializeGTAVI();
 	}
 
 	// init Direct3d hook

@@ -1,70 +1,87 @@
 #include "PEImage.h"
 
+#include <algorithm>
+
 namespace Utility {
 
-	PEImage::PEImage() {
+	PEImage::PEImage( uintptr_t imageBase, size_t readableSize ) {
 
-	}
-
-	PEImage::~PEImage() {
-
-	}
-
-	bool PEImage::Load( const std::string & path ) {
-
-		filePath = path;
-
-		std::ifstream inputFile( path, std::ios::binary );
-		if ( inputFile.fail() ) {
-			return false;
-		}
-		std::vector<char> bufferTemp( ( std::istreambuf_iterator<char>( inputFile ) ), ( std::istreambuf_iterator<char>() ) );
-		fileBuffer.swap( bufferTemp );
-
-		bool parseSuccess = ParsePE();
-		if ( !parseSuccess ) {
-			return false;
+		if ( imageBase == 0 || readableSize < sizeof( IMAGE_DOS_HEADER ) ) {
+			return;
 		}
 
-		return true;
-	}
-
-	bool PEImage::ParsePE() {
-
-		// Get DOS header
-		const IMAGE_DOS_HEADER * dosHeader = reinterpret_cast<const IMAGE_DOS_HEADER*>( fileBuffer.data() );
-
-		// Not a valid PE
-		if ( dosHeader->e_magic != IMAGE_DOS_SIGNATURE ) {
-			return false;
+		auto dos = reinterpret_cast<const IMAGE_DOS_HEADER *>( imageBase );
+		if ( dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 ) {
+			return;
 		}
 
-		// Get NT header
-		ntHeader = reinterpret_cast<const IMAGE_NT_HEADERS64*>( reinterpret_cast<const uint8_t*>(dosHeader)+dosHeader->e_lfanew );
+		const size_t headersOffset = static_cast<size_t>( dos->e_lfanew );
+		if ( headersOffset + sizeof( IMAGE_NT_HEADERS64 ) > readableSize ) {
+			return;
+		}
 
-		return true;
+		auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>( imageBase + headersOffset );
+		if ( nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ) {
+			return;
+		}
+
+		const size_t sectionsOffset = headersOffset + offsetof( IMAGE_NT_HEADERS64, OptionalHeader ) + nt->FileHeader.SizeOfOptionalHeader;
+		if ( sectionsOffset + nt->FileHeader.NumberOfSections * sizeof( IMAGE_SECTION_HEADER ) > readableSize ) {
+			return;
+		}
+
+		base = imageBase;
+		ntHeaders = nt;
 	}
 
-	uint64_t PEImage::GetDirectoryAddress( int index ) {
+	uint32_t PEImage::SizeOfCode() const {
 
-		const IMAGE_DATA_DIRECTORY * dataDirectory = ntHeader->OptionalHeader.DataDirectory;
-
-		return RVAToVA( dataDirectory[index].VirtualAddress );
+		return IsValid() ? ntHeaders->OptionalHeader.SizeOfCode : 0;
 	}
 
-	uint64_t PEImage::RVAToVA( uint32_t rva ) const {
+	const IMAGE_SECTION_HEADER * PEImage::FindSection( const char * name ) const {
 
-		const IMAGE_SECTION_HEADER * sectionHeader = reinterpret_cast<const IMAGE_SECTION_HEADER*>( ntHeader + 1 );
-		for ( int i = 0; i < ntHeader->FileHeader.NumberOfSections; ++i, ++sectionHeader ) {
+		if ( !IsValid() ) {
+			return nullptr;
+		}
 
-			if ( rva >= sectionHeader->VirtualAddress && rva <= sectionHeader->VirtualAddress + sectionHeader->Misc.VirtualSize ) {
-
-				return reinterpret_cast<uint64_t>(fileBuffer.data())+( rva - sectionHeader->VirtualAddress + sectionHeader->PointerToRawData );
+		auto section = IMAGE_FIRST_SECTION( ntHeaders );
+		for ( WORD i = 0; i < ntHeaders->FileHeader.NumberOfSections; i++, section++ ) {
+			if ( strncmp( reinterpret_cast<const char *>( section->Name ), name, IMAGE_SIZEOF_SHORT_NAME ) == 0 ) {
+				return section;
 			}
 		}
 
-		return 0;
+		return nullptr;
 	}
 
+	bool PEImage::HasSections( std::span<const char * const> names ) const {
 
+		return std::all_of( names.begin(), names.end(), [this]( const char * name ) { return FindSection( name ) != nullptr; } );
+	}
+
+	uintptr_t PEImage::FindFunctionStart( uintptr_t address ) const {
+
+		if ( !IsValid() ) {
+			return 0;
+		}
+
+		const IMAGE_DATA_DIRECTORY & directory = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+		if ( directory.VirtualAddress == 0 ) {
+			return 0;
+		}
+
+		auto functions = reinterpret_cast<const RUNTIME_FUNCTION *>( base + directory.VirtualAddress );
+		auto functionsEnd = functions + directory.Size / sizeof( RUNTIME_FUNCTION );
+
+		const DWORD rva = static_cast<DWORD>( address - base );
+		auto next = std::upper_bound( functions, functionsEnd, rva, []( DWORD value, const RUNTIME_FUNCTION & function ) {
+			return value < function.BeginAddress;
+		} );
+
+		if ( next == functions || rva >= ( next - 1 )->EndAddress ) {
+			return 0;
+		}
+		return base + ( next - 1 )->BeginAddress;
+	}
 }

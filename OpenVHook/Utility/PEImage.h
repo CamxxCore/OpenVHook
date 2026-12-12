@@ -3,33 +3,34 @@
 
 #include "..\OpenVHook.h"
 
+#include <span>
+
 namespace Utility {
 
-	typedef const IMAGE_NT_HEADERS64 NT64H;
-	typedef std::vector<char> bufferVec;
-
+	// Read-only view of a PE32+ image mapped into this process. A view of anything else is invalid and finds nothing.
 	class PEImage {
 	public:
 
-		PEImage();
-		~PEImage();
+		PEImage() = default;
 
-		bool			Load( const std::string & path );
+		// readableSize bounds how far the headers may be read from base.
+		explicit PEImage( uintptr_t base, size_t readableSize = SIZE_MAX );
+
+		bool							IsValid() const { return ntHeaders != nullptr; }
+		uintptr_t						Base() const { return base; }
+		uint32_t						SizeOfCode() const;
+
+		const IMAGE_SECTION_HEADER *	FindSection( const char * name ) const;
+		bool							HasSections( std::span<const char * const> names ) const;
+
+		// Start of the function containing an address, from the unwind data; 0 when no function covers it.
+		uintptr_t						FindFunctionStart( uintptr_t address ) const;
 
 	private:
 
-		uint64_t		GetDirectoryAddress( int index );
-		uint64_t		RVAToVA( uint32_t rva ) const;
-
-		bool			ParsePE();
-
-	private:
-
-		std::string		filePath;
-		bufferVec		fileBuffer;
-		NT64H *			ntHeader = nullptr;
+		uintptr_t						base = 0;
+		const IMAGE_NT_HEADERS64 *		ntHeaders = nullptr;
 	};
-
 }
 
 #endif // __PE_IMAGE__
