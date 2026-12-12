@@ -218,9 +218,8 @@ def main():
     vi_text, v_text = NATIVES.read_text(encoding="ascii").split("\n#else\n", 1)
     v_natives, vi_natives = parse(v_text), parse(vi_text)
     vi_by_name = {n["name"]: n for n in vi_natives}
-    # A name the SDK marks as a guess with a leading underscore gives way to the native that has the name outright.
-    guesses_first = sorted(vi_natives, key=lambda n: not n["name"].startswith("_"))
-    vi_by_name_hash = {joaat(n["name"].lstrip("_")): n for n in guesses_first}
+    # A leading underscore marks a name the SDK guessed, which proves nothing about the native's hash.
+    vi_by_name_hash = {joaat(n["name"]): n for n in vi_natives if not n["name"].startswith("_")}
 
     renames = {}
     for pair in json.loads(CONVERGENCE.read_text(encoding="ascii"))["paired"]:
