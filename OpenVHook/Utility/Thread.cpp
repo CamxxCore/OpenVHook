@@ -6,6 +6,7 @@ Thread::Thread(ThreadCallback callback) : Thread(callback, NULL)
 Thread::Thread(ThreadCallback callback, LPVOID param) : m_handle(0)
 {
 	m_info.m_callback = callback;
+	m_info.m_state.running = false;
 	m_info.m_state.shouldExit = false;
 	m_info.m_state.parameter = param;
 }

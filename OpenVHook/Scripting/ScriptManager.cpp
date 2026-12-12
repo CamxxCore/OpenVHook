@@ -5,7 +5,6 @@
 #include "..\Utility\GameImage.h"
 #include "..\DirectXHook\DirectXHook.h"
 #include "..\DirectXHook\DX12Hook.h"
-#include "..\Utility\PEImage.h"
 #include "Types.h"
 #include "..\Input\InputHook.h"
 
@@ -154,13 +153,6 @@ size_t ScriptManagerThread::LoadScripts() {
 
 				LOG_PRINT( "Loading \"%s\"", pluginPath.c_str() );
 
-				PEImage pluginImage;
-				if ( !pluginImage.Load( pluginPath ) ) {
-
-					LOG_ERROR( "\tFailed to load image" );
-					continue;
-				}
-
 				if (std::find(m_scriptNames.begin(), m_scriptNames.end(), fileData.cFileName) != m_scriptNames.end()) {
 					LOG_DEBUG("\tSkip \"%s\"", fileData.cFileName);
 					continue;
@@ -308,6 +300,12 @@ void ScriptManagerThread::RemoveScript( HMODULE module ) {
 
 void DLL_EXPORT scriptWait( unsigned long waitTime ) {
 
+	// Off a script fiber there is nothing to yield to, so the calling thread waits instead.
+	if ( currentScript == nullptr ) {
+		Sleep( waitTime );
+		return;
+	}
+
 	currentScript->Yield( waitTime );
 }
 
@@ -416,21 +414,29 @@ DLL_EXPORT uint64_t * nativeCall() {
 
 typedef void( *TKeyboardFn )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
 
+// Plugins register and unregister from their own threads while the window thread dispatches.
+static std::mutex g_keyboardLock;
 static std::set<TKeyboardFn> g_keyboardFunctions;
 
 void DLL_EXPORT keyboardHandlerRegister( TKeyboardFn function ) {
 
+	std::lock_guard<std::mutex> lock( g_keyboardLock );
 	g_keyboardFunctions.insert( function );
 }
 
 void DLL_EXPORT keyboardHandlerUnregister( TKeyboardFn function ) {
 
+	std::lock_guard<std::mutex> lock( g_keyboardLock );
 	g_keyboardFunctions.erase( function );
 }
 
 void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow) {
 
-	auto functions = g_keyboardFunctions;
+	std::vector<TKeyboardFn> functions;
+	{
+		std::lock_guard<std::mutex> lock( g_keyboardLock );
+		functions.assign( g_keyboardFunctions.begin(), g_keyboardFunctions.end() );
+	}
 
 	for (auto & function : functions) {
 		function(key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow);
@@ -473,6 +479,27 @@ BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
 	return NULL;
 }
 
+// Writes the script handles of a pool's live entities into array and returns how many it wrote.
+template<typename Pool>
+static int CollectPoolEntities(Pool * pool, int * array, int arraySize) {
+
+	const int slots = pool->m_count;
+
+	int count = 0;
+	for (int i = 0; i < slots && count < arraySize; i++)
+	{
+		if (uint64_t addr = pool->getAddress(i))
+		{
+			if (int entity = pools.AddressToEntity(addr))
+			{
+				array[count++] = entity;
+			}
+		}
+	}
+
+	return count;
+}
+
 int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 
 	if (GetGameImage().id == GameId::GTAVI) {
@@ -483,24 +510,7 @@ int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 		return 0;
 	}
 
-	int index = 0;
-
-	auto vehiclePool = pools.GetVehiclePool();
-
-	for (auto i = 0; i < vehiclePool->m_count; i++)
-	{
-		if (i >= arraySize) break;
-
-		if (uint64_t addr = vehiclePool->getAddress(i))
-		{
-			if (int entity = pools.AddressToEntity(addr))
-			{
-				array[index++] = entity;
-			}
-		}
-	}
-
-	return index;
+	return CollectPoolEntities(pools.GetVehiclePool(), array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
@@ -513,24 +523,7 @@ int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 		return 0;
 	}
 
-	int index = 0;
-
-	auto pedPool = pools.GetPedPool();
-
-	for (auto i = 0; i < pedPool->m_count; i++)
-	{
-		if (i >= arraySize) break;
-		
-		if (uint64_t addr = pedPool->getAddress(i))
-		{
-			if (int entity = pools.AddressToEntity(addr))
-			{
-				array[index++] = entity;
-			}
-		}
-	}
-
-	return index;
+	return CollectPoolEntities(pools.GetPedPool(), array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
@@ -543,24 +536,7 @@ int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
 		return 0;
 	}
 
-	int index = 0;
-
-	auto objectPool = pools.GetObjectsPool();
-
-	for (auto i = 0; i < objectPool->m_count; i++)
-	{
-		if (i >= arraySize) break;
-		
-		if (uint64_t addr = objectPool->getAddress(i))
-		{
-			if (int entity = pools.AddressToEntity(addr))
-			{
-				array[index++] = entity;
-			}
-		}
-	}
-
-	return index;
+	return CollectPoolEntities(pools.GetObjectsPool(), array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
@@ -569,24 +545,7 @@ int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
 		return 0;
 	}
 
-	int index = 0;
-
-	auto pickupPool = pools.GetPickupsPool();
-
-	for (auto i = 0; i < pickupPool->m_count; i++)
-	{
-		if (i >= arraySize) break;
-		
-		if (uint64_t addr = pickupPool->getAddress(i))
-		{
-			if (int entity = pools.AddressToEntity(addr))
-			{
-				array[index++] = entity;
-			}
-		}
-	}
-
-	return index;
+	return CollectPoolEntities(pools.GetPickupsPool(), array, arraySize);
 }
 
 static bool UsesD3D12() {
@@ -625,12 +584,12 @@ DLL_EXPORT void drawTexture(int id, int index, int level, int time,
 /*Input*/
 DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function) 
 {
-	g_WndProcCb.insert(function);
+	InputHook::RegisterWndProcHandler(function);
 }
 
 DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function) 
 {
-	g_WndProcCb.erase(function);
+	InputHook::UnregisterWndProcHandler(function);
 }
 
 /* D3d SwapChain */
