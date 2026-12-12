@@ -96,6 +96,8 @@
     <ClCompile Include="DirectXHook\DirectXHook.cpp" />
     <ClCompile Include="OpenVHook.cpp" />
     <ClCompile Include="Input\InputHook.cpp" />
+    <ClCompile Include="Scripting\LegacyNativeMap.cpp" />
+    <ClCompile Include="Scripting\LegacyNatives_VI.cpp" />
     <ClCompile Include="Scripting\NativeHashMap.cpp" />
     <ClCompile Include="Scripting\GameBuild.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_V.cpp" />
@@ -127,6 +129,8 @@
     <ClInclude Include="OpenVHook.h" />
     <ClInclude Include="DirectXHook\Overlay.h" />
     <ClInclude Include="Scripting\GameBuild.h" />
+    <ClInclude Include="Scripting\LegacyNativeMap.h" />
+    <ClInclude Include="Scripting\LegacyNatives_VI.h" />
     <ClInclude Include="Scripting\NativeHashMap.h" />
     <ClInclude Include="Scripting\NativeInvoker.h" />
     <ClInclude Include="Scripting\RageTypes.h" />

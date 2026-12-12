@@ -73,6 +73,9 @@ protected:
 	void					AddNative( uint64_t hash, NativeHandler handler ) { m_natives.emplace( hash, handler ); }
 	size_t					GetNativeCount() const { return m_natives.size(); }
 
+	// Null for a hash no native has been added or found under.
+	NativeHandler			GetKnownNative( uint64_t hash ) const { auto known = m_natives.find( hash ); return known != m_natives.end() ? known->second : nullptr; }
+
 private:
 
 	NativeHandler			GetNativeHandler( uint64_t hash );

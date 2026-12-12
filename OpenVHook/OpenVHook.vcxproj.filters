@@ -65,6 +65,12 @@
     <ClCompile Include="Scripting\NativeHashMap.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
+    <ClCompile Include="Scripting\LegacyNativeMap.cpp">
+      <Filter>Scripting\Native Invoker</Filter>
+    </ClCompile>
+    <ClCompile Include="Scripting\LegacyNatives_VI.cpp">
+      <Filter>Scripting\Native Invoker</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Input">
@@ -137,6 +143,12 @@
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\NativeHashMap.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\LegacyNativeMap.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\LegacyNatives_VI.h">
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptEngine.h">

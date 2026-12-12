@@ -58,6 +58,7 @@ bool ScriptEngine_VI::Locate() {
 	}
 
 	const size_t natives = CollectNativeHandlers();
+	m_legacyNatives.SetPlayerPedNative( reinterpret_cast<NativeHandlerFunction>( GetKnownNative( g_legacyPlayerPedNative ) ) );
 	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
 	return natives != 0;
 }
@@ -95,7 +96,9 @@ size_t ScriptEngine_VI::CollectNativeHandlers() {
 		return false;
 	};
 
-	const uintptr_t codeEnd = GetGameImage().codeEnd;
+	m_codeBegin = GetGameImage().codeBegin;
+	m_codeEnd = GetGameImage().codeEnd;
+	const uintptr_t codeEnd = m_codeEnd;
 	auto checks = pattern( "83 79 10 00" );
 
 	for ( size_t i = 0; i < checks.size(); i++ ) {
@@ -173,7 +176,32 @@ bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
 	return m_updateAll != nullptr && CreateHook( m_updateAll, &Update ) && ApplyHooks();
 }
 
+ScriptEngine::NativeHandler ScriptEngine_VI::FindNative( uint64_t hash ) {
+
+	const LegacyNative * native = LegacyNatives_VI::Find( hash );
+	if ( native == nullptr ) {
+		LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
+		return nullptr;
+	}
+
+	const NativeHandler handler = GetKnownNative( native->hashVI );
+	if ( handler == nullptr ) {
+		LOG_WARNING( "Native %llX maps to %llX, which this build lacks; calls return zero", hash, native->hashVI );
+		return nullptr;
+	}
+
+	LOG_DEBUG( "Grand Theft Auto V native %llX is called as %llX", hash, native->hashVI );
+	m_legacyCalls.push_back( { native, reinterpret_cast<NativeHandlerFunction>( handler ) } );
+	return &m_legacyCalls.back();
+}
+
 uint64_t * ScriptEngine_VI::InvokeNative( NativeHandler handler, NativeContext & context ) {
+
+	const uintptr_t address = reinterpret_cast<uintptr_t>( handler );
+	if ( address < m_codeBegin || address >= m_codeEnd ) {
+		const LegacyCall & call = *static_cast<const LegacyCall *>( handler );
+		return m_legacyNatives.Invoke( *call.native, call.handler, context );
+	}
 
 	auto args = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
 	NativeFrame frame = { args, args + context.GetArgumentCount(), static_cast<uint32_t>( context.GetArgumentCount() ), 0 };

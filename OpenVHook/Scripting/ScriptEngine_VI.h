@@ -1,10 +1,14 @@
 #pragma once
 
 #include "ScriptEngine.h"
+#include "LegacyNatives_VI.h"
 #include "RageTypes.h"
 
+#include <deque>
+
 // RAGE as Grand Theft Auto VI ships it: plugin scripts tick from a hook on scrThread::UpdateAll, and every native
-// handler is found in the code by the hash it carries, so the SDK's hash is the engine's own.
+// handler is found in the code by the hash it carries, so the SDK's hash is the engine's own. A hash that is none of
+// the engine's is taken for a Grand Theft Auto V native and called through LegacyNatives_VI.
 class ScriptEngine_VI final : public ScriptEngine {
 public:
 
@@ -21,12 +25,18 @@ protected:
 	bool						Locate() override;
 	bool						InstallThread( ScriptThread * thread ) override;
 
-	// Every native is collected while locating, so there is nothing further to find.
-	NativeHandler				FindNative( uint64_t ) override { return nullptr; }
+	// Every native of the engine is collected while locating, so only a Grand Theft Auto V hash is left to find.
+	NativeHandler				FindNative( uint64_t hash ) override;
 	uint64_t *					InvokeNative( NativeHandler handler, NativeContext & context ) override;
 	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
 
 private:
+
+	// What FindNative hands out for a Grand Theft Auto V hash; a handler outside the title's code is one of these.
+	struct LegacyCall {
+		const LegacyNative *				native;
+		rage::six::NativeHandlerFunction	handler;
+	};
 
 	ScriptEngine_VI() = default;
 
@@ -42,4 +52,9 @@ private:
 	ScriptThread *								m_pluginThread = nullptr;
 
 	SlotPools									m_pools;
+
+	uintptr_t									m_codeBegin = 0;
+	uintptr_t									m_codeEnd = 0;
+	LegacyNatives_VI							m_legacyNatives;
+	std::deque<LegacyCall>						m_legacyCalls;
 };
