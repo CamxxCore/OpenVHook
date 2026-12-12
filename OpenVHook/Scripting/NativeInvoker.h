@@ -1,58 +1,10 @@
-#ifndef __NATIVE_INVOKER_H__
-#define __NATIVE_INVOKER_H__
+#pragma once
 
-#include "..\OpenVHook.h"
+#include "RageTypes.h"
 
-class scrNativeCallContext {
-protected:
-
-	void *		m_pReturn;
-	uint32_t	m_nArgCount;
-	void *		m_pArgs;
-
-	uint32_t	m_nDataCount;
-	alignas(uintptr_t)uint8_t m_vectorSpace[192];
-
-public:
-
-	template<typename T>
-	inline T GetArgument( int idx ) {
-
-		intptr_t * arguments = (intptr_t*)m_pArgs;
-		return *(T*)&arguments[idx];
-	}
-
-	template<typename T>
-	inline void SetResult( int idx, T value ) {
-
-		intptr_t * returnValues = (intptr_t*)m_pReturn;
-		*(T*)&returnValues[idx] = value;
-	}
-
-	inline int GetArgumentCount() {
-
-		return m_nArgCount;
-	}
-
-	inline void * GetArgumentPointer() {
-
-		return m_pArgs;
-	}
-
-	inline void * GetResultPointer() {
-
-		return m_pReturn;
-	}
-
-	template<typename T>
-	inline T GetResult( int idx ) {
-
-		intptr_t * returnValues = (intptr_t*)m_pReturn;
-		return *(T*)&returnValues[idx];
-	}
-};
-
-class NativeContext : public scrNativeCallContext {
+// The arguments a plugin pushes for one native call, in the layout Grand Theft Auto V's handlers take directly.
+// Every other engine version reads the argument stack out of it.
+class NativeContext : public rage::five::scrThread::Info {
 private:
 
 	// Configuration
@@ -69,11 +21,11 @@ public:
 
 	inline NativeContext() {
 
-		m_pArgs = &m_TempStack;
-		m_pReturn = &m_TempStack;		// It's okay to point both args and return at
+		Params = &m_TempStack;
+		ResultPtr = &m_TempStack;		// It's okay to point both args and return at
 		// the same pointer. The game should handle this.
-		m_nArgCount = 0;
-		m_nDataCount = 0;
+		ParamCount = 0;
+		BufferCount = 0;
 		memset(m_TempStack, 0, sizeof(m_TempStack));
 	}
 
@@ -81,11 +33,11 @@ public:
 	inline void Push(T value) {
 		static_assert(sizeof(T) <= ArgSize, "Argument has an invalid size");
 
-		*reinterpret_cast<uintptr_t*>(m_TempStack + ArgSize * m_nArgCount) = 0;
+		*reinterpret_cast<uintptr_t*>(m_TempStack + ArgSize * ParamCount) = 0;
 
-		*reinterpret_cast<T*>(m_TempStack + ArgSize * m_nArgCount) = value;
+		*reinterpret_cast<T*>(m_TempStack + ArgSize * ParamCount) = value;
 
-		m_nArgCount++;
+		ParamCount++;
 	}
 
 	template <typename T>
@@ -98,5 +50,3 @@ public:
 		memset(m_TempStack, 0, sizeof(m_TempStack));
 	}
 };
-
-#endif // __NATIVE_INVOKER_H__

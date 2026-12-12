@@ -4,11 +4,11 @@
 
 using namespace Utility;
 
-WNDPROC	oWndProc;
+WNDPROC	g_originalWndProc;
 
 // Plugins register and unregister from their own threads while the window thread dispatches.
 static std::mutex g_wndProcLock;
-static std::set<TWndProcFn> g_WndProcCb;
+static std::set<TWndProcFn> g_wndProcHandlers;
 
 static HWND g_hookedWindow = NULL;
 
@@ -48,14 +48,14 @@ static HWND FindGameWindow() {
 	return windowHandle;
 }
 
-KeyState keyboardState[0xFF];
+KeyState g_keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
 	std::vector<TWndProcFn> handlers;
 	{
 		std::lock_guard<std::mutex> lock( g_wndProcLock );
-		handlers.assign( g_WndProcCb.begin(), g_WndProcCb.end() );
+		handlers.assign( g_wndProcHandlers.begin(), g_wndProcHandlers.end() );
 	}
 
 	for (auto& wndproc : handlers) wndproc(uMsg, wParam, lParam );
@@ -66,17 +66,17 @@ LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM
 			uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP, lParam >> 30 & 1, uMsg == WM_SYSKEYUP || uMsg == WM_KEYUP);
 	}
 
-	return CallWindowProc( oWndProc, hwnd, uMsg, wParam, lParam );
+	return CallWindowProc( g_originalWndProc, hwnd, uMsg, wParam, lParam );
 }
 
 void InputHook::WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow)
 {
 	if (key < 0xFF)
 	{
-		keyboardState[key].lastUpTime = GetTickCount64();
-		keyboardState[key].isWithAlt = isWithAlt;
-		keyboardState[key].wasDownBefore = wasDownBefore;
-		keyboardState[key].isUpNow = isUpNow;
+		g_keyboardState[key].lastEventTime = GetTickCount64();
+		g_keyboardState[key].isWithAlt = isWithAlt;
+		g_keyboardState[key].wasDownBefore = wasDownBefore;
+		g_keyboardState[key].isUpNow = isUpNow;
 	}
 
 	ScriptManager::HandleKeyEvent(key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow);
@@ -91,8 +91,8 @@ bool InputHook::Initialize() {
 		Sleep( 100 );
 	}
 
-	oWndProc = (WNDPROC)SetWindowLongPtr( windowHandle, GWLP_WNDPROC, (LONG_PTR)WndProc );
-	if ( oWndProc == NULL ) {
+	g_originalWndProc = (WNDPROC)SetWindowLongPtr( windowHandle, GWLP_WNDPROC, (LONG_PTR)WndProc );
+	if ( g_originalWndProc == NULL ) {
 
 		LOG_ERROR( "Failed to attach input hook" );
 		return false;
@@ -103,20 +103,20 @@ bool InputHook::Initialize() {
 	char className[64] = {}, title[128] = {};
 	GetClassNameA( windowHandle, className, sizeof( className ) );
 	GetWindowTextA( windowHandle, title, sizeof( title ) );
-	LOG_PRINT( "Input hook attached: window 0x%p class \"%s\" title \"%s\", WndProc 0x%p", windowHandle, className, title, (DWORD_PTR)oWndProc );
+	LOG_PRINT( "Input hook attached: window 0x%p class \"%s\" title \"%s\", WndProc 0x%p", windowHandle, className, title, (DWORD_PTR)g_originalWndProc );
 	return true;
 }
 
 void InputHook::RegisterWndProcHandler( TWndProcFn function ) {
 
 	std::lock_guard<std::mutex> lock( g_wndProcLock );
-	g_WndProcCb.insert( function );
+	g_wndProcHandlers.insert( function );
 }
 
 void InputHook::UnregisterWndProcHandler( TWndProcFn function ) {
 
 	std::lock_guard<std::mutex> lock( g_wndProcLock );
-	g_WndProcCb.erase( function );
+	g_wndProcHandlers.erase( function );
 }
 
 void InputHook::Remove() {
@@ -125,7 +125,7 @@ void InputHook::Remove() {
 		return;
 	}
 
-	SetWindowLongPtr( g_hookedWindow, GWLP_WNDPROC, (LONG_PTR)oWndProc );
+	SetWindowLongPtr( g_hookedWindow, GWLP_WNDPROC, (LONG_PTR)g_originalWndProc );
 	g_hookedWindow = NULL;
 	LOG_DEBUG( "Removed input hook" );
 }

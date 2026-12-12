@@ -1,5 +1,4 @@
-#ifndef __SCRIPT_MANAGER_H__
-#define __SCRIPT_MANAGER_H__
+#pragma once
 
 #include "ScriptThread.h"
 #include "NativeInvoker.h"
@@ -13,8 +12,8 @@ public:
 
 	void Reset() {
 
-		m_nArgCount = 0;
-		m_nDataCount = 0;
+		ParamCount = 0;
+		BufferCount = 0;
 	}
 };
 
@@ -25,16 +24,16 @@ public:
 
 	Script( void( *function )( ), const std::string& scriptName ) {
 		name = scriptName;
-		scriptFiber = nullptr;
-		callbackFunction = function;
-		wakedAt = 0;
-		sleepingForever = false;
+		m_fiber = nullptr;
+		m_callback = function;
+		m_wakeTime = 0;
+		m_sleepingForever = false;
 	}
 
 	~Script() {
 
-		if ( scriptFiber ) {
-			DeleteFiber( scriptFiber );
+		if ( m_fiber ) {
+			DeleteFiber( m_fiber );
 		}
 	}
 
@@ -44,26 +43,26 @@ public:
 
 	void( *GetCallbackFunction() )( ) {
 
-		return callbackFunction;
+		return m_callback;
 	}
 
 	std::string     name;
 
 private:
 
-	HANDLE			scriptFiber;
-	uint64_t		wakedAt;
-	bool			sleepingForever;
-	void( *callbackFunction )( );
+	HANDLE			m_fiber;
+	uint64_t		m_wakeTime;
+	bool			m_sleepingForever;
+	void( *m_callback )( );
 
 	void			Run();
 };
 
-typedef std::map<HMODULE,std::vector<std::shared_ptr<Script>>> scriptMap;
+typedef std::map<HMODULE,std::vector<std::shared_ptr<Script>>> ScriptMap;
 
 class ScriptManagerThread : public ScriptThread {
 
-	scriptMap					m_scripts;
+	ScriptMap					m_scripts;
 	std::vector<std::string>	m_scriptNames;
 	std::mutex					m_loadMutex;
 	bool						m_pluginsLoaded = false;
@@ -71,7 +70,7 @@ class ScriptManagerThread : public ScriptThread {
 public:
 
 	void			DoRun() override;
-	eThreadState	Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) override;
+	void					Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) override;
 	size_t					LoadScripts();
 	void					FreeScripts();
 	void					ReloadScripts();
@@ -86,6 +85,5 @@ namespace ScriptManager {
 	void					HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);
 }
 
-extern ScriptManagerThread	g_ScriptManagerThread;
+extern ScriptManagerThread	g_scriptManagerThread;
 
-#endif // __SCRIPT_MANAGER_H__

@@ -1,5 +1,4 @@
-#ifndef __PE_IMAGE__
-#define __PE_IMAGE__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -16,8 +15,8 @@ namespace Utility {
 		// readableSize bounds how far the headers may be read from base.
 		explicit PEImage( uintptr_t base, size_t readableSize = SIZE_MAX );
 
-		bool							IsValid() const { return ntHeaders != nullptr; }
-		uintptr_t						Base() const { return base; }
+		bool							IsValid() const { return m_ntHeaders != nullptr; }
+		uintptr_t						Base() const { return m_base; }
 		uint32_t						SizeOfCode() const;
 
 		const IMAGE_SECTION_HEADER *	FindSection( const char * name ) const;
@@ -28,9 +27,7 @@ namespace Utility {
 
 	private:
 
-		uintptr_t						base = 0;
-		const IMAGE_NT_HEADERS64 *		ntHeaders = nullptr;
+		uintptr_t						m_base = 0;
+		const IMAGE_NT_HEADERS64 *		m_ntHeaders = nullptr;
 	};
 }
-
-#endif // __PE_IMAGE__

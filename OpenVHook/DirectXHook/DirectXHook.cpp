@@ -9,118 +9,109 @@
 
 using namespace Utility;
 
-Fn_D3DX11CreateShaderResourceViewFromFileA D3DX11CreateShaderResourceViewFromFileA = nullptr;
-Fn_D3DX11CreateShaderResourceViewFromMemory D3DX11CreateShaderResourceViewFromMemory = nullptr;
-
-DX11Hook g_D3DHook;
-uint64_t* g_orig_swapChainVT = nullptr;
-uint64_t g_copy_swapChainVT[0x40]{ };
-uint64_t** g_swapChainPtr = nullptr;
+DX11Hook g_d3d11Hook;
+uint64_t* g_originalSwapChainVtable = nullptr;
+uint64_t g_swapChainVtableCopy[0x40]{ };
+uint64_t** g_swapChainSlot = nullptr;
 
 
-//texture declariations
-std::unordered_map<int, std::wstring> CreateTextureArray;
-struct ScriptTex { DXTEXTURE2D tex; int id; };
-struct ReloadTex { int id; std::wstring name; };
-std::vector<ScriptTex> DrawTextureArray;
-std::vector<ReloadTex> ReloadArray;
-int DrawTextureArrayIndex = 0;
-static Vector2 windowSize = Vector2();
+// Textures
+std::unordered_map<int, std::wstring> g_pendingTextures;
+struct RegisteredTexture { OverlayTexture tex; int id; };
+struct TextureSource { int id; std::wstring name; };
+std::vector<RegisteredTexture> g_textures;
+std::vector<TextureSource> g_textureSources;
+int g_lastTextureId = 0;
+static Vector2 g_windowSize = Vector2();
 //====================================================================================================================================================================
 // Function hook stubs
 
 // IDXGISwapChain::Present
-Fn_IDXGISwapChain_Present g_orig_IDXGISwapChain_Present = nullptr;
-HRESULT WINAPI New_IDXGISwapChain_Present(IDXGISwapChain* chain, UINT syncInterval, UINT flags)
+SwapChainPresentFunction g_originalSwapChainPresent = nullptr;
+HRESULT WINAPI HookSwapChainPresent(IDXGISwapChain* chain, UINT syncInterval, UINT flags)
 {
-	if (!g_D3DHook.m_IsResizing)
+	if (!g_d3d11Hook.m_isResizing)
 	{
-		if (g_D3DHook.m_pSwapchain == nullptr)
+		if (g_d3d11Hook.m_pSwapchain == nullptr)
 		{
-			g_D3DHook.m_pSwapchain = chain;
-			g_D3DHook.InitializeDevices();
+			g_d3d11Hook.m_pSwapchain = chain;
+			g_d3d11Hook.InitializeDevices();
 		}
 		else
 		{
 			BOOL fullscreenState;
 			if (SUCCEEDED(chain->GetFullscreenState(&fullscreenState, nullptr)))
 			{
-				if (fullscreenState != g_D3DHook.m_fullscreenState)
+				if (fullscreenState != g_d3d11Hook.m_fullscreenState)
 				{
-					g_D3DHook.m_IsResizing = true;
+					g_d3d11Hook.m_isResizing = true;
 
-					g_D3DHook.ReleaseDevices(false);
+					g_d3d11Hook.ReleaseDevices(false);
 					
-					g_D3DHook.m_fullscreenState = fullscreenState;
+					g_d3d11Hook.m_fullscreenState = fullscreenState;
 					
-					g_orig_IDXGISwapChain_Present(chain, syncInterval, flags);
+					g_originalSwapChainPresent(chain, syncInterval, flags);
 					
-					g_D3DHook.m_IsResizing = false;
+					g_d3d11Hook.m_isResizing = false;
 				}
 				
 			}
 			
-			g_D3DHook.Draw();
+			g_d3d11Hook.Draw();
 		}
 	}
 
-	return g_orig_IDXGISwapChain_Present(chain, syncInterval, flags);
+	return g_originalSwapChainPresent(chain, syncInterval, flags);
 }
 
 // IDXGISwapChain::ResizeBuffers
-Fn_IDXGISwapChain_ResizeBuffers g_orig_IDXGISwapChain_ResizeBuffers = nullptr;
-HRESULT WINAPI New_IDXGISwapChain_ResizeBuffers(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags)
+SwapChainResizeBuffersFunction g_originalSwapChainResizeBuffers = nullptr;
+HRESULT WINAPI HookSwapChainResizeBuffers(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags)
 {
-	g_D3DHook.m_IsResizing = true;
+	g_d3d11Hook.m_isResizing = true;
 
-	g_D3DHook.ReleaseDevices(false);
+	g_d3d11Hook.ReleaseDevices(false);
 
-	g_orig_IDXGISwapChain_ResizeBuffers(chain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
+	g_originalSwapChainResizeBuffers(chain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
 
-	g_D3DHook.m_IsResizing = false;
+	g_d3d11Hook.m_isResizing = false;
 
 	return HRESULT();
 
-	return g_orig_IDXGISwapChain_ResizeBuffers(chain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
+	return g_originalSwapChainResizeBuffers(chain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
 }
 
 //====================================================================================================================================================================
 //Ensure SwapChain Vtable and perform function hooks
 
-template<typename InputType, typename ReturnType>
-InputType RCast(InputType Input, ReturnType Ret)
-{
-	return reinterpret_cast<decltype(Input)>(Ret);
-}
-
 bool DX11Hook::InitializeHooks()
 {
-	static bool has_set_IDXGISwapChain = false;
-	uint64_t** (*getSwapChainPtr)() = nullptr;
+	static bool swapChainHooked = false;
+	uint64_t** (*getSwapChain)() = nullptr;
 
-	while (!has_set_IDXGISwapChain) {
-		if (!getSwapChainPtr) {
-			getSwapChainPtr = (uint64_t**(*)())pattern("48 8B 05 ? ? ? ? C3 48 8B C1 8D 4A 0E").count(1).get(0).get<void*>(0);
+	while (!swapChainHooked) {
+		if (!getSwapChain) {
+			getSwapChain = (uint64_t**(*)())pattern("48 8B 05 ? ? ? ? C3 48 8B C1 8D 4A 0E").count(1).get(0).get<void*>(0);
 		}
-		if (getSwapChainPtr) {
-			g_swapChainPtr = getSwapChainPtr();
-			if (g_swapChainPtr && *g_swapChainPtr) {
-				g_orig_swapChainVT = *g_swapChainPtr;
-				LOG_DEBUG("INIT: IDXGISwapChain 0x%016llX	Present:(0x%016llX)", g_orig_swapChainVT, g_orig_swapChainVT[SC_PRESENT]);
-				g_orig_IDXGISwapChain_Present = (Fn_IDXGISwapChain_Present)g_orig_swapChainVT[SC_PRESENT];
-				g_orig_IDXGISwapChain_ResizeBuffers = (Fn_IDXGISwapChain_ResizeBuffers)g_orig_swapChainVT[SC_RESIZEBUFFERS];
+		if (getSwapChain) {
+			g_swapChainSlot = getSwapChain();
+			if (g_swapChainSlot && *g_swapChainSlot) {
+				g_originalSwapChainVtable = *g_swapChainSlot;
+				LOG_DEBUG("INIT: IDXGISwapChain 0x%016llX	Present:(0x%016llX)", g_originalSwapChainVtable, g_originalSwapChainVtable[SC_PRESENT]);
+				g_originalSwapChainPresent = (SwapChainPresentFunction)g_originalSwapChainVtable[SC_PRESENT];
+				g_originalSwapChainResizeBuffers = (SwapChainResizeBuffersFunction)g_originalSwapChainVtable[SC_RESIZEBUFFERS];
 				
 				// detected
-				// swapChainVT[SC_PRESENT] = (uint64_t)New_IDXGISwapChain_Present;
-				// swapChainVT[SC_RESIZEBUFFERS] = (uint64_t)New_IDXGISwapChain_ResizeBuffers;
+				// swapChainVT[SC_PRESENT] = (uint64_t)HookSwapChainPresent;
+				// swapChainVT[SC_RESIZEBUFFERS] = (uint64_t)HookSwapChainResizeBuffers;
 
 				// bypass: copy VT, replace VT
-				memcpy(g_copy_swapChainVT, g_orig_swapChainVT, sizeof(g_copy_swapChainVT));
-				*g_swapChainPtr = g_copy_swapChainVT;
-				g_copy_swapChainVT[SC_PRESENT] = (uint64_t)New_IDXGISwapChain_Present;
-				g_copy_swapChainVT[SC_RESIZEBUFFERS] = (uint64_t)New_IDXGISwapChain_ResizeBuffers;
+				memcpy(g_swapChainVtableCopy, g_originalSwapChainVtable, sizeof(g_swapChainVtableCopy));
+				*g_swapChainSlot = g_swapChainVtableCopy;
+				g_swapChainVtableCopy[SC_PRESENT] = (uint64_t)HookSwapChainPresent;
+				g_swapChainVtableCopy[SC_RESIZEBUFFERS] = (uint64_t)HookSwapChainResizeBuffers;
 				LOG_DEBUG("INIT: IDXGISwapChain set");
-				has_set_IDXGISwapChain = true;
+				swapChainHooked = true;
 				break;
 			}
 		}
@@ -160,31 +151,31 @@ void DX11Hook::InitializeDevices()
 		if (SUCCEEDED(m_pSwapchain->GetFullscreenState(&fullscreenState, nullptr)))
 		{
 			m_fullscreenState = fullscreenState;
-			windowSize = GetResolution();
+			g_windowSize = GetResolution();
 		}
 	}
 }
 
 void DX11Hook::ReleaseDevices(bool unhook)
 {
-	g_D3DHook.m_pRenderTargetTexture->Release();		
+	g_d3d11Hook.m_pRenderTargetTexture->Release();		
 	Utility::SafeRelease(m_pRenderTargetTexture);
-	g_D3DHook.m_pRenderTargetView->Release();			
+	g_d3d11Hook.m_pRenderTargetView->Release();			
 	Utility::SafeRelease(m_pRenderTargetView);
-	g_D3DHook.m_pContext->Release();					
+	g_d3d11Hook.m_pContext->Release();					
 	Utility::SafeRelease(m_pContext);
-	g_D3DHook.m_pDevice->Release();						
+	g_d3d11Hook.m_pDevice->Release();						
 	Utility::SafeRelease(m_pDevice);
-	g_D3DHook.m_pSwapchain->Release();					
+	g_d3d11Hook.m_pSwapchain->Release();					
 	Utility::SafeRelease(m_pSwapchain);
 	m_stateSaver.release();
 	LOG_DEBUG("Unloaded D3DX11 Devices");
 
 	if (unhook)
 	{
-		g_copy_swapChainVT[SC_RESIZEBUFFERS] = (uint64_t)g_orig_IDXGISwapChain_ResizeBuffers;
-		g_copy_swapChainVT[SC_PRESENT] = (uint64_t)g_orig_IDXGISwapChain_Present;
-		*g_swapChainPtr = g_orig_swapChainVT;
+		g_swapChainVtableCopy[SC_RESIZEBUFFERS] = (uint64_t)g_originalSwapChainResizeBuffers;
+		g_swapChainVtableCopy[SC_PRESENT] = (uint64_t)g_originalSwapChainPresent;
+		*g_swapChainSlot = g_originalSwapChainVtable;
 	}
 }
 
@@ -194,13 +185,13 @@ void DX11Hook::Draw()
 	{
 		CreateTextures();
 
-		if (!DrawTextureArray.empty())
+		if (!g_textures.empty())
 		{
 			m_pSpriteBatch->Begin(SpriteSortMode::SpriteSortMode_BackToFront, m_pCommonState->NonPremultiplied());
-			m_restoreState = m_stateSaver->saveCurrentState(m_pContext);
+			m_restoreState = m_stateSaver->SaveCurrentState(m_pContext);
 			m_pBatch->Begin();
 
-			for (auto& t : DrawTextureArray) 
+			for (auto& t : g_textures) 
 			{
                 if (t.tex.bEnabled) t.tex.Draw(*m_pSpriteBatch);
             }
@@ -209,15 +200,15 @@ void DX11Hook::Draw()
 			m_pSpriteBatch->End();
 
 			if (m_restoreState)
-                m_stateSaver->restoreSavedState();
+                m_stateSaver->RestoreSavedState();
 		}
 
-		for (auto & function : m_PresentCallbacks) 
+		for (auto & function : m_presentCallbacks) 
 		{
-			m_restoreState = m_stateSaver->saveCurrentState(m_pContext);
+			m_restoreState = m_stateSaver->SaveCurrentState(m_pContext);
 			function(m_pSwapchain);
 			if (m_restoreState)
-				m_stateSaver->restoreSavedState();
+				m_stateSaver->RestoreSavedState();
 		}
 	}
 }
@@ -235,49 +226,49 @@ Vector2 DX11Hook::GetResolution()
 
 void DX11Hook::CreateTextures()
 {
-	for (auto it = CreateTextureArray.begin(); it != CreateTextureArray.end(); ++it)
+	for (auto it = g_pendingTextures.begin(); it != g_pendingTextures.end(); ++it)
 	{
-		DXTEXTURE2D t;
+		OverlayTexture t;
 		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, it->second.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
 		{
 			t.resource.As(&t.texture);
 			t.texture->GetDesc(&t.desc);
-			ScriptTex Temptex;
-			Temptex.id = it->first;
-			Temptex.tex = t;
-			DrawTextureArray.push_back(Temptex);
-			ReloadTex tempR;
-			tempR.id = it->first;
-			tempR.name = it->second;
-			ReloadArray.push_back(tempR);
+			RegisteredTexture registered;
+			registered.id = it->first;
+			registered.tex = t;
+			g_textures.push_back(registered);
+			TextureSource source;
+			source.id = it->first;
+			source.name = it->second;
+			g_textureSources.push_back(source);
 		}
 		else
 		{
-			std::string string = Utility::wstr_to_str(it->second);
+			std::string string = Utility::WideToUtf8(it->second);
 			LOG_ERROR("Unable to Load Texture %s = %d", string.c_str(), it->first);
 		}
 	}
 
-	CreateTextureArray.clear();
+	g_pendingTextures.clear();
 }
 
 void DX11Hook::ReloadTextures()
 {
-	for (auto it : ReloadArray)
+	for (auto it : g_textureSources)
 	{
-		DXTEXTURE2D t;
+		OverlayTexture t;
 		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, it.name.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
 		{
 			t.resource.As(&t.texture);
 			t.texture->GetDesc(&t.desc);
-			ScriptTex Temptex;
-			Temptex.id = it.id;
-			Temptex.tex = t;
-			DrawTextureArray.push_back(Temptex);
+			RegisteredTexture registered;
+			registered.id = it.id;
+			registered.tex = t;
+			g_textures.push_back(registered);
 		}
 		else
 		{
-			std::string string = Utility::wstr_to_str(it.name);
+			std::string string = Utility::WideToUtf8(it.name);
 			LOG_ERROR("Unable to Load Texture %s = %d", string.c_str(), it.id);
 		}
 	}
@@ -287,7 +278,7 @@ int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
 {
 	// convert the filename from UTF-8...
 	std::string fileNameStr = texFileName;
-	std::wstring passedFileName = Utility::str_to_wstr(fileNameStr);
+	std::wstring passedFileName = Utility::Utf8ToWide(fileNameStr);
 	std::wstring retFileName = passedFileName;
 
 	// then, try finding the requested file.
@@ -307,14 +298,14 @@ int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
 		return -1;
 	}
 
-	DrawTextureArrayIndex++;
-	CreateTextureArray[DrawTextureArrayIndex] = retFileName;
-	return DrawTextureArrayIndex;
+	g_lastTextureId++;
+	g_pendingTextures[g_lastTextureId] = retFileName;
+	return g_lastTextureId;
 }
 
 void DX11Hook::DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a)
 {
-	for (auto& t : DrawTextureArray)
+	for (auto& t : g_textures)
 	{
 		if (t.id == id)
 			t.tex.SetProperties(id, index, level, time, sizeX, sizeY, centerX, centerY, posX, posY, rotation, screenHeightScaleFactor, r, g, b, a);
@@ -375,13 +366,13 @@ StateSaver::StateSaver() :
 // Destruct
 StateSaver::~StateSaver()
 {
-	releaseSavedState();
+	ReleaseSavedState();
 }
 
 // Save all states that are changed by the font-wrapper when drawing a string
-bool StateSaver::saveCurrentState(ID3D11DeviceContext *pContext)
+bool StateSaver::SaveCurrentState(ID3D11DeviceContext *pContext)
 {
-	if (m_savedState) releaseSavedState();
+	if (m_savedState) ReleaseSavedState();
 	if (pContext == NULL) return false;
 
 	ID3D11Device *pDevice;
@@ -441,7 +432,7 @@ bool StateSaver::saveCurrentState(ID3D11DeviceContext *pContext)
 
 
 // Restore state
-bool StateSaver::restoreSavedState()
+bool StateSaver::RestoreSavedState()
 {
 	if (!m_savedState) return false;
 
@@ -484,7 +475,7 @@ bool StateSaver::restoreSavedState()
 
 
 // Release state
-void StateSaver::releaseSavedState()
+void StateSaver::ReleaseSavedState()
 {
 	m_primitiveTopology = D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED;
 	Utility::SafeRelease(m_pInputLayout);

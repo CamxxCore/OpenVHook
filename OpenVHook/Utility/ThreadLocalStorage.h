@@ -1,5 +1,4 @@
-#ifndef __THREAD_LOCAL_STORAGE_H__
-#define __THREAD_LOCAL_STORAGE_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -23,5 +22,3 @@ namespace Utility {
 		}
 	};
 }
-
-#endif // __THREAD_LOCAL_STORAGE_H__

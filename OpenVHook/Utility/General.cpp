@@ -1,6 +1,6 @@
 #include "General.h"
 
-static HMODULE ourModule;
+static HMODULE g_ourModule;
 
 static std::string ModulePath( const HMODULE module ) {
 
@@ -33,7 +33,7 @@ std::string Utility::GetRunningExecutableFolder() {
 
 std::string Utility::GetOurModuleFolder() {
 
-	const std::string currentPath = ModulePath( ourModule );
+	const std::string currentPath = ModulePath( g_ourModule );
 	return currentPath.substr( 0, currentPath.find_last_of( "\\" ) );
 }
 
@@ -55,15 +55,15 @@ std::string Utility::GetModuleNameWithoutExtension( const HMODULE module ) {
 
 void Utility::SetOurModuleHandle( const HMODULE module ) {
 
-	ourModule = module;
+	g_ourModule = module;
 }
 
 HMODULE Utility::GetOurModuleHandle() {
 
-	return ourModule;
+	return g_ourModule;
 }
 
-std::wstring Utility::str_to_wstr(const std::string& str)
+std::wstring Utility::Utf8ToWide(const std::string& str)
 {
     int size_needed = MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), NULL, 0);
     std::wstring wstrTo(size_needed, 0);
@@ -71,7 +71,7 @@ std::wstring Utility::str_to_wstr(const std::string& str)
     return wstrTo;
 }
 
-std::string Utility::wstr_to_str(const std::wstring& wstr)
+std::string Utility::WideToUtf8(const std::wstring& wstr)
 {
     int size_needed = WideCharToMultiByte(CP_UTF8, 0, &wstr[0], (int)wstr.size(), NULL, 0, NULL, NULL);
     std::string strTo(size_needed, 0);

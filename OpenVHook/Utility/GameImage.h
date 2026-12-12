@@ -1,5 +1,4 @@
-#ifndef __GAME_IMAGE_H__
-#define __GAME_IMAGE_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 #include "GameTitle.h"
@@ -21,5 +20,3 @@ namespace Utility {
 	// Start of the game function containing an address, from the image's unwind data; 0 when no function covers it.
 	uintptr_t FindFunctionStart( uintptr_t address );
 }
-
-#endif // __GAME_IMAGE_H__

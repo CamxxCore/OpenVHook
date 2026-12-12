@@ -1,19 +1,18 @@
-#ifndef __INPUT_HOOK_H__
-#define __INPUT_HOOK_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
-typedef struct KeyState
+struct KeyState
 {
-	ULONGLONG lastUpTime;
+	ULONGLONG lastEventTime;
 	BOOL isWithAlt;
 	BOOL wasDownBefore;
 	BOOL isUpNow;
-} KeyState_t;
+};
 
 typedef void(*TWndProcFn)(UINT, WPARAM, LPARAM);
 
-extern KeyState				keyboardState[];
+extern KeyState				g_keyboardState[];
 
 namespace InputHook {
 
@@ -28,5 +27,3 @@ namespace InputHook {
 
 	void WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);
 }
-
-#endif // __INPUT_HOOK_H__

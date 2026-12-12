@@ -6,45 +6,45 @@
 
 namespace Utility {
 
-	static Log g_Log;
+	static Log g_log;
 
 	Log::Log() {
 
-		logTypeToColorMap[Utility::LogTypePrint] =		ConsoleForeground::WHITE;
-		logTypeToColorMap[Utility::LogTypeDebug] =		ConsoleForeground::GRAY;
-		logTypeToColorMap[Utility::LogTypeWarning] =	ConsoleForeground::YELLOW;
-		logTypeToColorMap[Utility::LogTypeError] =		ConsoleForeground::RED;
-		logTypeToColorMap[Utility::LogTypeFile] =		ConsoleForeground::WHITE;
+		m_colorByType[Utility::LogTypePrint] =		ConsoleForeground::White;
+		m_colorByType[Utility::LogTypeDebug] =		ConsoleForeground::Gray;
+		m_colorByType[Utility::LogTypeWarning] =	ConsoleForeground::Yellow;
+		m_colorByType[Utility::LogTypeError] =		ConsoleForeground::Red;
+		m_colorByType[Utility::LogTypeFile] =		ConsoleForeground::White;
 
-		logTypeToFormatMap[Utility::LogTypePrint] =		"";
-		logTypeToFormatMap[Utility::LogTypeDebug] =		" [Debug]";
-		logTypeToFormatMap[Utility::LogTypeWarning]	=	" [Warning]";
-		logTypeToFormatMap[Utility::LogTypeError] =     " [Error]";
-		logTypeToFormatMap[Utility::LogTypeFile] =		"";
+		m_labelByType[Utility::LogTypePrint] =		"";
+		m_labelByType[Utility::LogTypeDebug] =		" [Debug]";
+		m_labelByType[Utility::LogTypeWarning]	=	" [Warning]";
+		m_labelByType[Utility::LogTypeError] =     " [Error]";
+		m_labelByType[Utility::LogTypeFile] =		"";
 	}
 
 	Log::~Log() {
 
 	}
 
-	void Log::Write( eLogType logType, const char * fmt, ... ) {
+	void Log::Write( LogType logType, const char * format, ... ) {
 
-		char buf[2048] = { 0 };
-		va_list va_alist;
+		char message[2048] = { 0 };
+		va_list arguments;
 
-		va_start( va_alist, fmt );
-		vsnprintf( buf, sizeof( buf ), fmt, va_alist );
-		va_end( va_alist );
+		va_start( arguments, format );
+		vsnprintf( message, sizeof( message ), format, arguments );
+		va_end( arguments );
 
-		GetConsole()->SetTextColor( logTypeToColorMap[logType] );
+		GetConsole()->SetTextColor( m_colorByType[logType] );
 
-		char buff2[sizeof( buf ) + 64] = { 0 };
+		char line[sizeof( message ) + 64] = { 0 };
 
 #ifdef _DEBUG
 		if (logType != LogTypeFile) {
-			snprintf( buff2, sizeof( buff2 ), "%s %s\n", GetTimeFormatted().c_str(), buf );
+			snprintf( line, sizeof( line ), "%s %s\n", GetTimeFormatted().c_str(), message );
 			// Print to console
-			fputs( buff2, stdout );
+			fputs( line, stdout );
 		}
 #endif
 
@@ -54,9 +54,9 @@ namespace Utility {
 		}
 #endif
 
-		snprintf( buff2, sizeof( buff2 ), "%s%s %s\n", GetTimeFormatted().c_str(), logTypeToFormatMap[logType].c_str(), buf );
+		snprintf( line, sizeof( line ), "%s%s %s\n", GetTimeFormatted().c_str(), m_labelByType[logType].c_str(), message );
 		// Write to log file
-		LogToFile( buff2 );
+		LogToFile( line );
 	}
 
 	const std::string Log::GetTimeFormatted() const {
@@ -65,27 +65,27 @@ namespace Utility {
 		time_t currTime = time( NULL );
 		localtime_s( &timeStruct, &currTime );
 
-		char buff[48];
-		sprintf_s( buff, "[%02d:%02d:%02d]", timeStruct.tm_hour, timeStruct.tm_min, timeStruct.tm_sec );
-		return buff;
+		char line[48];
+		sprintf_s( line, "[%02d:%02d:%02d]", timeStruct.tm_hour, timeStruct.tm_min, timeStruct.tm_sec );
+		return line;
 	}
 
-	void Log::LogToFile( const char * buff ) {
+	void Log::LogToFile( const char * line ) {
 
 		const std::string fileName = GetOurModuleFolder() + "\\OpenVHook.log";
 
 		std::ofstream logFile;
 		logFile.open( fileName, std::ios_base::app );
-		if ( firstEntry ) {
+		if ( m_firstEntry ) {
 
 			logFile << std::endl;
-			firstEntry = false;
+			m_firstEntry = false;
 		}
-		logFile << buff;	
+		logFile << line;	
 	}
 
 	Log * GetLog() {
 
-		return &g_Log;
+		return &g_log;
 	}
 }

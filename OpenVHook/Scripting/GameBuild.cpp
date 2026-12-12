@@ -6,7 +6,7 @@
 namespace {
 
 	// In the order of the SDK's eGameVersion.
-	const char * const names[] = {
+	const char * const VersionNames[] = {
 		"VER_1_0_335_2_STEAM", "VER_1_0_335_2_NOSTEAM", "VER_1_0_350_1_STEAM",
 		"VER_1_0_350_2_NOSTEAM", "VER_1_0_372_2_STEAM", "VER_1_0_372_2_NOSTEAM",
 		"VER_1_0_393_2_STEAM", "VER_1_0_393_2_NOSTEAM", "VER_1_0_393_4_STEAM",
@@ -38,7 +38,7 @@ namespace {
 	};
 
 	// The dword at image base + 0x870000 of each build that it identifies on its own.
-	const BuildSignature signatures[] = {
+	const BuildSignature Signatures[] = {
 		{ 0xE8012024,  0 }, { 0x00A29410,  1 }, { 0x7D2205FF,  2 }, { 0x00000001,  3 },
 		{ 0x0001ECB9,  4 }, { 0x100FF360,  5 }, { 0x8B48FF79,  7 }, { 0xC4834800,  9 },
 		{ 0x0F000001, 10 }, { 0xC86E0F66, 11 }, { 0x57085889, 12 }, { 0x28C48348, 13 },
@@ -59,7 +59,7 @@ namespace {
 	};
 
 	// Last version that reads each column of the native hash map.
-	const int lastVersionOfDepth[] = {
+	const int LastVersionOfDepth[] = {
 		1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27,
 		29, 33, 35, 37, 39, 41, 45, 49, 53, 58, 63, 68,
 	};
@@ -82,7 +82,7 @@ int GameBuild::Detect( uintptr_t imageBase ) {
 		return ReadDword( imageBase, 0x1433B08 ) == 0x245C8948 ? 6 : 8;
 	}
 
-	for ( const BuildSignature & build : signatures ) {
+	for ( const BuildSignature & build : Signatures ) {
 		if ( build.value == signature ) {
 			return build.version;
 		}
@@ -93,16 +93,16 @@ int GameBuild::Detect( uintptr_t imageBase ) {
 
 std::string GameBuild::Name( int version ) {
 
-	if ( version < 0 || version >= static_cast<int>( std::size( names ) ) ) {
+	if ( version < 0 || version >= static_cast<int>( std::size( VersionNames ) ) ) {
 		return std::to_string( version );
 	}
-	return names[version];
+	return VersionNames[version];
 }
 
 int GameBuild::HashMapDepth( int version ) {
 
-	if ( version < 0 || version > lastVersionOfDepth[std::size( lastVersionOfDepth ) - 1] ) {
-		return fullHashMapDepth - 1;
+	if ( version < 0 || version > LastVersionOfDepth[std::size( LastVersionOfDepth ) - 1] ) {
+		return NativeHashMapDepth - 1;
 	}
-	return static_cast<int>( std::lower_bound( std::begin( lastVersionOfDepth ), std::end( lastVersionOfDepth ), version ) - std::begin( lastVersionOfDepth ) );
+	return static_cast<int>( std::lower_bound( std::begin( LastVersionOfDepth ), std::end( LastVersionOfDepth ), version ) - std::begin( LastVersionOfDepth ) );
 }

@@ -1,5 +1,4 @@
-#ifndef __GAME_TITLE_H__
-#define __GAME_TITLE_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -34,5 +33,3 @@ namespace Utility {
 
 	const char * GameIdToString( GameId id );
 }
-
-#endif // __GAME_TITLE_H__

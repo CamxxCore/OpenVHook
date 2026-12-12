@@ -17,32 +17,10 @@
 using namespace DirectX;
 using namespace Microsoft::WRL;
 
-typedef HRESULT(WINAPI* Fn_IDXGISwapChain_Present)(IDXGISwapChain* chain, UINT syncInterval, UINT flags);
-typedef HRESULT(WINAPI* Fn_IDXGISwapChain_ResizeBuffers)(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags);
+typedef HRESULT(WINAPI* SwapChainPresentFunction)(IDXGISwapChain* chain, UINT syncInterval, UINT flags);
+typedef HRESULT(WINAPI* SwapChainResizeBuffersFunction)(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags);
 
-typedef HRESULT (*Fn_D3DX11CreateShaderResourceViewFromFileA) (
-  _In_  ID3D11Device             *pDevice,
-  _In_  LPCTSTR                  pSrcFile,
-  _In_  PVOID                    *pLoadInfo,
-  _In_  PVOID                    *pPump,
-  _Out_ ID3D11ShaderResourceView **ppShaderResourceView,
-  _Out_ HRESULT                  *pHResult
-);
-
-typedef HRESULT (*Fn_D3DX11CreateShaderResourceViewFromMemory) (
-  _In_  ID3D11Device             *pDevice,
-  _In_  LPCVOID                  pSrcData,
-  _In_  SIZE_T                   SrcDataSize,
-  _In_  PVOID                    *pLoadInfo,
-  _In_  PVOID                    *pPump,
-  _Out_ ID3D11ShaderResourceView **ppShaderResourceView,
-  _Out_ HRESULT                  *pHResult
-);
-
-extern Fn_D3DX11CreateShaderResourceViewFromFileA D3DX11CreateShaderResourceViewFromFileA;
-extern Fn_D3DX11CreateShaderResourceViewFromMemory D3DX11CreateShaderResourceViewFromMemory;
-
-enum eSwapChainVtableIndices : int
+enum SwapChainVtableIndex : int
 {
 	SC_QUERYINTERFACE,
 	SC_ADDREF,
@@ -71,9 +49,9 @@ public:
 	StateSaver();
 	~StateSaver();
 
-	bool saveCurrentState(ID3D11DeviceContext *pContext);
-	bool restoreSavedState();
-	void releaseSavedState();
+	bool SaveCurrentState(ID3D11DeviceContext *pContext);
+	bool RestoreSavedState();
+	void ReleaseSavedState();
 
 	// Internal data
 private:
@@ -132,8 +110,8 @@ public:
 	Vector2 GetResolution();
 	int CreateTexture(const char *texFileName, HMODULE owner) override;
 	void DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a) override;
-    bool AddCallback(PresentCallback callback) override { return m_PresentCallbacks.insert(callback).second; }
-    bool RemoveCallback(PresentCallback callback) override { return m_PresentCallbacks.erase(callback) != 0; }
+    bool AddCallback(PresentCallback callback) override { return m_presentCallbacks.insert(callback).second; }
+    bool RemoveCallback(PresentCallback callback) override { return m_presentCallbacks.erase(callback) != 0; }
 	void ReleaseModule(HMODULE) override { }
 	void CreateTextures();
 	void ReloadTextures();
@@ -143,7 +121,7 @@ public:
     ID3D11DeviceContext*		m_pContext = nullptr;
 	ID3D11RenderTargetView*		m_pRenderTargetView = nullptr;
 	ID3D11Texture2D*			m_pRenderTargetTexture = nullptr;
-    std::set<PresentCallback>	m_PresentCallbacks;
+    std::set<PresentCallback>	m_presentCallbacks;
 
     std::unique_ptr<PrimitiveBatch<VertexPositionColor>> m_pBatch;
 	std::unique_ptr<SpriteBatch> m_pSpriteBatch;
@@ -151,12 +129,12 @@ public:
 	std::unique_ptr<StateSaver> m_stateSaver;
 	BOOL m_fullscreenState = -1;
 	bool m_restoreState = false;
-	bool m_IsResizing = false;
+	bool m_isResizing = false;
 };
 
-extern DX11Hook g_D3DHook;
+extern DX11Hook g_d3d11Hook;
 
-class DXTEXTURE2D
+class OverlayTexture
 {
 private:
 	int id;
@@ -177,7 +155,7 @@ public:
 	Microsoft::WRL::ComPtr<ID3D11Texture2D>				texture;
 	CD3D11_TEXTURE2D_DESC								desc;
 
-	DXTEXTURE2D() : bEnabled(false), disableTime(0)
+	OverlayTexture() : bEnabled(false), disableTime(0)
 	{
 		desc.Width = 256;
 		desc.Height = 256;
@@ -191,7 +169,7 @@ public:
 		desc.CPUAccessFlags = 0;
 		desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
 	}
-	float scale_image(const float width, const float height, const float scalex, const float scaley)
+	float ScaleImage(const float width, const float height, const float scalex, const float scaley)
 	{
 		float ret = 1.0f;
 		if (width > height)
@@ -204,12 +182,12 @@ public:
 	{
 		DirectX::XMVECTOR colour = { r,g,b,a };
 		pSpriteBatch.Draw(view.Get(),
-			DirectX::XMFLOAT2(posX * g_D3DHook.GetResolution().x, posY * g_D3DHook.GetResolution().y),
+			DirectX::XMFLOAT2(posX * g_d3d11Hook.GetResolution().x, posY * g_d3d11Hook.GetResolution().y),
 			nullptr,
 			colour,
 			(rotation * 2 * float(PI)),
 			DirectX::XMFLOAT2(centerX * desc.Width, centerY * desc.Height),
-			scale_image(g_D3DHook.GetResolution().x / desc.Width, g_D3DHook.GetResolution().y / desc.Height, sizeX * 2, sizeY * 2),
+			ScaleImage(g_d3d11Hook.GetResolution().x / desc.Width, g_d3d11Hook.GetResolution().y / desc.Height, sizeX * 2, sizeY * 2),
 			DirectX::SpriteEffects::SpriteEffects_None);
 			//float(9 - (std::abs(index) % 10)) / 10);
 		if (GetTickCount64() > disableTime) bEnabled = false;

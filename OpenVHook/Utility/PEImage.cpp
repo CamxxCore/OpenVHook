@@ -30,13 +30,13 @@ namespace Utility {
 			return;
 		}
 
-		base = imageBase;
-		ntHeaders = nt;
+		m_base = imageBase;
+		m_ntHeaders = nt;
 	}
 
 	uint32_t PEImage::SizeOfCode() const {
 
-		return IsValid() ? ntHeaders->OptionalHeader.SizeOfCode : 0;
+		return IsValid() ? m_ntHeaders->OptionalHeader.SizeOfCode : 0;
 	}
 
 	const IMAGE_SECTION_HEADER * PEImage::FindSection( const char * name ) const {
@@ -45,8 +45,8 @@ namespace Utility {
 			return nullptr;
 		}
 
-		auto section = IMAGE_FIRST_SECTION( ntHeaders );
-		for ( WORD i = 0; i < ntHeaders->FileHeader.NumberOfSections; i++, section++ ) {
+		auto section = IMAGE_FIRST_SECTION( m_ntHeaders );
+		for ( WORD i = 0; i < m_ntHeaders->FileHeader.NumberOfSections; i++, section++ ) {
 			if ( strncmp( reinterpret_cast<const char *>( section->Name ), name, IMAGE_SIZEOF_SHORT_NAME ) == 0 ) {
 				return section;
 			}
@@ -66,15 +66,15 @@ namespace Utility {
 			return 0;
 		}
 
-		const IMAGE_DATA_DIRECTORY & directory = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+		const IMAGE_DATA_DIRECTORY & directory = m_ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
 		if ( directory.VirtualAddress == 0 ) {
 			return 0;
 		}
 
-		auto functions = reinterpret_cast<const RUNTIME_FUNCTION *>( base + directory.VirtualAddress );
+		auto functions = reinterpret_cast<const RUNTIME_FUNCTION *>( m_base + directory.VirtualAddress );
 		auto functionsEnd = functions + directory.Size / sizeof( RUNTIME_FUNCTION );
 
-		const DWORD rva = static_cast<DWORD>( address - base );
+		const DWORD rva = static_cast<DWORD>( address - m_base );
 		auto next = std::upper_bound( functions, functionsEnd, rva, []( DWORD value, const RUNTIME_FUNCTION & function ) {
 			return value < function.BeginAddress;
 		} );
@@ -82,6 +82,6 @@ namespace Utility {
 		if ( next == functions || rva >= ( next - 1 )->EndAddress ) {
 			return 0;
 		}
-		return base + ( next - 1 )->BeginAddress;
+		return m_base + ( next - 1 )->BeginAddress;
 	}
 }

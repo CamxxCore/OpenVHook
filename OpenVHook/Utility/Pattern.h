@@ -1,11 +1,10 @@
-#ifndef __PATTERN_H__
-#define __PATTERN_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 #include "GameImage.h"
 #include "Log.h"
 
-// from boost someplace
+// FNV-1
 template <uint64_t FnvPrime, uint64_t OffsetBasis>
 struct basic_fnv_1 {
 
@@ -171,7 +170,7 @@ namespace Utility {
 	// Target of the rel32 operand at operandOffset in the only match of a signature, moved on by trailingBytes when the
 	// instruction continues past the operand. Logs and returns null when the title lacks the signature.
 	template<typename T>
-	T * LocateOperand( const char * name, const std::string & signature, int operandOffset, int trailingBytes = 0 ) {
+	T * FindPattern( const char * name, const std::string & signature, int operandOffset, int trailingBytes = 0 ) {
 
 		char * target = pattern( signature ).count( 1 ).get( 0 ).resolve<char>( operandOffset );
 		if ( target == nullptr ) {
@@ -184,5 +183,3 @@ namespace Utility {
 		return reinterpret_cast<T *>( target );
 	}
 }
-
-#endif // __PATTERN_H__
