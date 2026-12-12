@@ -15,14 +15,101 @@ namespace {
 	// The game's script program of native wrappers, and its function that creates a ped and returns the task.
 	const uint32_t NativeProgram = 0x48391B87;
 	const uint32_t CreatePedFunction = 0x18247;
-	const uint32_t CreatePedArgCount = 13;
 	const unsigned char CreatePedCode[] = {
 		0x37, 0xAB, 0x95, 0x7A, 0x08, 0xB0, 0x17, 0xE0, 0x5E, 0xA4, 0xEB, 0x85, 0xC2, 0x1C, 0xE0, 0xAB, 0x9D, 0xAA,
 		0x66, 0x33, 0x47, 0x96, 0x6D, 0xA7, 0xB6, 0x1F, 0xCD, 0x35, 0xA8, 0x8B, 0x22, 0x47, 0xB5, 0x8D, 0xE6 };
 
+	// What the ped wrapper names, and what a copy of it names instead to create a vehicle: a task type of the
+	// program and a native by its offset in the image, each a four-byte operand at this place in the wrapper.
+	const uint32_t NativeProgramCodeSize = 0x30528;
+	const uint32_t PedTaskType = 0x517;
+	const uint32_t VehicleTaskType = 0xAFA;
+	const uint32_t CreatePedNative = 0x4BC8CF0;
+	const size_t TaskTypeOperand = 21;
+	const size_t NativeOperand = 27;
+
+	const uint64_t BisonModel = 0x090032E09079F6FE;
 	const uint32_t EntityScriptHeap = 2;
 	const int TaskFinished = 5;
-	const uint64_t PedTestTimeoutMs = 15000;
+	const uint64_t CreationTimeoutMs = 15000;
+
+	// An operand byte is its plain byte times 0x65, xored with a key byte of its position.
+	void ChangeOperand( unsigned char * operand, uint32_t from, uint32_t to ) {
+
+		for ( int i = 0; i < 4; i++ ) {
+			operand[i] ^= static_cast<unsigned char>( ( ( from >> ( 8 * i ) ) * 0x65 ) ^ ( ( to >> ( 8 * i ) ) * 0x65 ) );
+		}
+	}
+
+	// A program has its type count at +0x2C, its 136-byte type records at +0x30 and its code size at +0xF8. The
+	// vehicle task type is the record that carries its own index and derives from the built-in task type.
+	bool ReadVehicleWrapperSource( const void * program, unsigned char * wrapper, uintptr_t * code ) {
+
+		__try {
+			const char * fields = static_cast<const char *>( program );
+			const uint32_t typeCount = *reinterpret_cast<const uint32_t *>( fields + 0x2C );
+			const char * types = *reinterpret_cast<const char * const *>( fields + 0x30 );
+			if ( types == nullptr || typeCount <= VehicleTaskType || *reinterpret_cast<const uint32_t *>( fields + 0xF8 ) != NativeProgramCodeSize ) {
+				return false;
+			}
+
+			const char * type = types + VehicleTaskType * 136;
+			const char * baseType = *reinterpret_cast<const char * const *>( type + 0x20 );
+			if ( baseType == nullptr || *reinterpret_cast<const uint32_t *>( type + 0x1C ) != VehicleTaskType
+				|| *reinterpret_cast<const uint32_t *>( type + 0x34 ) != 0x8000002F || *reinterpret_cast<const uint32_t *>( baseType + 0x1C ) != 0x8000002E ) {
+				return false;
+			}
+
+			*code = *reinterpret_cast<const uintptr_t *>( fields + 0xE8 );
+			if ( *code == 0 || memcmp( reinterpret_cast<const void *>( *code + CreatePedFunction ), CreatePedCode, sizeof( CreatePedCode ) ) != 0 ) {
+				return false;
+			}
+			memcpy( wrapper, CreatePedCode, sizeof( CreatePedCode ) );
+			return true;
+		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
+			return false;
+		}
+	}
+
+	// A program's 24-byte imports, counted at +0x144 and found at +0x148, can lie after its code. The wrapper goes
+	// 0x100 bytes before the end of that memory, where 0x1100 bytes are zero or it already lies.
+	bool PlaceInProgramTail( const void * program, uintptr_t code, const unsigned char * wrapper, uintptr_t * place ) {
+
+		__try {
+			const char * fields = static_cast<const char *>( program );
+			const uint32_t importCount = *reinterpret_cast<const uint32_t *>( fields + 0x144 );
+			const uintptr_t imports = *reinterpret_cast<const uintptr_t *>( fields + 0x148 );
+
+			uintptr_t last = code + NativeProgramCodeSize;
+			if ( imports > last && importCount < 4096 && imports + importCount * 24 > last ) {
+				last = imports + importCount * 24;
+			}
+
+			MEMORY_BASIC_INFORMATION region = {};
+			if ( VirtualQuery( reinterpret_cast<void *>( last ), &region, sizeof( region ) ) == 0 || region.State != MEM_COMMIT || region.Protect != PAGE_READWRITE ) {
+				return false;
+			}
+
+			unsigned char * target = static_cast<unsigned char *>( region.BaseAddress ) + region.RegionSize - 0x100;
+			const uintptr_t address = reinterpret_cast<uintptr_t>( target );
+			if ( address < last + 0x1000 || address - code > UINT32_MAX ) {
+				return false;
+			}
+
+			if ( memcmp( target, wrapper, sizeof( CreatePedCode ) ) != 0 ) {
+				for ( const unsigned char * byte = target - 0x1000; byte < target + 0x100; byte++ ) {
+					if ( *byte != 0 ) {
+						return false;
+					}
+				}
+				memcpy( target, wrapper, sizeof( CreatePedCode ) );
+			}
+			*place = address;
+			return true;
+		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
+			return false;
+		}
+	}
 
 	// A program's bytecode is at +0xE8.
 	bool IsCreatePedFunction( const void * program ) {
@@ -290,8 +377,8 @@ int64_t ScriptEngine_VI::OnCallScriptFunction( void * vmThread, const ScriptFunc
 	const int64_t result = engine.m_callScriptFunction( vmThread, function, argCount, args, results, resultCount );
 
 	// The VM thread is idle once the engine's outermost call on it returns.
-	if ( --depth == 0 && engine.m_pedTest.stage.load() != PedCreationTest::Idle ) {
-		engine.RunPedCreationTest( vmThread );
+	if ( --depth == 0 && engine.m_creationTest.stage.load() != CreationTest::Idle ) {
+		engine.RunCreationTest( vmThread );
 	}
 	return result;
 }
@@ -309,49 +396,99 @@ bool ScriptEngine_VI::CallEngineNative( uint64_t hash, uint64_t * slots, uint32_
 	return true;
 }
 
-void ScriptEngine_VI::RequestPedCreation() {
+void ScriptEngine_VI::RequestCreation( bool vehicle ) {
 
+	CreationTest & test = m_creationTest;
 	uint64_t ped[2] = {};
-	uint64_t model[3] = {};
 	uint64_t coords[5] = {};
 	uint64_t heading[3] = {};
 
 	if ( !CallEngineNative( 0x6471F11FF69D8A77, ped, 0 ) ) {	// PLAYER_PED_ID
-		LOG_PRINT( "Ped creation test: no PLAYER_PED_ID in this build" );
+		LOG_PRINT( "Creation test: no PLAYER_PED_ID in this build" );
 		return;
 	}
-	model[0] = coords[0] = heading[0] = ped[0];
-	model[1] = coords[1] = heading[1] = ped[1];
+	coords[0] = heading[0] = ped[0];
+	coords[1] = heading[1] = ped[1];
+	if ( !CallEngineNative( 0x6C660BB25792A0F9, coords, 3 ) || !CallEngineNative( 0x91D0AAF83DCF226A, heading, 2 ) ) {	// GET_ENTITY_COORDS, GET_ENTITY_HEADING
+		LOG_PRINT( "Creation test: no GET_ENTITY_COORDS or GET_ENTITY_HEADING in this build" );
+		return;
+	}
 
-	const bool read = CallEngineNative( 0x6DEF2C9A2589560C, model, 2 )		// GET_ENTITY_MODEL
-		&& CallEngineNative( 0x6C660BB25792A0F9, coords, 3 )				// GET_ENTITY_COORDS
-		&& CallEngineNative( 0x91D0AAF83DCF226A, heading, 2 );				// GET_ENTITY_HEADING
-	if ( !read || model[2] == 0 ) {
-		LOG_PRINT( "Ped creation test: the player ped %llX:%llX gave no model", ped[0], ped[1] );
+	// A vehicle is a copy of the one the player uses or last used, else of a model every map area has.
+	uint64_t source[2] = { ped[0], ped[1] };
+	const char * sourceName = "the player ped";
+	if ( vehicle ) {
+		uint64_t used[5] = { ped[0], ped[1], 0 };
+		uint64_t last[2] = {};
+		if ( CallEngineNative( 0xE5D157829F6B52FE, used, 3 ) && ( used[3] | used[4] ) != 0 ) {	// GET_VEHICLE_PED_IS_USING
+			source[0] = used[3];
+			source[1] = used[4];
+			sourceName = "the player's vehicle";
+		} else if ( CallEngineNative( 0xF4F4E615D069188D, last, 0 ) && ( last[0] | last[1] ) != 0 ) {	// GET_PLAYERS_LAST_VEHICLE
+			source[0] = last[0];
+			source[1] = last[1];
+			sourceName = "the player's last vehicle";
+		} else {
+			source[0] = source[1] = 0;
+			sourceName = "the bison1800 model";
+		}
+	}
+
+	uint64_t model[3] = { source[0], source[1], 0 };
+	if ( ( source[0] | source[1] ) != 0 ) {
+		CallEngineNative( 0x6DEF2C9A2589560C, model, 2 );	// GET_ENTITY_MODEL
+	} else {
+		model[2] = BisonModel;
+	}
+	if ( model[2] == 0 ) {
+		LOG_PRINT( "Creation test: %s %llX:%llX gave no model", sourceName, source[0], source[1] );
 		return;
 	}
 
 	float x;
 	uint32_t xBits = static_cast<uint32_t>( coords[3] );
 	memcpy( &x, &xBits, sizeof( x ) );
-	x += 2.0f;
+	x += vehicle ? 5.0f : 2.0f;
 	memcpy( &xBits, &x, sizeof( x ) );
+	const uint64_t positionXY = ( coords[3] & 0xFFFFFFFF00000000 ) | xBits;
+	const uint64_t positionZ = coords[4] & 0xFFFFFFFF;
+	const uint64_t headingBits = heading[2] & 0xFFFFFFFF;
 
-	m_pedTest.model = model[2];
-	m_pedTest.positionXY = ( coords[3] & 0xFFFFFFFF00000000 ) | xBits;
-	m_pedTest.positionZ = coords[4] & 0xFFFFFFFF;
-	m_pedTest.heading = heading[2] & 0xFFFFFFFF;
-	m_pedTest.deadline = GetTickCount64() + PedTestTimeoutMs;
-	m_pedTest.waitLogged = false;
+	memset( test.args, 0, sizeof( test.args ) );
+	test.args[0] = model[2];
+	if ( vehicle ) {
+		// The first twelve slots are the vehicle native's struct: -1 at +0x1C, position at +0x20, heading at +0x30,
+		// flags at +0x3A and +0x45, and -1.0f at +0x54.
+		const float none = -1.0f;
+		uint32_t noneBits;
+		memcpy( &noneBits, &none, sizeof( none ) );
+		test.args[3] = 0xFFFFFFFFull << 32;
+		test.args[4] = positionXY;
+		test.args[5] = positionZ;
+		test.args[6] = headingBits;
+		test.args[7] = 1ull << 16;
+		test.args[8] = 1ull << 40;
+		test.args[10] = static_cast<uint64_t>( noneBits ) << 32;
+	} else {
+		test.args[1] = positionXY;
+		test.args[2] = positionZ;
+		test.args[3] = headingBits;
+		test.args[6] = 1;
+		test.args[10] = 1;
+	}
 
-	LOG_PRINT( "Ped creation test: asked for model %llX beside player ped %llX:%llX (position words %llX %llX)",
-		m_pedTest.model, ped[0], ped[1], m_pedTest.positionXY, m_pedTest.positionZ );
-	m_pedTest.stage.store( PedCreationTest::Requested );
+	test.vehicle = vehicle;
+	test.deadline = GetTickCount64() + CreationTimeoutMs;
+	test.waitLogged = false;
+
+	LOG_PRINT( "Creation test: asked for a %s of model %llX, from %s (position words %llX %llX)",
+		vehicle ? "vehicle" : "ped", model[2], sourceName, positionXY, positionZ );
+	test.stage.store( CreationTest::Requested );
 }
 
-void ScriptEngine_VI::RunPedCreationTest( void * vmThread ) {
+void ScriptEngine_VI::RunCreationTest( void * vmThread ) {
 
-	if ( m_pedTest.busy.test_and_set() ) {
+	if ( m_creationTest.busy.test_and_set() ) {
 		return;
 	}
 
@@ -360,55 +497,89 @@ void ScriptEngine_VI::RunPedCreationTest( void * vmThread ) {
 	void * const savedHolder = holderSlot;
 	holderSlot = vmThread;
 
-	const int stage = m_pedTest.stage.load();
-	if ( stage == PedCreationTest::Requested ) {
-		StartPedCreation( vmThread );
-	} else if ( stage == PedCreationTest::Waiting ) {
-		PollPedCreation();
+	const int stage = m_creationTest.stage.load();
+	if ( stage == CreationTest::Requested ) {
+		StartCreation( vmThread );
+	} else if ( stage == CreationTest::Waiting ) {
+		PollCreation();
 	}
 
 	holderSlot = savedHolder;
-	m_pedTest.busy.clear();
+	m_creationTest.busy.clear();
 }
 
-void ScriptEngine_VI::StartPedCreation( void * vmThread ) {
+// Puts a copy of the game's ped wrapper that names the vehicle native and its task type where an offset from the
+// program's code reaches it: a page of its own, or the unused zero end of the memory the program lies in.
+bool ScriptEngine_VI::PlaceVehicleWrapper( void * program, uint32_t * offset ) {
 
-	PedCreationTest & test = m_pedTest;
-	void * const program = m_nativeProgram.load();
-
-	// The engine makes no ped for a script that may not own one, so the call waits for a VM thread running one that may.
-	uint32_t owner = 0;
-	if ( program == nullptr || !ReadOwningScript( m_getOwningScript, &owner ) || owner == 0 ) {
-		if ( !test.waitLogged ) {
-			test.waitLogged = true;
-			LOG_PRINT( "Ped creation test: waiting, wrapper program %p, owning script %u", program, owner );
-		}
-		if ( GetTickCount64() > test.deadline ) {
-			LOG_PRINT( "Ped creation test: no script thread that may own a ped came by; given up" );
-			test.stage.store( PedCreationTest::Idle );
-		}
-		return;
+	const uintptr_t base = GetGameImage().base;
+	const uintptr_t pedNative = reinterpret_cast<uintptr_t>( GetKnownNative( 0x84FAC91ED5FE7B56 ) );		// VI_CREATE_PED_ASYNC
+	const uintptr_t vehicleNative = reinterpret_cast<uintptr_t>( GetKnownNative( 0xE964952958DEF7B3 ) );	// VI_CREATE_VEHICLE_ASYNC
+	if ( pedNative - base != CreatePedNative || vehicleNative < base || vehicleNative - base > UINT32_MAX ) {
+		LOG_PRINT( "Creation test: the ped and vehicle natives are not where this build has them (+0x%llX, +0x%llX)", pedNative - base, vehicleNative - base );
+		return false;
 	}
 
-	if ( !IsCreatePedFunction( program ) ) {
-		LOG_PRINT( "Ped creation test: the wrapper program holds other code at 0x%X; not called", CreatePedFunction );
-		test.stage.store( PedCreationTest::Idle );
-		return;
+	unsigned char wrapper[sizeof( CreatePedCode )];
+	uintptr_t code = 0;
+	if ( !ReadVehicleWrapperSource( program, wrapper, &code ) ) {
+		LOG_PRINT( "Creation test: the wrapper program's code or vehicle task type is not the expected one" );
+		return false;
+	}
+	ChangeOperand( wrapper + TaskTypeOperand, PedTaskType, VehicleTaskType );
+	ChangeOperand( wrapper + NativeOperand, CreatePedNative, static_cast<uint32_t>( vehicleNative - base ) );
+
+	if ( m_vehicleWrapper.program == program && m_vehicleWrapper.code == code ) {
+		*offset = m_vehicleWrapper.offset;
+		return true;
 	}
 
-	uint64_t args[CreatePedArgCount] = {};
-	args[0] = test.model;
-	args[1] = test.positionXY;
-	args[2] = test.positionZ;
-	args[3] = test.heading;
-	args[6] = 1;
-	args[10] = 1;
+	SYSTEM_INFO system = {};
+	GetSystemInfo( &system );
+	const uintptr_t granularity = system.dwAllocationGranularity;
+	const uintptr_t reach = code + UINT32_MAX;
+	uintptr_t candidate = ( code + NativeProgramCodeSize + granularity - 1 ) & ~( granularity - 1 );
+	while ( candidate < reach && reach - candidate >= system.dwPageSize ) {
+		MEMORY_BASIC_INFORMATION region = {};
+		if ( VirtualQuery( reinterpret_cast<void *>( candidate ), &region, sizeof( region ) ) == 0 ) {
+			break;
+		}
+		if ( region.State == MEM_FREE ) {
+			void * page = VirtualAlloc( reinterpret_cast<void *>( candidate ), system.dwPageSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE );
+			const uintptr_t address = reinterpret_cast<uintptr_t>( page );
+			if ( page != nullptr && address > code && address - code <= UINT32_MAX ) {
+				DWORD protection = 0;
+				memcpy( page, wrapper, sizeof( wrapper ) );
+				VirtualProtect( page, system.dwPageSize, PAGE_READONLY, &protection );
+				m_vehicleWrapper = { program, code, static_cast<uint32_t>( address - code ) };
+				*offset = m_vehicleWrapper.offset;
+				LOG_PRINT( "Creation test: vehicle wrapper on its own page %p, offset 0x%X", page, *offset );
+				return true;
+			}
+			if ( page != nullptr ) {
+				VirtualFree( page, 0, MEM_RELEASE );
+			}
+		}
+		const uintptr_t next = reinterpret_cast<uintptr_t>( region.BaseAddress ) + region.RegionSize;
+		if ( next <= candidate || next > reach ) {
+			break;
+		}
+		candidate = ( next + granularity - 1 ) & ~( granularity - 1 );
+	}
 
-	const ScriptFunctionRef function = { CreatePedFunction, 0, program };
-	const uint32_t scriptThread = static_cast<ActiveThreadHolder *>( vmThread )->activeThread ? static_cast<ActiveThreadHolder *>( vmThread )->activeThread->id : 0;
-	memset( test.pin, 0, sizeof( test.pin ) );
-	test.task = 0;
+	uintptr_t place = 0;
+	if ( !PlaceInProgramTail( program, code, wrapper, &place ) ) {
+		LOG_PRINT( "Creation test: no free page within reach of the program's code and no unused end of its memory" );
+		return false;
+	}
+	*offset = static_cast<uint32_t>( place - code );
+	LOG_PRINT( "Creation test: vehicle wrapper in the unused end of the program's memory at %p, offset 0x%X", reinterpret_cast<void *>( place ), *offset );
+	return true;
+}
 
+bool ScriptEngine_VI::CallCreationFunction( void * vmThread, const ScriptFunctionRef & function ) {
+
+	CreationTest & test = m_creationTest;
 	bool entered = false;
 	bool completed = false;
 	alignas( 16 ) uint32_t heapScope[16] = {};
@@ -420,7 +591,7 @@ void ScriptEngine_VI::StartPedCreation( void * vmThread ) {
 		uint8_t & state = *( static_cast<uint8_t *>( vmThread ) + 0x10 );
 		const uint8_t savedState = state;
 		state = 1;
-		m_callScriptFunction( vmThread, &function, CreatePedArgCount, args, &test.task, 1 );
+		m_callScriptFunction( vmThread, &function, CreationTest::ArgCount, test.args, &test.task, 1 );
 		state = savedState;
 
 		if ( test.task > 0x10000 ) {
@@ -437,53 +608,88 @@ void ScriptEngine_VI::StartPedCreation( void * vmThread ) {
 			completed = false;
 		}
 	}
+	return completed;
+}
+
+void ScriptEngine_VI::StartCreation( void * vmThread ) {
+
+	CreationTest & test = m_creationTest;
+	void * const program = m_nativeProgram.load();
+
+	// The engine makes no entity for a script that may not own one, so the call waits for a VM thread running one that may.
+	uint32_t owner = 0;
+	if ( program == nullptr || !ReadOwningScript( m_getOwningScript, &owner ) || owner == 0 ) {
+		if ( !test.waitLogged ) {
+			test.waitLogged = true;
+			LOG_PRINT( "Creation test: waiting, wrapper program %p, owning script %u", program, owner );
+		}
+		if ( GetTickCount64() > test.deadline ) {
+			LOG_PRINT( "Creation test: no script thread that may own an entity came by; given up" );
+			test.stage.store( CreationTest::Idle );
+		}
+		return;
+	}
+
+	uint32_t offset = CreatePedFunction;
+	if ( test.vehicle ? !PlaceVehicleWrapper( program, &offset ) : !IsCreatePedFunction( program ) ) {
+		LOG_PRINT( "Creation test: the wrapper program is not the expected one; nothing called" );
+		test.stage.store( CreationTest::Idle );
+		return;
+	}
+
+	const ScriptFunctionRef function = { offset, 0, program };
+	const scrThread * scriptThread = static_cast<ActiveThreadHolder *>( vmThread )->activeThread;
+	memset( test.pin, 0, sizeof( test.pin ) );
+	test.task = 0;
+
+	const bool completed = CallCreationFunction( vmThread, function );
 
 	int status = -1;
 	uint64_t reference[2] = {};
 	const bool pinned = ( test.pin[0] & 0xF ) == 2;
 	const bool readable = completed && test.task > 0x10000 && ReadTask( test.task, &status, reference );
-	LOG_PRINT( "Ped creation test: call %s on script thread %u (owning script %u, OS thread %u), task %llX, status %d, pin %08X %08X %08X",
-		completed ? "returned" : "FAULTED", scriptThread, owner, GetCurrentThreadId(), test.task, status, test.pin[0], test.pin[1], test.pin[2] );
+	LOG_PRINT( "Creation test: call at 0x%X %s on script thread %u (owning script %u, OS thread %u), task %llX, status %d, pin %08X %08X %08X",
+		offset, completed ? "returned" : "FAULTED", scriptThread ? scriptThread->id : 0, owner, GetCurrentThreadId(), test.task, status, test.pin[0], test.pin[1], test.pin[2] );
 
 	if ( !readable || !pinned ) {
-		LOG_PRINT( "Ped creation test: no pinned task to wait for; ended" );
-		EndPedCreation();
+		LOG_PRINT( "Creation test: no pinned task to wait for; ended" );
+		EndCreation();
 		return;
 	}
 
-	test.deadline = GetTickCount64() + PedTestTimeoutMs;
-	test.stage.store( PedCreationTest::Waiting );
+	test.deadline = GetTickCount64() + CreationTimeoutMs;
+	test.stage.store( CreationTest::Waiting );
 }
 
-void ScriptEngine_VI::PollPedCreation() {
+void ScriptEngine_VI::PollCreation() {
 
-	PedCreationTest & test = m_pedTest;
+	CreationTest & test = m_creationTest;
 
 	int status = -1;
 	uint64_t reference[2] = {};
 	if ( !ReadTask( test.task, &status, reference ) ) {
-		LOG_PRINT( "Ped creation test: task %llX became unreadable; ended", test.task );
-		EndPedCreation();
+		LOG_PRINT( "Creation test: task %llX became unreadable; ended", test.task );
+		EndCreation();
 		return;
 	}
 
 	if ( status == TaskFinished ) {
-		LOG_PRINT( "Ped creation test: task finished, ped reference %llX:%llX", reference[0], reference[1] );
-		EndPedCreation();
+		LOG_PRINT( "Creation test: task finished, %s reference %llX:%llX", test.vehicle ? "vehicle" : "ped", reference[0], reference[1] );
+		EndCreation();
 	} else if ( GetTickCount64() > test.deadline ) {
-		LOG_PRINT( "Ped creation test: task still at status %d after %llu ms; given up", status, PedTestTimeoutMs );
-		EndPedCreation();
+		LOG_PRINT( "Creation test: task still at status %d after %llu ms; given up", status, CreationTimeoutMs );
+		EndCreation();
 	}
 }
 
-void ScriptEngine_VI::EndPedCreation() {
+void ScriptEngine_VI::EndCreation() {
 
-	if ( m_pedTest.pin[0] != 0 && !Unpin( m_unpinScriptObject, m_pedTest.pin ) ) {
-		LOG_PRINT( "Ped creation test: releasing the pin faulted" );
+	if ( m_creationTest.pin[0] != 0 && !Unpin( m_unpinScriptObject, m_creationTest.pin ) ) {
+		LOG_PRINT( "Creation test: releasing the pin faulted" );
 	}
-	memset( m_pedTest.pin, 0, sizeof( m_pedTest.pin ) );
-	m_pedTest.task = 0;
-	m_pedTest.stage.store( PedCreationTest::Idle );
+	memset( m_creationTest.pin, 0, sizeof( m_creationTest.pin ) );
+	m_creationTest.task = 0;
+	m_creationTest.stage.store( CreationTest::Idle );
 }
 
 // Natives read their command context through the TLS holder's active thread, so a live engine script thread is made
@@ -514,12 +720,18 @@ void ScriptEngine_VI::Update( void * threads ) {
 	holder->activeThread = liveThread;
 	engine.m_pluginThread->DoRun();
 
-	if ( engine.m_pedTest.enabled ) {
-		const bool keyDown = ( GetAsyncKeyState( VK_F9 ) & 0x8000 ) != 0;
-		if ( keyDown && !engine.m_pedTest.keyDown && engine.m_pedTest.stage.load() == PedCreationTest::Idle ) {
-			engine.RequestPedCreation();
+	CreationTest & test = engine.m_creationTest;
+	if ( test.enabled ) {
+		const bool pedKeyDown = ( GetAsyncKeyState( VK_F9 ) & 0x8000 ) != 0;
+		const bool vehicleKeyDown = ( GetAsyncKeyState( VK_F10 ) & 0x8000 ) != 0;
+		const bool idle = test.stage.load() == CreationTest::Idle;
+		if ( idle && pedKeyDown && !test.pedKeyDown ) {
+			engine.RequestCreation( false );
+		} else if ( idle && vehicleKeyDown && !test.vehicleKeyDown ) {
+			engine.RequestCreation( true );
 		}
-		engine.m_pedTest.keyDown = keyDown;
+		test.pedKeyDown = pedKeyDown;
+		test.vehicleKeyDown = vehicleKeyDown;
 	}
 
 	holder->activeThread = savedThread;
@@ -536,10 +748,10 @@ bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
 
 	char setting[8];
 	if ( GetEnvironmentVariableA( "OPENVHOOK_VI_PED_TEST", setting, sizeof( setting ) ) != 0 ) {
-		m_pedTest.enabled = hooked && m_enterScriptHeap != nullptr && m_leaveScriptHeap != nullptr && m_pinScriptObject != nullptr
+		m_creationTest.enabled = hooked && m_enterScriptHeap != nullptr && m_leaveScriptHeap != nullptr && m_pinScriptObject != nullptr
 			&& m_unpinScriptObject != nullptr && m_getOwningScript != nullptr;
-		LOG_PRINT( m_pedTest.enabled ? "Ped creation test is on: F9 creates a ped beside the player"
-			: "Ped creation test is off: script call hook %d, heap enter %p, leave %p, pin %p, unpin %p, owning script %p",
+		LOG_PRINT( m_creationTest.enabled ? "Creation test is on: F9 creates a ped and F10 a vehicle beside the player"
+			: "Creation test is off: script call hook %d, heap enter %p, leave %p, pin %p, unpin %p, owning script %p",
 			hooked, m_enterScriptHeap, m_leaveScriptHeap, m_pinScriptObject, m_unpinScriptObject, m_getOwningScript );
 	}
 	return m_updateAll != nullptr && CreateHook( m_updateAll, &Update ) && ApplyHooks();

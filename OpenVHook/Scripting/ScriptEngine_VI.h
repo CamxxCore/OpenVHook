@@ -57,31 +57,40 @@ private:
 	typedef int64_t( *UnpinScriptObject )( uint32_t * holder );
 	typedef char( *GetOwningScript )( uint32_t * script );
 
-	// OPENVHOOK_VI_PED_TEST turns this on: F9 creates a ped beside the player through the game's own script function,
-	// which is how a native that returns a task can be called. The plugin tick asks; a script VM thread answers.
-	struct PedCreationTest {
+	// OPENVHOOK_VI_PED_TEST turns this on: F9 creates a ped and F10 a vehicle beside the player through a script
+	// function, which is how a native that returns a task can be called. The plugin tick asks; a script VM thread answers.
+	struct CreationTest {
 		enum Stage { Idle, Requested, Waiting };
+		static constexpr uint32_t ArgCount = 13;
 
 		bool					enabled = false;
-		bool					keyDown = false;
+		bool					pedKeyDown = false;
+		bool					vehicleKeyDown = false;
 		std::atomic<int>		stage{ Idle };
 		std::atomic_flag		busy = ATOMIC_FLAG_INIT;
-		uint64_t				model = 0;
-		uint64_t				positionXY = 0;
-		uint64_t				positionZ = 0;
-		uint64_t				heading = 0;
+		bool					vehicle = false;
+		uint64_t				args[ArgCount] = {};
 		uint64_t				deadline = 0;
 		bool					waitLogged = false;
 		uint64_t				task = 0;
 		uint32_t				pin[4] = {};
 	};
 
+	// Where the vehicle wrapper lies, as an offset from the code of the program it was placed for.
+	struct VehicleWrapper {
+		void *					program = nullptr;
+		uintptr_t				code = 0;
+		uint32_t				offset = 0;
+	};
+
 	bool						CallEngineNative( uint64_t hash, uint64_t * slots, uint32_t argCount );
-	void						RequestPedCreation();
-	void						RunPedCreationTest( void * vmThread );
-	void						StartPedCreation( void * vmThread );
-	void						PollPedCreation();
-	void						EndPedCreation();
+	void						RequestCreation( bool vehicle );
+	void						RunCreationTest( void * vmThread );
+	void						StartCreation( void * vmThread );
+	bool						CallCreationFunction( void * vmThread, const rage::six::ScriptFunctionRef & function );
+	void						PollCreation();
+	void						EndCreation();
+	bool						PlaceVehicleWrapper( void * program, uint32_t * offset );
 
 	// Reports what the engine has at the active thread slot when plugins tick; a task-returning native calls into it.
 	void						LogTickContext( const rage::six::ActiveThreadHolder * installed, const rage::six::scrThread * liveThread ) const;
@@ -105,7 +114,8 @@ private:
 	UnpinScriptObject							m_unpinScriptObject = nullptr;
 	GetOwningScript								m_getOwningScript = nullptr;
 	std::atomic<void *>							m_nativeProgram{ nullptr };
-	PedCreationTest								m_pedTest;
+	CreationTest								m_creationTest;
+	VehicleWrapper								m_vehicleWrapper;
 	ScriptThread *								m_pluginThread = nullptr;
 
 	SlotPools									m_pools;
