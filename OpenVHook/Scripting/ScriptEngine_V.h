@@ -20,10 +20,6 @@ public:
 	void						RegisterScript( rage::five::scrThread * thread ) { m_scriptHandlerMgr->RegisterScript( thread ); }
 	rage::five::scrThread *&	ActiveThread();
 
-#if _DEBUG
-	int							DumpNativeHandlers();
-#endif
-
 protected:
 
 	bool						Locate() override;

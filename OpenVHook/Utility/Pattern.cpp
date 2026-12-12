@@ -4,19 +4,6 @@
 
 static std::multimap<uint64_t, uintptr_t> g_hints;
 
-void Utility::executable_meta::EnsureInit() {
-
-	if ( m_begin ) {
-		return;
-	}
-
-	const GameImage & image = GetGameImage();
-
-	m_begin = image.base;
-	m_scanBegin = image.codeBegin;
-	m_end = image.codeEnd;
-}
-
 void Utility::TransformPattern( const std::string & pattern, std::string & data, std::string & mask ) {
 
 	std::stringstream dataStr;
@@ -116,10 +103,7 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 		return;
 	}
 
-	// Scan the executable for code
-	static executable_meta executable;
-
-	executable.EnsureInit();
+	const GameImage & image = GetGameImage();
 
 	auto matchSuccess = [&]( uintptr_t address ) {
 
@@ -128,7 +112,7 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 		return ( m_matches.size() == maxCount );
 	};
 
-	for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
+	for ( uintptr_t i = image.codeBegin; i <= image.codeEnd; i++ ) {
 
 		if ( ConsiderMatch( i ) ) {
 

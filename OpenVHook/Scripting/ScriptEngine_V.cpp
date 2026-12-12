@@ -193,27 +193,3 @@ Overlay & ScriptEngine_V::GetOverlay() {
 
 	return g_d3d11Hook;
 }
-
-#if _DEBUG
-int ScriptEngine_V::DumpNativeHandlers() {
-
-	int count = 0;
-	FILE * dumpfile = fopen( "dumped_natives.log", "w" );
-	if ( dumpfile == nullptr || m_registrations == nullptr ) {
-		return 0;
-	}
-
-	for ( int x = 0; x < 0xFF; x++ ) {
-		for ( Bucket * table = m_registrations->m_Buckets[x]; table; table = table->GetNextRegistration() ) {
-			for ( uint32_t i = 0; i < table->GetNumEntries(); i++ ) {
-				fprintf( dumpfile, "%llX => %p\n", table->GetHash( i ), table->handlers[i] );
-				count++;
-			}
-		}
-	}
-
-	fclose( dumpfile );
-	LOG_DEBUG( "Dumped %d native hashes and handlers", count );
-	return count;
-}
-#endif
