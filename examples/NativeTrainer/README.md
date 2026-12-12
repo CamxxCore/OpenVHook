@@ -12,8 +12,8 @@ from the same configuration. The output is `Build\<Configuration>\NativeTrainer.
 
 ## Installing
 
-Copy `NativeTrainer.asi` into the `scripts` folder next to OpenVHook's `ScriptHookV.dll`. On Grand Theft Auto VI,
-OpenVHook loads every `*.asi` and `*.dll` in that folder. The trainer writes `NativeTrainer.log` beside itself.
+Copy `NativeTrainer.asi` next to OpenVHook's `ScriptHookV.dll`, or into the `asi` or `plugins` folder beside it. The
+trainer writes `NativeTrainer.log` beside itself.
 
 ## Controls
 

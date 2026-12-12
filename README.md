@@ -14,30 +14,18 @@ A release contains `ScriptHookV.dll`, `dinput8.dll` and `xinput1_4.dll`.
 `dinput8.dll` and `xinput1_4.dll` do the same job, so use only one of them. Start with `dinput8.dll`; if your mods do
 not load, remove it and use `xinput1_4.dll` instead.
 
-### Grand Theft Auto VI
+### Grand Theft Auto V and Grand Theft Auto VI
 1. Copy `ScriptHookV.dll` and `dinput8.dll` into the game folder, next to the game's `.exe`.
-2. Make a folder called `scripts` in the same place.
-3. Put your `.asi` mods in the `scripts` folder.
+2. Put your `.asi` mods in the same folder, or in a folder called `asi` or `plugins` inside it.
 
 ```
 Game folder
-    GTA6.exe
-    dinput8.dll
-    ScriptHookV.dll
-    scripts
-        YourMod.asi
-```
-
-### Grand Theft Auto V
-1. Copy `ScriptHookV.dll` and `dinput8.dll` into the game folder, next to `GTA5.exe`.
-2. Put your `.asi` mods in the same folder.
-
-```
-Game folder
-    GTA5.exe
+    GTA6.exe                <- GTA5.exe for Grand Theft Auto V
     dinput8.dll
     ScriptHookV.dll
     YourMod.asi
+    asi
+        AnotherMod.asi
 ```
 
 ### If you start the game through a third-party or custom launcher
@@ -52,10 +40,9 @@ variable named `OPENVHOOK_ASI_DIR` to the full path of that folder before starti
 goes next to the program that starts the game.
 
 ```
-Any folder                  <- OPENVHOOK_ASI_DIR points here (Grand Theft Auto VI shown)
+Any folder                  <- OPENVHOOK_ASI_DIR points here
     ScriptHookV.dll
-    scripts
-        YourMod.asi
+    YourMod.asi
 
 Folder of the program that starts the game
     dinput8.dll

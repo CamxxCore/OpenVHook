@@ -80,6 +80,7 @@
     <MASM Include="$(Proxy)\$(Proxy).asm" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Core\LoadFailure.h" />
     <ClInclude Include="Core\Log.h" />
     <ClInclude Include="Core\Path.h" />
     <ClInclude Include="Core\PluginLoader.h" />

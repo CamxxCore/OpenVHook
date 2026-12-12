@@ -1,5 +1,6 @@
 #include "PluginLoader.h"
 
+#include "LoadFailure.h"
 #include "Log.h"
 
 #include <cwchar>
@@ -10,6 +11,12 @@ using ASILoader::Path;
 namespace Log = ASILoader::Log;
 
 constexpr wchar_t ScriptHookName[] = L"ScriptHookV.dll";
+
+// Plugins sit beside ScriptHookV.dll or in one of these folders under it; OpenVHook searches the same places.
+constexpr const wchar_t* PluginFolders[] = {
+	L"asi",
+	L"plugins",
+};
 
 constexpr const wchar_t* GameModules[] = {
 	L"GTA6.exe",
@@ -57,6 +64,12 @@ SearchRoots CollectRoots( const Path& loaderDirectory ) {
 	return roots;
 }
 
+void LogLoadFailure( const wchar_t* fileName, const Path& file, DWORD error ) {
+	wchar_t reason[1024];
+	LoadFailure::Describe( error, file.Text(), reason, ARRAYSIZE( reason ) );
+	Log::Write( L"     \"%s\" failed to load: error %lu, %s", fileName, error, reason );
+}
+
 HMODULE FindScriptHook( const SearchRoots& roots ) {
 	if ( const HMODULE loaded = GetModuleHandleW( ScriptHookName ) ) {
 		return loaded;
@@ -73,7 +86,7 @@ HMODULE FindScriptHook( const SearchRoots& roots ) {
 			return module;
 		}
 
-		Log::Write( L"     failed to load (error %lu)", GetLastError() );
+		LogLoadFailure( ScriptHookName, candidate, GetLastError() );
 	}
 
 	return nullptr;
@@ -106,7 +119,7 @@ void LoadPlugin( const Path& directory, const wchar_t* fileName ) {
 	if ( const HMODULE module = LoadLibraryW( plugin.Text() ) ) {
 		Log::Write( L"     \"%s\" => %p", fileName, module );
 	} else {
-		Log::Write( L"     \"%s\" failed to load (error %lu)", fileName, GetLastError() );
+		LogLoadFailure( fileName, plugin, GetLastError() );
 	}
 }
 
@@ -142,7 +155,9 @@ void ASILoader::PluginLoader::Load( const Path& loaderDirectory ) {
 		const Path& root = *roots.begin();
 		Log::Write( L"LOADER: Searching \"%s\"", root.Text() );
 		LoadPlugins( root );
-		LoadPlugins( root / L"asi" );
+		for ( const wchar_t* folder : PluginFolders ) {
+			LoadPlugins( root / folder );
+		}
 	}
 
 	Log::Write( L"LOADER: Finished loading *.asi plugins" );

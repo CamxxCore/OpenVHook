@@ -4,6 +4,7 @@
 #include "..\Utility\General.h"
 #include "..\Utility\CallbackList.h"
 #include "..\Utility\GameImage.h"
+#include "..\..\ASILoader\Core\LoadFailure.h"
 #include "..\Input\InputHook.h"
 
 #include <intrin.h>
@@ -142,9 +143,9 @@ size_t ScriptManagerThread::LoadScripts() {
 
 	LOG_PRINT( "Loading *.asi plugins" );
 
-	const auto loadPlugins = [&]( const std::string& asiFolder, const char * pattern ) {
+	const auto loadPlugins = [&]( const std::string& asiFolder ) {
 
-		const std::string asiSearchQuery = asiFolder + "\\" + pattern;
+		const std::string asiSearchQuery = asiFolder + "\\*.asi";
 
 		WIN32_FIND_DATAA fileData;
 		HANDLE fileHandle = FindFirstFileA( asiSearchQuery.c_str(), &fileData );
@@ -165,19 +166,10 @@ size_t ScriptManagerThread::LoadScripts() {
 				if ( module ) {
 					LOG_PRINT( "\tLoaded \"%s\" => 0x%p", fileData.cFileName, module );
 				} else {
-					DWORD errorMessageID = ::GetLastError();
-					if ( errorMessageID == 0 )
-						LOG_ERROR( "\tFailed to load" );
-
-					LPSTR messageBuffer = nullptr;
-					size_t size = FormatMessageA( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-												  NULL, errorMessageID, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ), ( LPSTR )&messageBuffer, 0, NULL );
-
-					std::string message( messageBuffer, size );
-
-					//Free the buffer.
-					LocalFree( messageBuffer );
-					LOG_ERROR( "\tFailed to load: %s", message.c_str() );
+					const DWORD error = GetLastError();
+					wchar_t reason[1024];
+					LoadFailure::Describe( error, pluginPath.c_str(), reason, ARRAYSIZE( reason ) );
+					LOG_ERROR( "\tFailed to load: error %lu, %ls", error, reason );
 				}
 
 			} while ( FindNextFileA( fileHandle, &fileData ) );
@@ -186,21 +178,14 @@ size_t ScriptManagerThread::LoadScripts() {
 		}
 	};
 
-	// On Grand Theft Auto VI plugins live in the scripts folder next to OpenVHook.
-	if ( TryGetGameImage().id != GameId::GTAV ) {
-
-		const std::string scriptsFolder = GetOurModuleFolder() + "\\scripts";
-		loadPlugins( scriptsFolder, "*.asi" );
-		loadPlugins( scriptsFolder, "*.dll" );
-	} else {
-
-		// The ASI loader's own first choice of folder.
-		char configured[MAX_PATH] = {};
-		const DWORD length = GetEnvironmentVariableA( "OPENVHOOK_ASI_DIR", configured, sizeof( configured ) );
-		const std::string pluginFolder = length != 0 && length < sizeof( configured ) ? configured : GetRunningExecutableFolder();
-		loadPlugins( pluginFolder, "*.asi" );
-		loadPlugins( pluginFolder + "\\asi", "*.asi" );
-	}
+	// Plugins sit beside OpenVHook or in its asi or plugins folder on every title; the ASI loader searches the same
+	// places, starting from OPENVHOOK_ASI_DIR when that is set.
+	char configured[MAX_PATH] = {};
+	const DWORD length = GetEnvironmentVariableA( "OPENVHOOK_ASI_DIR", configured, sizeof( configured ) );
+	const std::string pluginFolder = length != 0 && length < sizeof( configured ) ? configured : GetOurModuleFolder();
+	loadPlugins( pluginFolder );
+	loadPlugins( pluginFolder + "\\asi" );
+	loadPlugins( pluginFolder + "\\plugins" );
 
 	LOG_PRINT( "Finished loading *.asi plugins" );
 
