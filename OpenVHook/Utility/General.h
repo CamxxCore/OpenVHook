@@ -7,8 +7,9 @@ namespace Utility {
 	std::string	GetFilename(std::string filename);
 	std::string	GetFilenameWithoutExtension(std::string filename);
 
-	std::string	GetRunningExecutableFolder();
-	std::string	GetOurModuleFolder();
+	// Both are fixed for the life of the process and worked out once.
+	const std::string &	GetRunningExecutableFolder();
+	const std::string &	GetOurModuleFolder();
 	std::string	GetModuleName( const HMODULE module );
 	std::string	GetModuleFullName(const HMODULE module);
 	std::string	GetModuleNameWithoutExtension( const HMODULE module );

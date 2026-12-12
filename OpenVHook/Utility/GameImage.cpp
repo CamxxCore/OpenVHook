@@ -119,5 +119,6 @@ const Utility::GameImage & Utility::GetGameImage() {
 
 uintptr_t Utility::FindFunctionStart( uintptr_t address ) {
 
-	return PEImage( GetGameImage().base ).FindFunctionStart( address );
+	static const PEImage image( GetGameImage().base );
+	return image.FindFunctionStart( address );
 }

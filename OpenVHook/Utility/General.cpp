@@ -25,16 +25,26 @@ std::string Utility::GetFilenameWithoutExtension( std::string filename )
 	return filename.substr(0, lastIndex);
 }
 
-std::string Utility::GetRunningExecutableFolder() {
+static std::string FolderOf( const std::string & path ) {
 
-	const std::string currentPath = ModulePath( NULL );
-	return currentPath.substr( 0, currentPath.find_last_of( "\\" ) );
+	return path.substr( 0, path.find_last_of( "\\" ) );
 }
 
-std::string Utility::GetOurModuleFolder() {
+const std::string & Utility::GetRunningExecutableFolder() {
 
-	const std::string currentPath = ModulePath( g_ourModule );
-	return currentPath.substr( 0, currentPath.find_last_of( "\\" ) );
+	static const std::string folder = FolderOf( ModulePath( NULL ) );
+	return folder;
+}
+
+// Found from an address inside this module, so it does not depend on SetOurModuleHandle having run.
+const std::string & Utility::GetOurModuleFolder() {
+
+	static const std::string folder = [] {
+		HMODULE module = NULL;
+		GetModuleHandleExA( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>( &FolderOf ), &module );
+		return FolderOf( ModulePath( module ) );
+	}();
+	return folder;
 }
 
 std::string Utility::GetModuleFullName(const HMODULE module) {
