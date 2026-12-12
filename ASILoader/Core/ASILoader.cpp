@@ -110,10 +110,16 @@ VOID WINAPI LoadOnFirstTimeQuery( LPFILETIME systemTime ) {
 }
 
 // The host's C runtime queries the system time while starting up, after every static import
-// has initialized and outside the loader lock.
-bool InstallLoadTrigger() {
+// has initialized and outside the loader lock. The host's import points into this module from
+// here on, so the module is pinned.
+bool InstallLoadTrigger( HMODULE self ) {
 	g_timeImport = FindImport( GetModuleHandleW( nullptr ), "GetSystemTimeAsFileTime" );
 	if ( g_timeImport == nullptr ) {
+		return false;
+	}
+
+	HMODULE pinned = nullptr;
+	if ( !GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCWSTR>( self ), &pinned ) ) {
 		return false;
 	}
 
@@ -152,7 +158,7 @@ BOOL APIENTRY DllMain( HMODULE module, DWORD reason, LPVOID ) {
 		return FALSE;
 	}
 
-	if ( !InstallLoadTrigger() ) {
+	if ( !InstallLoadTrigger( module ) ) {
 		Log::Write( L"LOADER: Host timing import unavailable; the first proxy API call starts plugin loading" );
 	}
 

@@ -80,10 +80,9 @@ HMODULE FindScriptHook( const SearchRoots& roots ) {
 }
 
 bool DelegatePluginLoading( HMODULE scriptHook ) {
-	using OwnershipQuery = BOOL ( * )();
-	const auto query = reinterpret_cast<OwnershipQuery>( GetProcAddress( scriptHook, "OpenVHook_OwnsASILoading" ) );
-	const auto ensureLoaded = reinterpret_cast<OwnershipQuery>( GetProcAddress( scriptHook, "OpenVHook_EnsureASILoaded" ) );
-	return query != nullptr && ensureLoaded != nullptr && query() != FALSE && ensureLoaded() != FALSE;
+	using EnsureLoaded = BOOL ( * )();
+	const auto ensureLoaded = reinterpret_cast<EnsureLoaded>( GetProcAddress( scriptHook, "OpenVHook_EnsureASILoaded" ) );
+	return ensureLoaded != nullptr && ensureLoaded() != FALSE;
 }
 
 // A "*.asi" search also matches longer extensions through 8.3 short names.
