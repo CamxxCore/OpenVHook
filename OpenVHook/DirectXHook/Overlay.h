@@ -18,6 +18,8 @@ public:
 	virtual void ReleaseModule( HMODULE module ) = 0;
 
 	virtual int CreateTexture( const char * texFileName, HMODULE owner ) = 0;
+	virtual int CreateTexture( const void * rgba, int width, int height, HMODULE owner ) = 0;
+	virtual bool UpdateTexture( int id, const void * rgba, int width, int height, HMODULE owner ) = 0;
 	virtual void DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,
 		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a ) = 0;
 

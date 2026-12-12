@@ -302,6 +302,18 @@ int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
 	return g_lastTextureId;
 }
 
+int DX11Hook::CreateTexture(const void *, int, int, HMODULE)
+{
+	LOG_ERROR("createTextureFromMemory is available on Direct3D 12 only");
+	return -1;
+}
+
+bool DX11Hook::UpdateTexture(int, const void *, int, int, HMODULE)
+{
+	LOG_ERROR("updateTexture is available on Direct3D 12 only");
+	return false;
+}
+
 void DX11Hook::DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a)
 {
 	for (auto& t : g_textures)
