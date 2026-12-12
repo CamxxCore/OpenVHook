@@ -70,7 +70,6 @@ public:
 private:
 	inline long long mask(int i)
 	{
-		assert(i >= 0);
 		long long num1 = m_byteArray[i] & 0x80; // check for high bit.
 		return ~((num1 | -num1) >> 63);
 	}
@@ -119,9 +118,11 @@ struct SlotPool
 	uint32_t *			m_slotWords;	// off=0x28, low 17 bits next free index (0x1FFFF = live), high 15 bits generation
 	uint32_t			m_liveMarker;	// off=0x30, 0x1FFFF, OR'd into a slot word on allocation
 
+	static constexpr uint32_t LiveSlot = 0x1FFFF;
+
 	bool IsLive(uint32_t index) const
 	{
-		return index < m_capacity && (m_slotWords[index] & 0x1FFFF) == 0x1FFFF;
+		return index < m_capacity && (m_slotWords[index] & LiveSlot) == LiveSlot;
 	}
 
 	uint8_t * GetAt(uint32_t index) const
