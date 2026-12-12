@@ -58,7 +58,9 @@ bool ScriptEngine_VI::Locate() {
 	}
 
 	// The engine's own entry for calling a script function; the active thread slot holds the object it is a method of.
-	m_callScriptFunction = pattern( "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 ? 48 89 CE 65 48 8B 0C 25" ).count( 1 ).get( 0 ).get<void>( 0 );
+	// The nine bytes left open are its TLS read, which is a gs:[58h] load or a call to the TLS accessor.
+	m_callScriptFunctionEntry = pattern( "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 08 48 89 CE ? ? ? ? ? ? ? ? ? 4C 89 CB 44 89 C5 49 89 D6 44 8B B8" ).count( 1 ).get( 0 ).get<void>( 0 );
+	m_callScriptFunction = reinterpret_cast<CallScriptFunction>( m_callScriptFunctionEntry );
 	if ( m_callScriptFunction == nullptr ) {
 		LOG_WARNING( "Unable to find the script function call" );
 	}
@@ -156,7 +158,7 @@ void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, cons
 	const uint32_t heap = ThreadLocalStorage::Get<uint32_t>( m_activeThreadTlsOffset - 0x20 );
 
 	if ( installed == nullptr ) {
-		LOG_PRINT( "Tick context: no engine thread holder, script heap %u, live thread %u", heap, liveThread->id );
+		LOG_PRINT( "Tick context: no engine thread holder, script heap %u, live thread %u, OS thread %u", heap, liveThread->id, GetCurrentThreadId() );
 		return;
 	}
 
@@ -172,15 +174,45 @@ void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, cons
 	}
 
 	int callSlot = -1;
-	for ( int i = 0; i < 32 && callSlot < 0 && m_callScriptFunction != nullptr; i++ ) {
-		if ( methods[i] == m_callScriptFunction ) {
+	for ( int i = 0; i < 32 && callSlot < 0 && m_callScriptFunctionEntry != nullptr; i++ ) {
+		if ( methods[i] == m_callScriptFunctionEntry ) {
 			callSlot = i;
 		}
 	}
 
-	LOG_PRINT( "Tick context: engine thread holder %p, methods +0x%llX, script function call in slot %d, slot 4 +0x%llX, script heap %u, active thread %u, live thread %u",
+	LOG_PRINT( "Tick context: engine thread holder %p, methods +0x%llX, script function call in slot %d, slot 4 +0x%llX, script heap %u, active thread %u, live thread %u, OS thread %u",
 		installed, reinterpret_cast<uintptr_t>( methods ) - base, callSlot, reinterpret_cast<uintptr_t>( methods[4] ) - base, heap,
-		installed->activeThread ? installed->activeThread->id : 0, liveThread->id );
+		installed->activeThread ? installed->activeThread->id : 0, liveThread->id, GetCurrentThreadId() );
+}
+
+void ScriptEngine_VI::LogScriptCall( void * vmThread, const ScriptFunctionRef * function, uint32_t argCount, uint32_t resultCount ) {
+
+	const bool native = ( function->offset & 0x80000000 ) != 0;
+	const uint32_t program = native || function->program == nullptr ? 0 : *reinterpret_cast<const uint32_t *>( static_cast<const char *>( function->program ) + 0x10 );
+
+	int count = m_loggedProgramCount.load();
+	for ( int i = 0; i < count; i++ ) {
+		if ( m_loggedPrograms[i].load() == program ) {
+			return;
+		}
+	}
+	if ( count >= MaxLoggedPrograms || !m_loggedProgramCount.compare_exchange_strong( count, count + 1 ) ) {
+		return;
+	}
+	m_loggedPrograms[count].store( program );
+
+	const scrThread * thread = static_cast<const ActiveThreadHolder *>( vmThread )->activeThread;
+	const uintptr_t methods = *static_cast<const uintptr_t *>( vmThread );
+	const uint32_t heap = ThreadLocalStorage::Get<uint32_t>( m_activeThreadTlsOffset - 0x20 );
+	LOG_PRINT( "Script call: %s %08X at 0x%X, %u arguments, %u results, script thread %u, VM thread %p with methods +0x%llX, script heap %u, OS thread %u",
+		native ? "native" : "program", program, function->offset, argCount, resultCount, thread ? thread->id : 0, vmThread, methods - GetGameImage().base, heap, GetCurrentThreadId() );
+}
+
+int64_t ScriptEngine_VI::OnCallScriptFunction( void * vmThread, const ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount ) {
+
+	ScriptEngine_VI & engine = Instance();
+	engine.LogScriptCall( vmThread, function, argCount, resultCount );
+	return engine.m_callScriptFunction( vmThread, function, argCount, args, results, resultCount );
 }
 
 // Natives read their command context through the TLS holder's active thread, so a live engine script thread is made
@@ -217,6 +249,9 @@ void ScriptEngine_VI::Update( void * threads ) {
 bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
 
 	m_pluginThread = thread;
+	if ( m_callScriptFunction != nullptr && !CreateHook( m_callScriptFunction, &OnCallScriptFunction ) ) {
+		LOG_WARNING( "Unable to hook the script function call" );
+	}
 	return m_updateAll != nullptr && CreateHook( m_updateAll, &Update ) && ApplyHooks();
 }
 

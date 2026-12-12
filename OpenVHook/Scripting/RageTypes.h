@@ -336,6 +336,15 @@ namespace rage::six {
 		scrThread *	activeThread;
 	};
 
+	// Names a script function to the engine's script function call: a code offset into a program, or a native when
+	// the top bit of the offset is set. A program keeps the hash of its name at +0x10.
+	struct ScriptFunctionRef
+	{
+		uint32_t	offset;
+		uint32_t	pad;
+		void *		program;
+	};
+
 	// What a native handler is called with; results go after the arguments.
 	struct NativeFrame
 	{

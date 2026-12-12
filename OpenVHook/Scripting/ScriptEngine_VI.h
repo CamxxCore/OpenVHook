@@ -4,6 +4,7 @@
 #include "LegacyNatives_VI.h"
 #include "RageTypes.h"
 
+#include <atomic>
 #include <deque>
 
 // RAGE as Grand Theft Auto VI ships it: plugin scripts tick from a hook on scrThread::UpdateAll, and every native
@@ -43,6 +44,13 @@ private:
 	size_t						CollectNativeHandlers();
 	rage::six::scrThread *		FindLiveThread() const;
 
+	typedef int64_t( *CallScriptFunction )( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount );
+
+	static int64_t				OnCallScriptFunction( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount );
+
+	// Reports the first call the engine makes into each script program.
+	void						LogScriptCall( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, uint32_t resultCount );
+
 	// Reports what the engine has at the active thread slot when plugins tick; a task-returning native calls into it.
 	void						LogTickContext( const rage::six::ActiveThreadHolder * installed, const rage::six::scrThread * liveThread ) const;
 	static void					Update( void * threads );
@@ -52,7 +60,12 @@ private:
 	rage::six::ThreadTableEntry **				m_threadTable = nullptr;
 
 	void( *m_updateAll )( void * threads ) = nullptr;
-	void *										m_callScriptFunction = nullptr;
+	// The entry is the engine's function; the call goes to it past the hook.
+	void *										m_callScriptFunctionEntry = nullptr;
+	CallScriptFunction							m_callScriptFunction = nullptr;
+	static constexpr int						MaxLoggedPrograms = 24;
+	std::atomic<uint32_t>						m_loggedPrograms[MaxLoggedPrograms] = {};
+	std::atomic<int>							m_loggedProgramCount{ 0 };
 	bool										m_tickContextLogged = false;
 	ScriptThread *								m_pluginThread = nullptr;
 
