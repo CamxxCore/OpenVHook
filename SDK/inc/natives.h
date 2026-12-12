@@ -5,7 +5,7 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
-// Grand Theft Auto VI natives: 1512 named natives and 646 pseudo-named ones (leading underscore) with their
+// Grand Theft Auto VI natives: 1636 named natives and 669 pseudo-named ones (leading underscore) with their
 // Grand Theft Auto VI hashes. Entities and vectors take two argument slots.
 
 #include <ctype.h>
@@ -110,6 +110,7 @@ namespace AUDIO {
 	static int GET_PLAYER_RADIO_STATION_GENRE() { return invoke<int>( 0x0329D4DB2FC4C2D5 ); } // 0x0329D4DB2FC4C2D5
 	static int GET_PLAYER_RADIO_STATION_INDEX() { return invoke<int>( 0x3F95236C1750883B ); } // 0x3F95236C1750883B
 	static int GET_RADIO_STATION_NAME( int radioStation ) { return invoke<int>( 0xFB9357464D7135EA, radioStation ); } // 0xFB9357464D7135EA
+	static void INTERRUPT_CONVERSATION( int i0, Ped ped1, int i2, int i3, int i4, BOOL b5, BOOL b6, BOOL b7 ) { invoke<Void>( 0xA3A3D0595FE75ED1, i0, ped1, i2, i3, i4, b5, b6, b7 ); } // 0xA3A3D0595FE75ED1 Grand Theft Auto V native, by hash
 	static BOOL IS_AMBIENT_SPEECH_DISABLED( Ped ped ) { return invoke<BOOL>( 0x95D3C0006CD3D2F6, ped ); } // 0x95D3C0006CD3D2F6
 	static BOOL IS_AMBIENT_SPEECH_PLAYING( Ped ped ) { return invoke<BOOL>( 0x66F840526F8D374B, ped ); } // 0x66F840526F8D374B
 	static BOOL IS_ANY_SPEECH_PLAYING( Ped ped ) { return invoke<BOOL>( 0xA05C61368D6F8DCA, ped ); } // 0xA05C61368D6F8DCA
@@ -170,10 +171,13 @@ namespace CAM {
 	static BOOL DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE( Ped ped0 ) { return invoke<BOOL>( 0xDF8B1477D845EC92, ped0 ); } // 0xDF8B1477D845EC92
 	static BOOL DOES_CAM_EXIST( Cam cam ) { return invoke<BOOL>( 0x89B028FBEAC52BA8, cam ); } // 0x89B028FBEAC52BA8
 	static Vector3 GET_CAM_COORD( Cam cam ) { return invoke<Vector3>( 0xD560FCBB94ED0EE3, cam ); } // 0xD560FCBB94ED0EE3
+	static float GET_CAM_FAR_CLIP( int i0 ) { return invoke<float>( 0xA26E871147659F51, i0 ); } // 0xA26E871147659F51 Grand Theft Auto V native, by hash
 	static float GET_CAM_FOV( Cam cam ) { return invoke<float>( 0xF594F09F7EFE2CD5, cam ); } // 0xF594F09F7EFE2CD5
 	static Vector3 GET_CAM_ROT( Cam cam, int rotationOrder ) { return invoke<Vector3>( 0xDAB18776640694A8, cam, rotationOrder ); } // 0xDAB18776640694A8
 	static Vector3 GET_FINAL_RENDERED_CAM_COORD() { return invoke<Vector3>( 0x13D4BE90ACAD1FDA ); } // 0x13D4BE90ACAD1FDA
+	static float GET_FINAL_RENDERED_CAM_FAR_CLIP() { return invoke<float>( 0x8F2AF5909D142522 ); } // 0x8F2AF5909D142522 Grand Theft Auto V _0xDFC8CBC606FDB0FC, by hash
 	static float GET_FINAL_RENDERED_CAM_FOV() { return invoke<float>( 0xE1AF7095FB508868 ); } // 0xE1AF7095FB508868
+	static float GET_FINAL_RENDERED_CAM_NEAR_CLIP() { return invoke<float>( 0x5C1AA3DF0CD60C71 ); } // 0x5C1AA3DF0CD60C71 Grand Theft Auto V _0xD0082607100D7193, by hash
 	static Vector3 GET_FINAL_RENDERED_CAM_ROT( int rotationOrder ) { return invoke<Vector3>( 0x7A22D9359FD97A42, rotationOrder ); } // 0x7A22D9359FD97A42
 	static Vector3 GET_GAMEPLAY_CAM_COORD() { return invoke<Vector3>( 0xF467A691A6ACDFDF ); } // 0xF467A691A6ACDFDF
 	static float GET_GAMEPLAY_CAM_FOV() { return invoke<float>( 0x311391AF095691A5 ); } // 0x311391AF095691A5
@@ -217,14 +221,18 @@ namespace CAM {
 	static void SET_CAM_NEAR_CLIP( Cam cam, float nearClip ) { invoke<Void>( 0x8D59EC9B56DBFD7D, cam, nearClip ); } // 0x8D59EC9B56DBFD7D
 	static void SET_CAM_PARAMS( Cam cam, Vector3 pos, Vector3 rot, float fieldOfView, int p8, int graphType1, int graphType2, int rotationOrder, BOOL p12, BOOL p13 ) { invoke<Void>( 0x47C2B2F55B844000, cam, pos, rot, fieldOfView, p8, graphType1, graphType2, rotationOrder, p12, p13 ); } // 0x47C2B2F55B844000
 	static void SET_CAM_ROT( Cam cam, Vector3 rot, int rotationOrder, BOOL b3 ) { invoke<Void>( 0xF52878E69C20597E, cam, rot, rotationOrder, b3 ); } // 0xF52878E69C20597E
+	static void SET_CINEMATIC_CAM_SHAKE_AMPLITUDE( float f0 ) { invoke<Void>( 0x353680C7EFF988BE, f0 ); } // 0x353680C7EFF988BE Grand Theft Auto V native, by hash
 	static void SET_GAMEPLAY_CAM_SHAKE_AMPLITUDE( float amplitude ) { invoke<Void>( 0x3B5BB7C7A8F1CA0A, amplitude ); } // 0x3B5BB7C7A8F1CA0A
 	static void SHAKE_CAM( Cam cam, int type, float amplitude ) { invoke<Void>( 0x2FAF2B180658430A, cam, type, amplitude ); } // 0x2FAF2B180658430A
 	static void SHAKE_CINEMATIC_CAM( int shakeType, float amount ) { invoke<Void>( 0x5C4C3EF3514BE106, shakeType, amount ); } // 0x5C4C3EF3514BE106
 	static void SHAKE_GAMEPLAY_CAM( int shakeName, float intensity ) { invoke<Void>( 0xAFADFAD6264CE4B9, shakeName, intensity ); } // 0xAFADFAD6264CE4B9
+	static void SHAKE_SCRIPT_GLOBAL( int i0, float f1 ) { invoke<Void>( 0x3AE90DD31506F196, i0, f1 ); } // 0x3AE90DD31506F196 Grand Theft Auto V _0xF4C8CF9E353AFECA, by hash
 	static void STOP_CAM_POINTING( Cam cam ) { invoke<Void>( 0xCA838E0E35E4CF5C, cam ); } // 0xCA838E0E35E4CF5C
 	static void STOP_CAM_SHAKING( Cam cam, BOOL p1 ) { invoke<Void>( 0x8F99EB4F48733B4B, cam, p1 ); } // 0x8F99EB4F48733B4B
+	static void STOP_CINEMATIC_CAM_SHAKING( BOOL b0 ) { invoke<Void>( 0xE785627253B5B4E5, b0 ); } // 0xE785627253B5B4E5 Grand Theft Auto V native, by hash
 	static void STOP_GAMEPLAY_CAM_SHAKING( BOOL p0 ) { invoke<Void>( 0x6F049A061F21BC2D, p0 ); } // 0x6F049A061F21BC2D
 	static void STOP_RENDERING_SCRIPT_CAMS_USING_CATCH_UP( BOOL render, float p1, int p2, BOOL p3 ) { invoke<Void>( 0x30F1AEAC73838008, render, p1, p2, p3 ); } // 0x30F1AEAC73838008
+	static void STOP_SCRIPT_GLOBAL_SHAKING( BOOL b0 ) { invoke<Void>( 0x06AE570AB66D82EB, b0 ); } // 0x06AE570AB66D82EB Grand Theft Auto V _0x1C9D7949FA533490, by hash
 	static void _CONVERT_POSIX_TIME_2( int i0, Any* ref1, Any* ref2, Any* ref3, Entity entity4, Any* ref5 ) { invoke<Void>( 0xB0C7B08B39252AA9, i0, ref1, ref2, ref3, entity4, ref5 ); } // 0xB0C7B08B39252AA9 confirmed from the handler (onlymoisties-comment)
 	static BOOL _IS_CAM_DATA_DICT_LOADED( int cameraDictionary ) { return invoke<BOOL>( 0x1A708DE222F483A5, cameraDictionary ); } // 0x1A708DE222F483A5
 	static void _LOAD_CAMERA_DATA_DICT( int cameraDictionary ) { invoke<Void>( 0x389BC6BE95B2DDB0, cameraDictionary ); } // 0x389BC6BE95B2DDB0
@@ -338,6 +346,7 @@ namespace ENTITY {
 	static void FORCE_ENTITY_AI_AND_ANIMATION_UPDATE( Entity entity, BOOL p1 ) { invoke<Void>( 0xC2B0E577B36169B8, entity, p1 ); } // 0xC2B0E577B36169B8
 	static void FREEZE_ENTITY_POSITION( Entity entity, BOOL toggle ) { invoke<Void>( 0x294E68AB82610485, entity, toggle ); } // 0x294E68AB82610485
 	static Hash GET_CARRIABLE_ENTITY_STATE( Entity entity ) { return invoke<Hash>( 0x3C9102249E6EBDF6, entity ); } // 0x3C9102249E6EBDF6
+	static Vector3 GET_COLLISION_NORMAL_OF_LAST_HIT_FOR_ENTITY( Entity entity0 ) { return invoke<Vector3>( 0xC4BEC4FE44FB40C6, entity0 ); } // 0xC4BEC4FE44FB40C6 Grand Theft Auto V native, by hash
 	static int GET_ENTITY_ALPHA( Entity entity ) { return invoke<int>( 0xB050D415E44AFE9D, entity ); } // 0xB050D415E44AFE9D
 	static float GET_ENTITY_ANIM_CURRENT_TIME( Entity entity, int animDict, int animName ) { return invoke<float>( 0x61D7758C9D8ADFC7, entity, animDict, animName ); } // 0x61D7758C9D8ADFC7
 	static Entity GET_ENTITY_ATTACHED_TO( Entity entity ) { return invoke<Entity>( 0x75A99B7EA928EC77, entity ); } // 0x75A99B7EA928EC77
@@ -408,6 +417,7 @@ namespace ENTITY {
 	static BOOL IS_MAP_ENTITY_PINNED( int p0 ) { return invoke<BOOL>( 0x6AB078F6E00BBE28, p0 ); } // 0x6AB078F6E00BBE28
 	static int PIN_CLOSEST_MAP_ENTITY( Hash modelHash, Vector3 coords, int flags ) { return invoke<int>( 0x75B661AD90CF97DA, modelHash, coords, flags ); } // 0x75B661AD90CF97DA
 	static BOOL PLACE_ENTITY_ON_GROUND_PROPERLY( Entity entity, BOOL p1 ) { return invoke<BOOL>( 0x6188D2D66A786EC4, entity, p1 ); } // 0x6188D2D66A786EC4
+	static void PROCESS_ENTITY_ATTACHMENTS( Entity entity0 ) { invoke<Void>( 0xB3184092721004CE, entity0 ); } // 0xB3184092721004CE Grand Theft Auto V native, by hash
 	static void REMOVE_MODEL_HIDE( Vector3 coords, float radius, Hash modelHash, BOOL p5 ) { invoke<Void>( 0x8909DEC5C0C7567A, coords, radius, modelHash, p5 ); } // 0x8909DEC5C0C7567A
 	static void REMOVE_MODEL_SWAP( Vector3 coords, float radius, Hash originalModel, Hash newModel, BOOL p6 ) { invoke<Void>( 0x5EB347E87DB1E3D9, coords, radius, originalModel, newModel, p6 ); } // 0x5EB347E87DB1E3D9
 	static void RESET_ENTITY_ALPHA( Entity entity ) { invoke<Void>( 0xB88626548BB4610B, entity ); } // 0xB88626548BB4610B
@@ -442,6 +452,7 @@ namespace ENTITY {
 	static void SET_ENTITY_ONLY_DAMAGED_BY_PLAYER( Entity entity, BOOL toggle ) { invoke<Void>( 0xCF6A2BCFB8CA6797, entity, toggle ); } // 0xCF6A2BCFB8CA6797
 	static void SET_ENTITY_ONLY_DAMAGED_BY_RELATIONSHIP_GROUP( Entity entity, BOOL p1, Hash relationshipGroup ) { invoke<Void>( 0x0F522EFB93E0955D, entity, p1, relationshipGroup ); } // 0x0F522EFB93E0955D
 	static void SET_ENTITY_PROOFS( Entity entity, int proofsBitset, BOOL specialFlag ) { invoke<Void>( 0x9076F4470511F663, entity, proofsBitset, specialFlag ); } // 0x9076F4470511F663
+	static void SET_ENTITY_RECORDS_COLLISIONS( Entity entity, BOOL toggle ) { invoke<Void>( 0xA209FC5638E6AE66, entity, toggle ); } // 0xA209FC5638E6AE66 Grand Theft Auto V native, by hash
 	static void SET_ENTITY_ROTATION( Entity entity, Vector3 vec1, int rotationOrder, BOOL p5 ) { invoke<Void>( 0x0121BBE16337CEB2, entity, vec1, rotationOrder, p5 ); } // 0x0121BBE16337CEB2
 	static void SET_ENTITY_SHOULD_FREEZE_WAITING_ON_COLLISION( Entity entity, BOOL toggle ) { invoke<Void>( 0x09FD360B8BF34B0C, entity, toggle ); } // 0x09FD360B8BF34B0C
 	static void SET_ENTITY_TRAFFICLIGHT_OVERRIDE( Entity entity, int state ) { invoke<Void>( 0xB47B9FED1E77D95E, entity, state ); } // 0xB47B9FED1E77D95E
@@ -494,6 +505,8 @@ namespace ENTITY {
 }
 
 namespace EVENT {
+	static int ADD_SHOCKING_EVENT_AT_POSITION( int i0, Vector3 vec1, float f2, float f3, float f4, float f5, float f6, float f7, float f8, Vector3 vec9, float f10, int i11, int i12 ) { return invoke<int>( 0xF64ADA162607BAAB, i0, vec1, f2, f3, f4, f5, f6, f7, f8, vec9, f10, i11, i12 ); } // 0xF64ADA162607BAAB Grand Theft Auto V native, by hash
+	static int ADD_SHOCKING_EVENT_FOR_ENTITY( int i0, Vector3 vec1, float f2, float f3, float f4, float f5, float f6, float f7, float f8, Vector3 vec9, float f10, float f11, BOOL b12, int i13, int i14 ) { return invoke<int>( 0x89076BDD80270C41, i0, vec1, f2, f3, f4, f5, f6, f7, f8, vec9, f10, f11, b12, i13, i14 ); } // 0x89076BDD80270C41 Grand Theft Auto V native, by hash
 	static BOOL IS_SHOCKING_EVENT_IN_SPHERE( int eventType, Vector3 coords, float radius ) { return invoke<BOOL>( 0xF9F29CAB624B81E9, eventType, coords, radius ); } // 0xF9F29CAB624B81E9
 	static void REMOVE_ALL_SHOCKING_EVENTS( BOOL p0 ) { invoke<Void>( 0xD546F23B2B85E973, p0 ); } // 0xD546F23B2B85E973
 	static void REMOVE_ALL_SHOCKING_EVENTS_OF_TYPE( Hash eventType, BOOL p1 ) { invoke<Void>( 0xAC7B6F4BEE778C22, eventType, p1 ); } // 0xAC7B6F4BEE778C22
@@ -538,6 +551,7 @@ namespace FLOCK {
 }
 
 namespace GRAPHICS {
+	static int ADD_DECAL( int i0, Vector3 vec1, Entity entity2, Vector3 vec3, float f4, float f5, float f6, float f7, float f8, float f9, float f10, float f11, BOOL b12, BOOL b13, BOOL b14, BOOL b15, BOOL b16 ) { return invoke<int>( 0xDB107A3FA834D989, i0, vec1, entity2, vec3, f4, f5, f6, f7, f8, f9, f10, f11, b12, b13, b14, b15, b16 ); } // 0xDB107A3FA834D989 Grand Theft Auto V native, by hash
 	static void ADD_PETROL_TRAIL_DECAL_INFO( Vector3 coords, float p3 ) { invoke<Void>( 0x2FC2D1758CCAB049, coords, p3 ); } // 0x2FC2D1758CCAB049
 	static int ADD_VEG_MODIFIER_SPHERE( Vector3 coords, float radius, int modType, int flags, Entity entity4 ) { return invoke<int>( 0xA88BA18B05AF086D, coords, radius, modType, flags, entity4 ); } // 0xA88BA18B05AF086D
 	static BOOL ANIMPOSTFX_IS_PRELOADING_BY_STACKHASH( Hash effectNameHash ) { return invoke<BOOL>( 0x64792738A6157FF8, effectNameHash ); } // 0x64792738A6157FF8
@@ -548,8 +562,10 @@ namespace GRAPHICS {
 	static Hash CREATE_TRACKED_POINT() { return invoke<Hash>( 0xA839634604BFA34C ); } // 0xA839634604BFA34C
 	static void DESTROY_TRACKED_POINT( int point ) { invoke<Void>( 0xEF6070E3C85A66DD, point ); } // 0xEF6070E3C85A66DD
 	static void DISABLE_ENTITYMASK() { invoke<Void>( 0x5C23C2F2A366875D ); } // 0x5C23C2F2A366875D
+	static void DISABLE_VEHICLE_DISTANTLIGHTS( Any any0 ) { invoke<Void>( 0x2E0E737BE23808C2, any0 ); } // 0x2E0E737BE23808C2 Grand Theft Auto V native, by hash
 	static BOOL DOES_LATEST_BRIEF_STRING_EXIST( int p0 ) { return invoke<BOOL>( 0x9A14672A29C1B934, p0 ); } // 0x9A14672A29C1B934
 	static BOOL DOES_PARTICLE_FX_LOOPED_EXIST( int ptfxHandle ) { return invoke<BOOL>( 0x9E1770D5622A500A, ptfxHandle ); } // 0x9E1770D5622A500A
+	static int DOES_VEHICLE_HAVE_CREW_EMBLEM( Vehicle vehicle0, Any any1 ) { return invoke<int>( 0x08659E40A09AAA6C, vehicle0, any1 ); } // 0x08659E40A09AAA6C Grand Theft Auto V _HAS_VEHICLE_GOT_DECAL, by hash
 	static void DRAW_BINK_MOVIE( int binkMovie, float p1, float p2, float p3, float p4, float p5, int r, int g, int b, int a ) { invoke<Void>( 0xC55C0C33D58CEC75, binkMovie, p1, p2, p3, p4, p5, r, g, b, a ); } // 0xC55C0C33D58CEC75
 	static void DRAW_LIGHT_WITH_RANGE( Vector3 pos, int colorR, int colorG, int colorB, float range, float intensity ) { invoke<Void>( 0xF206D80B2D261FB3, pos, colorR, colorG, colorB, range, intensity ); } // 0xF206D80B2D261FB3
 	static void ENABLE_ENTITYMASK() { invoke<Void>( 0x85AB03EB0552DC21 ); } // 0x85AB03EB0552DC21
@@ -580,6 +596,8 @@ namespace GRAPHICS {
 	static void REQUEST_STREAMED_TEXTURE_DICT( const char* textureDict, BOOL p1 ) { invoke<Void>( 0x7564A64B94C1FF5E, textureDict, p1 ); } // 0x7564A64B94C1FF5E
 	static void RESET_PARTICLE_FX_OVERRIDE( int name ) { invoke<Void>( 0x0818D210D8B4C254, name ); } // 0x0818D210D8B4C254
 	static BOOL SAVE_HIGH_QUALITY_PHOTO( BOOL unused ) { return invoke<BOOL>( 0x8949756EA89C6027, unused ); } // 0x8949756EA89C6027
+	static void SET_NIGHTVISION( BOOL b0 ) { invoke<Void>( 0x2F40D851A5AE175E, b0 ); } // 0x2F40D851A5AE175E Grand Theft Auto V native, by hash
+	static void SET_PARTICLE_FX_BLOOD_SCALE( BOOL b0 ) { invoke<Void>( 0x32745BC262D684F9, b0 ); } // 0x32745BC262D684F9 Grand Theft Auto V native, by hash
 	static void SET_PARTICLE_FX_LOOPED_ALPHA( int ptfxHandle, float alpha ) { invoke<Void>( 0xDCB08FAB77879189, ptfxHandle, alpha ); } // 0xDCB08FAB77879189
 	static void SET_PARTICLE_FX_LOOPED_COLOUR( int ptfxHandle, float r, float g, float b, BOOL p4 ) { invoke<Void>( 0x9E39EF33DC678603, ptfxHandle, r, g, b, p4 ); } // 0x9E39EF33DC678603
 	static void SET_PARTICLE_FX_LOOPED_EVOLUTION( int ptfxHandle, int propertyName, float amount, BOOL noNetwork ) { invoke<Void>( 0x4F05327FC98B0C76, ptfxHandle, propertyName, amount, noNetwork ); } // 0x4F05327FC98B0C76
@@ -607,6 +625,7 @@ namespace GRAPHICS {
 	static void _ADD_BLOOD_POOL_2( Vector3 coords, float p3, float size, float p5, BOOL permanent, float p7, BOOL p8 ) { invoke<Void>( 0x8A54239508F7D679, coords, p3, size, p5, permanent, p7, p8 ); } // 0x8A54239508F7D679
 	static void _ADD_ENTITY_TO_ENTITY_MASK( Entity entity, int mask ) { invoke<Void>( 0xEACAFCDC3907E032, entity, mask ); } // 0xEACAFCDC3907E032
 	static void _ADD_ENTITY_TO_ENTITY_MASK_WITH_INTENSITY( Entity entity, int mask, float intensity ) { invoke<Void>( 0xCAC3F6CA6A721426, entity, mask, intensity ); } // 0xCAC3F6CA6A721426
+	static void _ADD_UNIQUE_HASH_OVERRIDE( int i0, int i1 ) { invoke<Void>( 0x22FB932ECB86D078, i0, i1 ); } // 0x22FB932ECB86D078 Grand Theft Auto V _0x1A8E2C8B9CF4549C, by hash; name from vi-natives, not checked
 	static int _ADD_VEG_MODIFIER_ZONE( Volume volume, int p1, int flags, Entity entity3 ) { return invoke<int>( 0xE17466CC42CCDBD7, volume, p1, flags, entity3 ); } // 0xE17466CC42CCDBD7
 	static Hash _ANIMPOSTFX_GET_STACKHASH( int effectName ) { return invoke<Hash>( 0x6E0032647BD3336B, effectName ); } // 0x6E0032647BD3336B
 	static BOOL _ANIMPOSTFX_IS_STACKHASH_PLAYING( Hash effectNameHash ) { return invoke<BOOL>( 0x651F95D81107C58A, effectNameHash ); } // 0x651F95D81107C58A
@@ -618,6 +637,7 @@ namespace GRAPHICS {
 	static void _ANIMPOSTFX_STOP_TAG( int effectName ) { invoke<Void>( 0xABE54678528B3DD5, effectName ); } // 0xABE54678528B3DD5
 	static void _BLOCK_PICKUP_OBJECT_LIGHT( Object pickupObject, BOOL toggle ) { invoke<Void>( 0xEE61E22EAF3EBCD7, pickupObject, toggle ); } // 0xEE61E22EAF3EBCD7
 	static void _DISABLE_FAR_ARTIFICIAL_LIGHTS( BOOL disable ) { invoke<Void>( 0x953D811632D7B1D0, disable ); } // 0x953D811632D7B1D0
+	static void _DISABLE_REGION_VFX( BOOL b0 ) { invoke<Void>( 0xC242E7CD0E84F211, b0 ); } // 0xC242E7CD0E84F211 Grand Theft Auto V _0x02369D5C8A51FDCF, by hash; name from vi-natives, not checked
 	static float _GET_ASPECT_RATIO() { return invoke<float>( 0xF9F0FE6C20641BA6 ); } // 0xF9F0FE6C20641BA6
 	static int _GET_CURRENT_NUMBER_OF_LOCAL_PHOTOS() { return invoke<int>( 0x84E2FFF3873A9475 ); } // 0x84E2FFF3873A9475
 	static float _GET_DISTANCE_ENTITY_TO_COORD( Entity entity0, Vector3 vec1, float f2 ) { return invoke<float>( 0x0F04157E0D2A0329, entity0, vec1, f2 ); } // 0x0F04157E0D2A0329 PS5 database guess; does not fit the sort order of its neighbours
@@ -639,6 +659,7 @@ namespace HUD {
 	static BOOL DOES_BLIP_EXIST( Blip blip ) { return invoke<BOOL>( 0xBF7F4C4E327D05E8, blip ); } // 0xBF7F4C4E327D05E8
 	static Vector3 GET_BLIP_COORDS( Blip blip ) { return invoke<Vector3>( 0x684259FCDFE3CE68, blip ); } // 0x684259FCDFE3CE68
 	static Blip GET_BLIP_FROM_ENTITY( Entity entity, Hash hash1 ) { return invoke<Blip>( 0x4292902F92D3BE57, entity, hash1 ); } // 0x4292902F92D3BE57
+	static int GET_DEFAULT_SCRIPT_RENDERTARGET_RENDER_ID() { return invoke<int>( 0x92C93F43E72CA7D7 ); } // 0x92C93F43E72CA7D7 Grand Theft Auto V native, by hash
 	static int GET_HUD_SCREEN_POSITION_FROM_WORLD_POSITION( Vector3 world, Vector3* screenX, Vector3* screenY ) { return invoke<int>( 0x710EF4BD4C637E9D, world, screenX, screenY ); } // 0x710EF4BD4C637E9D
 	static BOOL IS_WAYPOINT_ACTIVE() { return invoke<BOOL>( 0x3954A11BDFD4E440 ); } // 0x3954A11BDFD4E440
 	static void OPEN_REPORTUGC_MENU() { invoke<Void>( 0x450048896ACC781D ); } // 0x450048896ACC781D
@@ -655,6 +676,7 @@ namespace HUD {
 	static void _BUSYSPINNER_SET_TEXT( const char* text ) { invoke<Void>( 0x33BAC61B8087328A, text ); } // 0x33BAC61B8087328A
 	static void _CLEAR_PED_TASKS_IMMEDIATELY( Ped ped0 ) { invoke<Void>( 0x8A0947B3918CD635, ped0 ); } // 0x8A0947B3918CD635 plausible from the handler (onlymoisties)
 	static void _GET_COLOR_FROM_NAME( Hash colorNameHash, int* red, int* green, int* blue, int* alpha ) { invoke<Void>( 0x05064E36467E22D2, colorNameHash, red, green, blue, alpha ); } // 0x05064E36467E22D2
+	static BOOL _IS_LOCATION_REVEALED_IN_FOW_AREA( Vector3 vec0, Hash hash1 ) { return invoke<BOOL>( 0x7F9AA9034D23A7FB, vec0, hash1 ); } // 0x7F9AA9034D23A7FB Grand Theft Auto V _0x6E31B91145873922, by hash; name from vi-natives, not checked
 	static void _UI_PROMPT_CLEAR_HORIZONTAL_ORIENTATION( int id ) { invoke<Void>( 0xBEBD6CD59F6ACA73, id ); } // 0xBEBD6CD59F6ACA73
 	static void _UI_PROMPT_CONTEXT_SET_POINT( Prompt prompt, Vector3 coords ) { invoke<Void>( 0xD3C7B04C517B3A11, prompt, coords ); } // 0xD3C7B04C517B3A11
 	static void _UI_PROMPT_CONTEXT_SET_RADIUS( Prompt prompt, float radius ) { invoke<Void>( 0x48835B97F38E7FFE, prompt, radius ); } // 0x48835B97F38E7FFE
@@ -711,6 +733,7 @@ namespace INTERIOR {
 	static Interior GET_INTERIOR_FROM_PRIMARY_VIEW() { return invoke<Interior>( 0x0EDA39AA4375D7E0 ); } // 0x0EDA39AA4375D7E0
 	static void GET_INTERIOR_LOCATION_AND_NAMEHASH( Interior interior, Vector3* position, Hash* nameHash ) { invoke<Void>( 0xC3D4FD797BAE1782, interior, position, nameHash ); } // 0xC3D4FD797BAE1782
 	static Hash GET_KEY_FOR_ENTITY_IN_ROOM( Entity entity ) { return invoke<Hash>( 0x61E0B9FCD8284908, entity ); } // 0x61E0B9FCD8284908
+	static int GET_ROOM_KEY_FOR_GAME_VIEWPORT() { return invoke<int>( 0xF2EDD71C5A9AE9B1 ); } // 0xF2EDD71C5A9AE9B1 Grand Theft Auto V _GET_ROOM_KEY_FROM_GAMEPLAY_CAM, by hash
 	static Hash GET_ROOM_KEY_FROM_ENTITY( Entity entity ) { return invoke<Hash>( 0x14AD5039F891B91F, entity ); } // 0x14AD5039F891B91F
 	static BOOL IS_COLLISION_MARKED_OUTSIDE( Vector3 coords ) { return invoke<BOOL>( 0xAE81DA4D0D6EC694, coords ); } // 0xAE81DA4D0D6EC694
 	static BOOL IS_INTERIOR_ENTITY_SET_ACTIVE( Interior interior, int entitySetName ) { return invoke<BOOL>( 0xEDA0A7BDCD7EF35D, interior, entitySetName ); } // 0xEDA0A7BDCD7EF35D
@@ -857,6 +880,7 @@ namespace MAP {
 }
 
 namespace MISC {
+	static void CANCEL_STUNT_JUMP() { invoke<Void>( 0xF5035A70634ED585 ); } // 0xF5035A70634ED585 Grand Theft Auto V native, by hash
 	static void CLEAR_AREA( Vector3 coords, float radius, int flag ) { invoke<Void>( 0x15882A4EC477D569, coords, radius, flag ); } // 0x15882A4EC477D569
 	static void CLEAR_OVERRIDE_WEATHER() { invoke<Void>( 0x9001C33C7F5C670E ); } // 0x9001C33C7F5C670E
 	static void CLEAR_SCENARIO_SPAWN_HISTORY() { invoke<Void>( 0x06F0F25CE8AA699A ); } // 0x06F0F25CE8AA699A
@@ -881,6 +905,7 @@ namespace MISC {
 	static Hash GET_PREV_WEATHER_TYPE_HASH_NAME() { return invoke<Hash>( 0x4358CD16B414BD51 ); } // 0x4358CD16B414BD51
 	static BOOL GET_PROJECTILE_OF_PROJECTILE_TYPE_WITHIN_DISTANCE( Ped ped, Hash weaponHash, float distance, Vector3* outCoords, Any* outProjectile, BOOL p5, BOOL mustBeOwnedByThisPed ) { return invoke<BOOL>( 0x9EFA59526A876795, ped, weaponHash, distance, outCoords, outProjectile, p5, mustBeOwnedByThisPed ); } // 0x9EFA59526A876795
 	static float GET_RAIN_LEVEL() { return invoke<float>( 0x3ECFDDB46CE4A0B3 ); } // 0x3ECFDDB46CE4A0B3
+	static float GET_RATIO_OF_CLOSEST_POINT_ON_LINE( Vector3 vec0, Vector3 vec1, Vector3 vec2, BOOL b3 ) { return invoke<float>( 0xC1E9863F280D9A9B, vec0, vec1, vec2, b3 ); } // 0xC1E9863F280D9A9B Grand Theft Auto V _0x7F8F6405F4777AF6, by hash
 	static Hash GET_REAL_WORLD_TIME() { return invoke<Hash>( 0x7F4740FDD1FC90FB ); } // 0x7F4740FDD1FC90FB
 	static float GET_SCRIPT_TIME_WITHIN_FRAME_IN_MICROSECONDS() { return invoke<float>( 0x3A7999839CDE6897 ); } // 0x3A7999839CDE6897
 	static float GET_SNOW_LEVEL() { return invoke<float>( 0xBE41E8F6E1A28D8F ); } // 0xBE41E8F6E1A28D8F
@@ -888,14 +913,18 @@ namespace MISC {
 	static float GET_SYSTEM_TIME_STEP() { return invoke<float>( 0x51C501E3C0CE8D01 ); } // 0x51C501E3C0CE8D01
 	static float GET_WIND_SPEED() { return invoke<float>( 0xFBEEAF5B004818B1 ); } // 0xFBEEAF5B004818B1
 	static BOOL HAS_BULLET_IMPACTED_IN_AREA( Vector3 coords, float radius, BOOL bIsPlayer, BOOL bIsEntry ) { return invoke<BOOL>( 0x30BEE7EB3EAC1A43, coords, radius, bIsPlayer, bIsEntry ); } // 0x30BEE7EB3EAC1A43
+	static BOOL IS_AREA_OCCUPIED( Vector3 vec0, Vector3 vec1, BOOL b2, BOOL b3, BOOL b4, BOOL b5, BOOL b6, Entity entity7, BOOL b8 ) { return invoke<BOOL>( 0x89DB83537C66BE27, vec0, vec1, b2, b3, b4, b5, b6, entity7, b8 ); } // 0x89DB83537C66BE27 Grand Theft Auto V native, by hash
 	static BOOL IS_BULLET_IN_AREA( Vector3 coords, float radius, BOOL ownedByPlayer ) { return invoke<BOOL>( 0x788D286139AD02CF, coords, radius, ownedByPlayer ); } // 0x788D286139AD02CF
+	static int IS_FRONTEND_FADING() { return invoke<int>( 0x128B4AF1E366DE4D ); } // 0x128B4AF1E366DE4D Grand Theft Auto V native, by hash
 	static BOOL IS_INCIDENT_VALID( int incidentId, BOOL b1 ) { return invoke<BOOL>( 0x2BEDDB95C60D4E45, incidentId, b1 ); } // 0x2BEDDB95C60D4E45
 	static BOOL IS_POSITION_OCCUPIED( Vector3 coords, float range, BOOL p4, BOOL checkVehicles, BOOL checkPeds, BOOL p7, BOOL p8, Entity ignoreEntity, BOOL p10 ) { return invoke<BOOL>( 0xBC7CEFEA7DA35C12, coords, range, p4, checkVehicles, checkPeds, p7, p8, ignoreEntity, p10 ); } // 0xBC7CEFEA7DA35C12
 	static BOOL IS_PROJECTILE_IN_AREA( Vector3 vec0, Vector3 vec1, BOOL ownedByPlayer ) { return invoke<BOOL>( 0x020376BEFA4FF9E1, vec0, vec1, ownedByPlayer ); } // 0x020376BEFA4FF9E1
 	static BOOL IS_PROJECTILE_TYPE_IN_AREA( Vector3 vec0, Vector3 vec1, Hash weaponType, BOOL isPlayer ) { return invoke<BOOL>( 0x1EBDCA38FB69A046, vec0, vec1, weaponType, isPlayer ); } // 0x1EBDCA38FB69A046
 	static BOOL IS_PROJECTILE_TYPE_WITHIN_DISTANCE( Vector3 coords, Hash projectileHash, float radius, BOOL ownedByPlayer ) { return invoke<BOOL>( 0x26129B3B0AE36455, coords, projectileHash, radius, ownedByPlayer ); } // 0x26129B3B0AE36455
+	static BOOL IS_STUNT_JUMP_IN_PROGRESS() { return invoke<BOOL>( 0xDF426314DCD4B02A ); } // 0xDF426314DCD4B02A Grand Theft Auto V native, by hash
 	static void NETWORK_SET_SCRIPT_IS_SAFE_FOR_NETWORK_GAME() { invoke<Void>( 0x7A229EFFC2F1539C ); } // 0x7A229EFFC2F1539C
 	static void REMOVE_DISPATCH_SPAWN_BLOCKING_AREA( int p0 ) { invoke<Void>( 0x797223A4B608AE09, p0 ); } // 0x797223A4B608AE09
+	static void RESET_DISPATCH_SPAWN_BLOCKING_AREAS() { invoke<Void>( 0x3A33291F0FB70F9A ); } // 0x3A33291F0FB70F9A Grand Theft Auto V native, by hash
 	static void SET_CURR_WEATHER_STATE( Hash weatherType1, Hash weatherType2, float percentWeather2, BOOL enabled ) { invoke<Void>( 0x5E2192A205C1C357, weatherType1, weatherType2, percentWeather2, enabled ); } // 0x5E2192A205C1C357
 	static void SET_GAME_PAUSED( BOOL toggle ) { invoke<Void>( 0xD74E21B50513F772, toggle ); } // 0xD74E21B50513F772
 	static void SET_GRAVITY_LEVEL( int level ) { invoke<Void>( 0x469B4D7149A5CD26, level ); } // 0x469B4D7149A5CD26
@@ -916,6 +945,8 @@ namespace MISC {
 	static int _ADD_DISPATCH_SPAWN_BLOCKING_AREA( Volume volume ) { return invoke<int>( 0xF7BDEBD95D2A5D9D, volume ); } // 0xF7BDEBD95D2A5D9D
 	static void _CLEAR_VOLUME_AREA( Volume volume, int flag ) { invoke<Void>( 0xC681A377D032AD75, volume, flag ); } // 0xC681A377D032AD75
 	static BOOL _DOES_ITEM_HAVE_VALID_BASE( ScrHandle item ) { return invoke<BOOL>( 0x36387E8742391C9B, item ); } // 0x36387E8742391C9B
+	static void _FADE_IN_WEATHER_EFFECT( float f0 ) { invoke<Void>( 0x8D8F3FA93F9BF140, f0 ); } // 0x8D8F3FA93F9BF140 Grand Theft Auto V _0xA8434F1DFF41D6E7, by hash; name from vi-natives, not checked
+	static void _FADE_OUT_WEATHER_EFFECT( float f0 ) { invoke<Void>( 0x2AD2076436266599, f0 ); } // 0x2AD2076436266599 Grand Theft Auto V _0xC3C221ADDDE31A11, by hash; name from vi-natives, not checked
 	static void _FORCE_LIGHTNING_FLASH_AT_COORDS( Vector3 coords ) { invoke<Void>( 0x2E86A683986BCAC8, coords ); } // 0x2E86A683986BCAC8
 	static int _GET_CURRENT_WEATHER_GROUP_HASH() { return invoke<int>( 0xA8DEA12430B4DBDA ); } // 0xA8DEA12430B4DBDA confirmed from the handler (scout)
 	static BOOL _GET_CURR_WEATHER_IS_FROZEN() { return invoke<BOOL>( 0x538F38AD956F1774 ); } // 0x538F38AD956F1774 confirmed from the handler (scout)
@@ -928,12 +959,16 @@ namespace MISC {
 	static Object _GET_OBJECT_FROM_INDEXED_ITEM( ScrHandle item ) { return invoke<Object>( 0xAFE31A23E7FECC6D, item ); } // 0xAFE31A23E7FECC6D
 	static int _GET_OVERRIDE_WEATHER() { return invoke<int>( 0xA830EBBC8EF3BBB2 ); } // 0xA830EBBC8EF3BBB2 PS5 database guess
 	static Ped _GET_PED_FROM_INDEXED_ITEM( ScrHandle item ) { return invoke<Ped>( 0xBF98232BC004EAAC, item ); } // 0xBF98232BC004EAAC
+	static BOOL _GET_PLAYER_CHARACTER_SWAP_ACTIVE() { return invoke<BOOL>( 0xDDDB538E4C474272 ); } // 0xDDDB538E4C474272 Grand Theft Auto V _0x9689123E3F213AA5, by hash; name from vi-natives, not checked
 	static int _GET_STATUS_OF_SAVEGAME_OPERATION( int p0 ) { return invoke<int>( 0x086AC7EAE4F9A5D4, p0 ); } // 0x086AC7EAE4F9A5D4
 	static Vehicle _GET_VEHICLE_FROM_INDEXED_ITEM( ScrHandle item ) { return invoke<Vehicle>( 0xE8C8E64C1A873751, item ); } // 0xE8C8E64C1A873751
 	static int _GET_WEATHER_CYCLE_TYPE() { return invoke<int>( 0x3F3ACBCC0677FAF4 ); } // 0x3F3ACBCC0677FAF4 confirmed from the handler (scout)
 	static const char* _GET_WEATHER_NAME_FROM_HASH( Hash weatherHash ) { return invoke<const char*>( 0x4BDD7280D3CBCA51, weatherHash ); } // 0x4BDD7280D3CBCA51 confirmed from the handler (scout)
 	static const char* _GET_WEATHER_TYPE_NAME_FROM_HASH( Hash weatherHash ) { return invoke<const char*>( 0xB01E03C4CC699E96, weatherHash ); } // 0xB01E03C4CC699E96 confirmed from the handler (scout)
+	static int _INSERT_DISPATCH_BLOCKING_SPHERE( Vector3 vec0, float f1 ) { return invoke<int>( 0x55DF89ED587EA8DF, vec0, f1 ); } // 0x55DF89ED587EA8DF Grand Theft Auto V _0x2D4259F1FEB81DA9, by hash; name from vi-natives, not checked
+	static int _INSERT_POP_MULTIPLIER_SPHERE( Any any0, Any any1, Any any2, Any any3, Any any4, BOOL b5, BOOL b6 ) { return invoke<int>( 0x2E89A454BD6A8373, any0, any1, any2, any3, any4, b5, b6 ); } // 0x2E89A454BD6A8373 Grand Theft Auto V _0x32C7A7E8C43A1F80, by hash; name from vi-natives, not checked
 	static BOOL _QUEUE_SAVEGAME_OPERATION( int p0 ) { return invoke<BOOL>( 0x25B9A814D864F969, p0 ); } // 0x25B9A814D864F969
+	static void _REMOVE_POP_MULTIPLIER_SPHERE( int i0, BOOL b1 ) { invoke<Void>( 0x1ACBD22F4F52F0C1, i0, b1 ); } // 0x1ACBD22F4F52F0C1 Grand Theft Auto V _0xE6869BECDD8F2403, by hash; name from vi-natives, not checked
 	static void _SET_WEATHER_CYCLE_TYPE( Hash cycleHash ) { invoke<Void>( 0xF0906FD6CFF109C4, cycleHash ); } // 0xF0906FD6CFF109C4 confirmed from the handler (scout)
 	static void _SET_WEATHER_REGION_TYPE( Hash regionHash, Hash sequenceHash ) { invoke<Void>( 0xA1AFF1EBFAAD1345, regionHash, sequenceHash ); } // 0xA1AFF1EBFAAD1345 confirmed from the handler (scout)
 	static void _SET_WEATHER_SEQUENCE( Hash sequenceHash ) { invoke<Void>( 0x297621194AA4E314, sequenceHash ); } // 0x297621194AA4E314 confirmed from the handler (scout)
@@ -964,6 +999,7 @@ namespace NETWORK {
 	static Hash NETWORK_HASH_FROM_GAMER_HANDLE( Any* gamerHandle ) { return invoke<Hash>( 0x30D35713A7A8A53C, gamerHandle ); } // 0x30D35713A7A8A53C
 	static BOOL NETWORK_HAS_AGE_RESTRICTIONS() { return invoke<BOOL>( 0x766B9DF8ECAC0781 ); } // 0x766B9DF8ECAC0781
 	static int NETWORK_HAS_CONTROL_OF_NETWORK_ID( Entity entity0 ) { return invoke<int>( 0x1FDEAE79B2C9F8F0, entity0 ); } // 0x1FDEAE79B2C9F8F0
+	static BOOL NETWORK_HAS_ROS_PRIVILEGE( int i0 ) { return invoke<BOOL>( 0x9F27FDEB59666A81, i0 ); } // 0x9F27FDEB59666A81 Grand Theft Auto V _0xA699957E60D80214, by hash
 	static BOOL NETWORK_IS_HANDLE_VALID( Any* gamerHandle ) { return invoke<BOOL>( 0xF571BECC908646C4, gamerHandle ); } // 0xF571BECC908646C4
 	static int NETWORK_IS_HOST_OF_THIS_SCRIPT() { return invoke<int>( 0x19F9E54A7C32665E ); } // 0x19F9E54A7C32665E
 	static BOOL NETWORK_IS_PLAYER_ACTIVE( int i0 ) { return invoke<BOOL>( 0x968C1ECA47202CF2, i0 ); } // 0x968C1ECA47202CF2
@@ -990,8 +1026,11 @@ namespace NETWORK {
 
 namespace OBJECT {
 	static void BLOCK_PICKUP_FROM_PLAYER_COLLECTION( Entity p0, BOOL p1 ) { invoke<Void>( 0x8F449242470AF9DF, p0, p1 ); } // 0x8F449242470AF9DF
+	static void CREATE_MOBILE_PHONE( Entity entity0, BOOL b1, int i2, float f3, BOOL b4, Any any5, BOOL b6 ) { invoke<Void>( 0x2EFDEBB5CEDC5AA1, entity0, b1, i2, f3, b4, any5, b6 ); } // 0x2EFDEBB5CEDC5AA1 Grand Theft Auto V native, by hash
 	static ScrGuid CREATE_PICKUP( Hash pickupHash, Vector3 coords, Hash flags, int p5, BOOL p6, Hash modelHash, int p8, float p9, Entity entity8, int p10 ) { return invoke<ScrGuid>( 0xC22A05A7045F73AF, pickupHash, coords, flags, p5, p6, modelHash, p8, p9, entity8, p10 ); } // 0xC22A05A7045F73AF
+	static Entity CREATE_PICKUP_ROTATE( Hash hash0, Vector3 vec1, Vector3 vec2, Hash hash3, int i4, int i5, BOOL b6, Any any7, int i8, float f9, Entity entity10, int i11 ) { return invoke<Entity>( 0x81F5674876E7FB8D, hash0, vec1, vec2, hash3, i4, i5, b6, any7, i8, f9, entity10, i11 ); } // 0x81F5674876E7FB8D Grand Theft Auto V native, by hash
 	static void DELETE_OBJECT( Any* object ) { invoke<Void>( 0x78DD3D9C6CE6EBD9, object ); } // 0x78DD3D9C6CE6EBD9
+	static void DESTROY_MOBILE_PHONE( Ped ped0, BOOL b1, BOOL b2 ) { invoke<Void>( 0x90BBF18029130F9D, ped0, b1, b2 ); } // 0x90BBF18029130F9D Grand Theft Auto V native, by hash
 	static BOOL DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS( Vector3 coords, float radius, Hash hash, BOOL p5 ) { return invoke<BOOL>( 0x0BE8DEC0405B71D0, coords, radius, hash, p5 ); } // 0x0BE8DEC0405B71D0
 	static BOOL DOES_PICKUP_EXIST( ScrGuid pickup ) { return invoke<BOOL>( 0x52BF8B2E503E358A, pickup ); } // 0x52BF8B2E503E358A
 	static BOOL DOES_PICKUP_OBJECT_EXIST( Object pickupObject ) { return invoke<BOOL>( 0x0825515C26104924, pickupObject ); } // 0x0825515C26104924
@@ -1526,6 +1565,7 @@ namespace PHYSICS {
 }
 
 namespace PLAYER {
+	static BOOL ARE_PLAYER_FLASHING_STARS_ABOUT_TO_DROP( Ped ped0 ) { return invoke<BOOL>( 0x67F550CEA2069617, ped0 ); } // 0x67F550CEA2069617 Grand Theft Auto V native, by hash
 	static void CLEAR_PLAYER_WANTED_LEVEL( Ped player ) { invoke<Void>( 0x6D738559B1B46693, player ); } // 0x6D738559B1B46693
 	static void DISABLE_PLAYER_FIRING( Any player, BOOL toggle ) { invoke<Void>( 0x2A060376D68F6D60, player, toggle ); } // 0x2A060376D68F6D60
 	static Hash GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY( Entity entity, Hash* type ) { return invoke<Hash>( 0xC4007492FEC69C85, entity, type ); } // 0xC4007492FEC69C85
@@ -1537,6 +1577,10 @@ namespace PLAYER {
 	static Ped GET_PLAYER_PED( int i0 ) { return invoke<Ped>( 0x2DFE46C8D8A0DAA1, i0 ); } // 0x2DFE46C8D8A0DAA1
 	static BOOL GET_PLAYER_TARGET_ENTITY( int i0, Any* entity ) { return invoke<BOOL>( 0x6637598F5199C222, i0, entity ); } // 0x6637598F5199C222
 	static int GET_PLAYER_WANTED_LEVEL( Ped player ) { return invoke<int>( 0xF6740262543ACD06, player ); } // 0xF6740262543ACD06
+	static int GET_TIME_SINCE_LAST_DEATH() { return invoke<int>( 0xC8DE3428BE5FEAE4 ); } // 0xC8DE3428BE5FEAE4 Grand Theft Auto V native, by hash
+	static int GET_TIME_SINCE_PLAYER_DROVE_AGAINST_TRAFFIC( int i0 ) { return invoke<int>( 0x2914A92283CD0C67, i0 ); } // 0x2914A92283CD0C67 Grand Theft Auto V native, by hash
+	static int GET_TIME_SINCE_PLAYER_HIT_PED( int i0 ) { return invoke<int>( 0xA165B007F6008060, i0 ); } // 0xA165B007F6008060 Grand Theft Auto V native, by hash
+	static int GET_TIME_SINCE_PLAYER_HIT_VEHICLE( int i0 ) { return invoke<int>( 0x344BA8917949F47F, i0 ); } // 0x344BA8917949F47F Grand Theft Auto V native, by hash
 	static int GET_WANTED_LEVEL_THRESHOLD( int wantedLevel ) { return invoke<int>( 0x708270F8E4E5C4CA, wantedLevel ); } // 0x708270F8E4E5C4CA
 	static void GIVE_PLAYER_RAGDOLL_CONTROL( Ped player, BOOL toggle ) { invoke<Void>( 0xC10B2518DEDEC47C, player, toggle ); } // 0xC10B2518DEDEC47C
 	static BOOL IS_PLAYER_BEING_ARRESTED( Ped player, BOOL atArresting ) { return invoke<BOOL>( 0x9C3A7C8B37E7C516, player, atArresting ); } // 0x9C3A7C8B37E7C516
@@ -1544,6 +1588,7 @@ namespace PLAYER {
 	static BOOL IS_PLAYER_DEAD( int i0 ) { return invoke<BOOL>( 0x98670C68D163C034, i0 ); } // 0x98670C68D163C034
 	static BOOL IS_PLAYER_FREE_AIMING( int i0 ) { return invoke<BOOL>( 0xB41E31626C906982, i0 ); } // 0xB41E31626C906982
 	static BOOL IS_PLAYER_FREE_AIMING_AT_ENTITY( int i0, Entity entity ) { return invoke<BOOL>( 0x978EC2DA73983EE3, i0, entity ); } // 0x978EC2DA73983EE3
+	static BOOL IS_PLAYER_FREE_FOR_AMBIENT_TASK( int i0 ) { return invoke<BOOL>( 0xA490FD69BDBE9F54, i0 ); } // 0xA490FD69BDBE9F54 Grand Theft Auto V native, by hash
 	static BOOL IS_PLAYER_ONLINE() { return invoke<BOOL>( 0xBD224F14ACBC17C1 ); } // 0xBD224F14ACBC17C1
 	static BOOL IS_PLAYER_PLAYING( int i0 ) { return invoke<BOOL>( 0x93551A734004CA67, i0 ); } // 0x93551A734004CA67
 	static BOOL IS_PLAYER_TARGETTING_ANYTHING( int i0 ) { return invoke<BOOL>( 0xF06CA07CB9FA3991, i0 ); } // 0xF06CA07CB9FA3991
@@ -1562,14 +1607,17 @@ namespace PLAYER {
 	static void SET_AIR_DRAG_MULTIPLIER_FOR_PLAYERS_VEHICLE( int i0, float multiplier ) { invoke<Void>( 0x17B625E9A259AFF0, i0, multiplier ); } // 0x17B625E9A259AFF0
 	static void SET_ALL_NEUTRAL_RANDOM_PEDS_FLEE_THIS_FRAME( Ped player ) { invoke<Void>( 0x8192C08DE98AD255, player ); } // 0x8192C08DE98AD255
 	static void SET_ALL_RANDOM_PEDS_FLEE_THIS_FRAME( Ped player ) { invoke<Void>( 0xD0E214F52A3E6759, player ); } // 0xD0E214F52A3E6759
-	static void SET_DISABLE_AMBIENT_MELEE_MOVE( Ped player, BOOL toggle ) { invoke<Void>( 0xE34DDDDEB5DCE9F9, player, toggle ); } // 0xE34DDDDEB5DCE9F9
+	static void SET_DISABLE_AMBIENT_MELEE_MOVE( int i0, BOOL b1 ) { invoke<Void>( 0x8157FC4FAB4EF884, i0, b1 ); } // 0x8157FC4FAB4EF884 Grand Theft Auto V native, by hash
 	static void SET_EVERYONE_IGNORE_PLAYER( Ped player, BOOL toggle ) { invoke<Void>( 0x76DA47ADCB9CF589, player, toggle ); } // 0x76DA47ADCB9CF589
 	static void SET_MAX_WANTED_LEVEL( int maxWantedLevel ) { invoke<Void>( 0x11DC91E6D75B42D3, maxWantedLevel ); } // 0x11DC91E6D75B42D3
+	static void SET_PLAYER_CAN_LEAVE_PARACHUTE_SMOKE_TRAIL( int i0, BOOL b1 ) { invoke<Void>( 0x7C0C547C04BDE545, i0, b1 ); } // 0x7C0C547C04BDE545 Grand Theft Auto V native, by hash
 	static void SET_PLAYER_FORCED_AIM( int i0, BOOL toggle, Ped ped, int p3, BOOL b4, BOOL p4 ) { invoke<Void>( 0x514D02F02A033E99, i0, toggle, ped, p3, b4, p4 ); } // 0x514D02F02A033E99
 	static void SET_PLAYER_HEALTH_RECHARGE_MULTIPLIER( int i0, float regenRate ) { invoke<Void>( 0x14308F2177663DBB, i0, regenRate ); } // 0x14308F2177663DBB
 	static void SET_PLAYER_MODEL( int i0, Hash modelHash, BOOL p2 ) { invoke<Void>( 0x895CEAF912BFC7FF, i0, modelHash, p2 ); } // 0x895CEAF912BFC7FF
+	static void SET_PLAYER_PARACHUTE_SMOKE_TRAIL_COLOR( int i0, int i1, int i2, int i3 ) { invoke<Void>( 0x2DF725BF818561D3, i0, i1, i2, i3 ); } // 0x2DF725BF818561D3 Grand Theft Auto V native, by hash
 	static void SET_PLAYER_SIMULATE_AIMING( int i0, BOOL toggle ) { invoke<Void>( 0x7E33202D1FBB8210, i0, toggle ); } // 0x7E33202D1FBB8210
 	static void SET_PLAYER_TARGETING_MODE( int targetMode, BOOL b1 ) { invoke<Void>( 0xBFE18CFD29956BE0, targetMode, b1 ); } // 0xBFE18CFD29956BE0
+	static void SET_PLAYER_VEHICLE_DAMAGE_MODIFIER( int i0, float f1 ) { invoke<Void>( 0x3D243633C505CAE3, i0, f1 ); } // 0x3D243633C505CAE3 Grand Theft Auto V native, by hash
 	static void SET_PLAYER_WANTED_LEVEL( Ped player, int level ) { invoke<Void>( 0x88C97E5E37D82C5F, player, level ); } // 0x88C97E5E37D82C5F called in game by the PS5 database; scripthook-vi names it VI_RAISE_PLAYER_WANTED_LEVEL
 	static void SET_POLICE_IGNORE_PLAYER( Ped player, BOOL toggle ) { invoke<Void>( 0x3CDC5451252F7504, player, toggle ); } // 0x3CDC5451252F7504 bed 28 Nov: damage still lands with it on, so not SET_PLAYER_INVINCIBLE
 	static void SET_WANTED_LEVEL_DIFFICULTY( Ped player, float difficulty ) { invoke<Void>( 0x6A7ECA88BD1256CE, player, difficulty ); } // 0x6A7ECA88BD1256CE
@@ -1597,6 +1645,7 @@ namespace PLAYER {
 	static void _MODIFY_PLAYER_UI_PROMPT( int i0, Hash promptType, int promptMode, BOOL disabled ) { invoke<Void>( 0x0F91BE31F8AE2B9E, i0, promptType, promptMode, disabled ); } // 0x0F91BE31F8AE2B9E
 	static void _MODIFY_PLAYER_UI_PROMPT_FOR_PED( int i0, Ped ped, Hash promptType, int promptMode, BOOL enabled ) { invoke<Void>( 0x0658B9CA5C24C812, i0, ped, promptType, promptMode, enabled ); } // 0x0658B9CA5C24C812
 	static void _SET_AI_PLAYER_DEFENSE_MODIFIER_AGAINST_AI( int i0, float modifier ) { invoke<Void>( 0x6C50D96D6EBF8E00, i0, modifier ); } // 0x6C50D96D6EBF8E00
+	static void _SET_AMBIENT_LAW_IGNORE_PED( Ped player, BOOL toggle ) { invoke<Void>( 0xE34DDDDEB5DCE9F9, player, toggle ); } // 0xE34DDDDEB5DCE9F9 name from vi-natives, not checked
 	static void _SET_DISABLE_PLAYER_WANTED_LEVEL( Ped player, BOOL disable ) { invoke<Void>( 0xC6E004E4798B2EC7, player, disable ); } // 0xC6E004E4798B2EC7
 	static void _SET_MAX_WANTED_LEVEL_2( int maxWantedLevel ) { invoke<Void>( 0xEA51341D15921F32, maxWantedLevel ); } // 0xEA51341D15921F32
 	static void _SET_PLAYER_CAN_PICKUP_HAT( int i0, BOOL enable ) { invoke<Void>( 0x109F8E3B535BA223, i0, enable ); } // 0x109F8E3B535BA223
@@ -1664,6 +1713,7 @@ namespace SCRIPT {
 
 namespace SHAPETEST {
 	static Hash GET_SHAPE_TEST_RESULT( int shapeTestHandle, BOOL* hit, Vector3* endCoords, Vector3* surfaceNormal, Any* entityHit, BOOL b5 ) { return invoke<Hash>( 0xAEF704E212175383, shapeTestHandle, hit, endCoords, surfaceNormal, entityHit, b5 ); } // 0xAEF704E212175383
+	static Hash GET_SHAPE_TEST_RESULT_INCLUDING_MATERIAL( int i0, Any* ref1, Any* ref2, Vector3* outVec3, Entity entity4 ) { return invoke<Hash>( 0xCB8BC0376085ADD5, i0, ref1, ref2, outVec3, entity4 ); } // 0xCB8BC0376085ADD5 Grand Theft Auto V _GET_RAYCAST_RESULT_2, by hash
 	static int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE( Vector3 vec0, Vector3 vec1, int flags, Entity entity, int p8 ) { return invoke<int>( 0x5CE1AA79C886F927, vec0, vec1, flags, entity, p8 ); } // 0x5CE1AA79C886F927
 	static ScrHandle START_SHAPE_TEST_BOX( Vector3 pos, Vector3 dimensions, Vector3 rot, int rotationOrder, int flags, Entity entityToIgnore, int options ) { return invoke<ScrHandle>( 0x3BBFE2E701B99E9D, pos, dimensions, rot, rotationOrder, flags, entityToIgnore, options ); } // 0x3BBFE2E701B99E9D
 	static int START_SHAPE_TEST_CAPSULE( Vector3 vec0, Vector3 vec1, float radius, int flags, Entity entity, int p9 ) { return invoke<int>( 0x7075537FD7A862E4, vec0, vec1, radius, flags, entity, p9 ); } // 0x7075537FD7A862E4
@@ -1683,6 +1733,7 @@ namespace STATS {
 	static BOOL STAT_ID_SET_FLOAT( Any* statId, float value ) { return invoke<BOOL>( 0xEF3A1097B7E42095, statId, value ); } // 0xEF3A1097B7E42095
 	static BOOL STAT_ID_SET_INT( Any* statId, int value ) { return invoke<BOOL>( 0x6A19A1115B220A20, statId, value ); } // 0x6A19A1115B220A20
 	static BOOL STAT_IS_PLAYER_VEHICLE_ABOVE_OCEAN() { return invoke<BOOL>( 0xA9D50FC8EDC2D109 ); } // 0xA9D50FC8EDC2D109
+	static void STAT_SET_CHEAT_IS_ACTIVE() { invoke<Void>( 0xFB5814D79144F589 ); } // 0xFB5814D79144F589 Grand Theft Auto V _0x047CBED6F6F8B63C, by hash
 	static void _CAM_SET_GAMEPLAY_DIRECTOR_FLAG( BOOL enabled ) { invoke<Void>( 0xB1C4929E3F0CECF8, enabled ); } // 0xB1C4929E3F0CECF8 confirmed from the handler (scout)
 	static void _STAT_ID_INCREMENT_FLOAT( Any* statId, float value ) { invoke<Void>( 0x5C29F6C6B5B81C71, statId, value ); } // 0x5C29F6C6B5B81C71
 	static void _STAT_ID_INCREMENT_INT( Any* statId, int value ) { invoke<Void>( 0xFB320DA195FE7B16, statId, value ); } // 0xFB320DA195FE7B16
@@ -1692,7 +1743,11 @@ namespace STREAMING {
 	static void CLEAR_FOCUS() { invoke<Void>( 0x1B6C104179335083 ); } // 0x1B6C104179335083
 	static void CLEAR_HD_AREA() { invoke<Void>( 0xB1AD8D7227C4DDBC ); } // 0xB1AD8D7227C4DDBC
 	static BOOL DOES_ANIM_DICT_EXIST( int animDict ) { return invoke<BOOL>( 0xF280EAF2AC80BB34, animDict ); } // 0xF280EAF2AC80BB34
+	static Hash GET_IDEAL_PLAYER_SWITCH_TYPE( Vector3 vec0, Vector3 vec1 ) { return invoke<Hash>( 0xD301044DAD16B74D, vec0, vec1 ); } // 0xD301044DAD16B74D Grand Theft Auto V native, by hash
 	static Hash GET_NUMBER_OF_STREAMING_REQUESTS() { return invoke<Hash>( 0x5E5F5D677AF55278 ); } // 0x5E5F5D677AF55278
+	static int GET_PLAYER_SHORT_SWITCH_STATE() { return invoke<int>( 0x619D2A7C39F89B95 ); } // 0x619D2A7C39F89B95 Grand Theft Auto V native, by hash
+	static int GET_PLAYER_SWITCH_STATE() { return invoke<int>( 0xF138ABC713B17A4C ); } // 0xF138ABC713B17A4C Grand Theft Auto V native, by hash
+	static int GET_PLAYER_SWITCH_TYPE() { return invoke<int>( 0x749C90C786F9A031 ); } // 0x749C90C786F9A031 Grand Theft Auto V native, by hash
 	static BOOL HAS_ANIM_DICT_LOADED( int animDict ) { return invoke<BOOL>( 0xFF64BF35D8009017, animDict ); } // 0xFF64BF35D8009017
 	static BOOL HAS_ANIM_SET_LOADED( int animSet ) { return invoke<BOOL>( 0xAA54B6477A470FBA, animSet ); } // 0xAA54B6477A470FBA
 	static BOOL HAS_CLIP_SET_LOADED( int clipSet ) { return invoke<BOOL>( 0x25E33C4DE0DC2949, clipSet ); } // 0x25E33C4DE0DC2949
@@ -1708,9 +1763,11 @@ namespace STREAMING {
 	static BOOL IS_MODEL_IN_CDIMAGE( Hash model ) { return invoke<BOOL>( 0x8E930071290C4928, model ); } // 0x8E930071290C4928
 	static BOOL IS_MODEL_VALID( Hash model ) { return invoke<BOOL>( 0xF848F103C6D37271, model ); } // 0xF848F103C6D37271
 	static BOOL IS_PLAYER_SWITCH_IN_PROGRESS() { return invoke<BOOL>( 0xAD6886E212DF34E0 ); } // 0xAD6886E212DF34E0
+	static BOOL IS_SWITCH_READY_FOR_DESCENT() { return invoke<BOOL>( 0x7E8A1661E70C1641 ); } // 0x7E8A1661E70C1641 Grand Theft Auto V _0xDFA80CB25D0A19B3, by hash
 	static BOOL NEW_LOAD_SCENE_START( Vector3 pos, Vector3 offset, float radius, int p7 ) { return invoke<BOOL>( 0x1C49648FC78528B6, pos, offset, radius, p7 ); } // 0x1C49648FC78528B6
 	static BOOL NEW_LOAD_SCENE_START_SPHERE( Vector3 coords, float radius, int p4 ) { return invoke<BOOL>( 0x40D0E830AEC0755A, coords, radius, p4 ); } // 0x40D0E830AEC0755A
 	static void NEW_LOAD_SCENE_STOP() { invoke<Void>( 0x63C1863CA574FEE6 ); } // 0x63C1863CA574FEE6
+	static void OVERRIDE_LODSCALE_THIS_FRAME( float f0 ) { invoke<Void>( 0x903D65451CCA559A, f0 ); } // 0x903D65451CCA559A Grand Theft Auto V _0xA76359FC80B2438E, by hash
 	static void REMOVE_ANIM_DICT( int animDict ) { invoke<Void>( 0xAC5CC2B9B89CEBAF, animDict ); } // 0xAC5CC2B9B89CEBAF
 	static void REMOVE_ANIM_SET( int animSet ) { invoke<Void>( 0x8FBDCB9F60CB7219, animSet ); } // 0x8FBDCB9F60CB7219
 	static void REMOVE_CLIP_SET( int clipSet ) { invoke<Void>( 0x1183290F7E805E4E, clipSet ); } // 0x1183290F7E805E4E
@@ -1727,8 +1784,17 @@ namespace STREAMING {
 	static void SET_FOCUS_ENTITY( Entity entity ) { invoke<Void>( 0x70B42CF66AA5122A, entity ); } // 0x70B42CF66AA5122A
 	static void SET_FOCUS_POS_AND_VEL( Vector3 coords, Vector3 offset ) { invoke<Void>( 0x99BABF1DDA091077, coords, offset ); } // 0x99BABF1DDA091077
 	static void SET_HD_AREA( Vector3 coords, float radius ) { invoke<Void>( 0x05CA34B247746FA5, coords, radius ); } // 0x05CA34B247746FA5
+	static void SET_INTERIOR_ACTIVE( Any any0, BOOL b1 ) { invoke<Void>( 0x8CD770D90B402AE8, any0, b1 ); } // 0x8CD770D90B402AE8 Grand Theft Auto V native, by hash
 	static void SET_MODEL_AS_NO_LONGER_NEEDED( Hash model ) { invoke<Void>( 0xD742B065B5269106, model ); } // 0xD742B065B5269106
+	static void SET_PLAYER_SHORT_SWITCH_STYLE( int i0 ) { invoke<Void>( 0x9F92467B100B1FDC, i0 ); } // 0x9F92467B100B1FDC Grand Theft Auto V _0x5F2013F8BC24EE69, by hash
+	static void SET_PLAYER_SWITCH_ESTABLISHING_SHOT( int i0 ) { invoke<Void>( 0x072D43FA5D8F67C2, i0 ); } // 0x072D43FA5D8F67C2 Grand Theft Auto V _0x0FDE9DBFC0A6BC65, by hash
 	static void SET_PLAYER_SWITCH_OUTRO( Vector3 cameraCoord, Vector3 camRotation, float camFov, float camFarClip, int rotationOrder ) { invoke<Void>( 0xC13AA2AD9E8B21B2, cameraCoord, camRotation, camFov, camFarClip, rotationOrder ); } // 0xC13AA2AD9E8B21B2
+	static void STOP_PLAYER_SWITCH() { invoke<Void>( 0xF96536DD12A0B022 ); } // 0xF96536DD12A0B022 Grand Theft Auto V native, by hash
+	static void _CLEAR_HALT_DESCENT() { invoke<Void>( 0xD0C1413D14AC9171 ); } // 0xD0C1413D14AC9171 Grand Theft Auto V _0xAD5FDF34B81BFE79, by hash; name from vi-natives, not checked
+	static void _CLEAR_HALT_OUTRO() { invoke<Void>( 0xD40E14D34DE9A5BE ); } // 0xD40E14D34DE9A5BE Grand Theft Auto V _0x74DE2E8739086740, by hash; name from vi-natives, not checked
+	static void _CLEAR_HALT_PAN() { invoke<Void>( 0x444D4E68C11F28C9 ); } // 0x444D4E68C11F28C9 Grand Theft Auto V _0x43D1680C6D19A8E9, by hash; name from vi-natives, not checked
+	static void _ENABLE_SWITCH_PAUSE_BEFORE_DESCENT() { invoke<Void>( 0x634900612E798E5C ); } // 0x634900612E798E5C Grand Theft Auto V _0xD4793DFF3AF2ABCD, by hash; name from vi-natives, not checked
+	static float _GET_MAIN_TIME_WARP() { return invoke<float>( 0xA2BA141A894AAF2E ); } // 0xA2BA141A894AAF2E Grand Theft Auto V _0x0C15B0E443B2349D, by hash; name from vi-natives, not checked
 	static BOOL _HAS_SCENARIO_TYPE_LOADED( Hash scenarioType, BOOL p1 ) { return invoke<BOOL>( 0xD1BF6B5B6BD836B2, scenarioType, p1 ); } // 0xD1BF6B5B6BD836B2
 	static BOOL _IS_MODEL_AN_OBJECT( Hash model ) { return invoke<BOOL>( 0xF3059961D8B11E46, model ); } // 0xF3059961D8B11E46
 	static BOOL _REMOVE_SCENARIO_ASSET( Hash scenarioType ) { return invoke<BOOL>( 0x35A5067AB1222616, scenarioType ); } // 0x35A5067AB1222616
@@ -1842,6 +1908,7 @@ namespace TASK {
 	static void TASK_FOLLOW_WAYPOINT_RECORDING_ADVANCED( Ped ped, Any any1, Any any2, Any any3, Any any4, Any* ref5, Any any6, Any any7, Any any8, Any* ref9, Any any10, Any any11, Any p1 ) { invoke<Void>( 0x3E6435ADF303EC14, ped, any1, any2, any3, any4, ref5, any6, any7, any8, ref9, any10, any11, p1 ); } // 0x3E6435ADF303EC14
 	static void TASK_FORCE_MOTION_STATE( Ped ped, Hash state, BOOL forceRestart ) { invoke<Void>( 0x0010E854B0FA91E5, ped, state, forceRestart ); } // 0x0010E854B0FA91E5
 	static void TASK_GOTO_ENTITY_OFFSET( Ped ped, Entity entity, int time, float seekRadius, float seekAngleDeg, float moveBlendRatio, int gotoEntityOffsetFlags ) { invoke<Void>( 0x021421D81C64B00B, ped, entity, time, seekRadius, seekAngleDeg, moveBlendRatio, gotoEntityOffsetFlags ); } // 0x021421D81C64B00B
+	static void TASK_GOTO_ENTITY_OFFSET_XY( Entity entity0, Entity entity1, int i2, float f3, float f4, float f5, float f6, int i7 ) { invoke<Void>( 0xD49F6A56CC71810A, entity0, entity1, i2, f3, f4, f5, f6, i7 ); } // 0xD49F6A56CC71810A Grand Theft Auto V native, by hash
 	static void TASK_GO_STRAIGHT_TO_COORD( Ped ped, float x, float y, float z, float moveBlendSpeedY, Any* ref5, int timeBeforeTeleport, Any* ref7, float finalHeading, float targetRadius, int p8 ) { invoke<Void>( 0xB0E190742894A84B, ped, x, y, z, moveBlendSpeedY, ref5, timeBeforeTeleport, ref7, finalHeading, targetRadius, p8 ); } // 0xB0E190742894A84B
 	static void TASK_GO_STRAIGHT_TO_COORD_RELATIVE_TO_ENTITY( Ped ped, Entity entity, Vector3 coords, float moveBlendRatio, int i4, int time ) { invoke<Void>( 0x1FBF2ED19E1C9F48, ped, entity, coords, moveBlendRatio, i4, time ); } // 0x1FBF2ED19E1C9F48
 	static void TASK_GO_TO_COORD_AND_AIM_AT_HATED_ENTITIES_NEAR_COORD( Ped pedHandle, Vector3 goToLocation, Vector3 focusLocation, float distanceToStopAt, float noRoadsDistance, int navFlags, int taskFlags, Hash firingPattern ) { invoke<Void>( 0xE14CCE035AAAB87F, pedHandle, goToLocation, focusLocation, distanceToStopAt, noRoadsDistance, navFlags, taskFlags, firingPattern ); } // 0xE14CCE035AAAB87F
@@ -1849,8 +1916,10 @@ namespace TASK {
 	static void TASK_GO_TO_COORD_ANY_MEANS_EXTRA_PARAMS( Ped ped, Vector3 coords, float moveBlendRatio, Vehicle vehicle, BOOL useLongRangeVehiclePathing, Hash drivingFlags, float maxRangeToShootTargets, float extraVehToTargetDistToPreferVehicle, float driveStraightLineDistance, int extraFlags, float warpTimerMS ) { invoke<Void>( 0x3024E436E22BA061, ped, coords, moveBlendRatio, vehicle, useLongRangeVehiclePathing, drivingFlags, maxRangeToShootTargets, extraVehToTargetDistToPreferVehicle, driveStraightLineDistance, extraFlags, warpTimerMS ); } // 0x3024E436E22BA061
 	static void TASK_GO_TO_COORD_ANY_MEANS_EXTRA_PARAMS_WITH_CRUISE_SPEED( Ped ped, Vector3 coords, float moveBlendRatio, Vehicle vehicle, BOOL useLongRangeVehiclePathing, Hash drivingFlags, float maxRangeToShootTargets, float extraVehToTargetDistToPreferVehicle, float driveStraightLineDistance, int extraFlags, float cruiseSpeed, float targetArriveDist, const char* str12 ) { invoke<Void>( 0xACE584FD471329E0, ped, coords, moveBlendRatio, vehicle, useLongRangeVehiclePathing, drivingFlags, maxRangeToShootTargets, extraVehToTargetDistToPreferVehicle, driveStraightLineDistance, extraFlags, cruiseSpeed, targetArriveDist, str12 ); } // 0xACE584FD471329E0
 	static void TASK_GO_TO_COORD_WHILE_AIMING_AT_COORD( Ped ped, Vector3 coords, Vector3 aimAt, float targetRadius, float slowDistance, int navFlags, int instantBlendToAim, Hash firingPattern, Entity entity8 ) { invoke<Void>( 0xC7A4753FEECEA54C, ped, coords, aimAt, targetRadius, slowDistance, navFlags, instantBlendToAim, firingPattern, entity8 ); } // 0xC7A4753FEECEA54C
+	static void TASK_GO_TO_COORD_WHILE_AIMING_AT_ENTITY( Entity ped, Vector3 destination, Entity aimTarget, float arg3, float arg4, int arg5, int arg6, Hash firingPatternKey, Entity anchor ) { invoke<Void>( 0x152651B84D5E9BBB, ped, destination, aimTarget, arg3, arg4, arg5, arg6, firingPatternKey, anchor ); } // 0x152651B84D5E9BBB Grand Theft Auto V native, by hash
 	static void TASK_GO_TO_ENTITY( Entity entity, Entity target, int duration, float moveBlendRatio, float slowDownDistance ) { invoke<Void>( 0x14F2E77D95F8EDBA, entity, target, duration, moveBlendRatio, slowDownDistance ); } // 0x14F2E77D95F8EDBA
 	static void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_COORD( Ped ped, Entity entity, Vector3 aim, float targetRadius, float slowDistance, int useNavMesh, int instantBlendToAim, Hash firingPattern ) { invoke<Void>( 0x48C6231AFB8FE7CD, ped, entity, aim, targetRadius, slowDistance, useNavMesh, instantBlendToAim, firingPattern ); } // 0x48C6231AFB8FE7CD
+	static void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY( Entity entity0, Entity entity1, Entity entity2, float f3, float f4, int i5, int i6, Hash hash7 ) { invoke<Void>( 0x2CADEF1668B9A779, entity0, entity1, entity2, f3, f4, i5, i6, hash7 ); } // 0x2CADEF1668B9A779 Grand Theft Auto V native, by hash
 	static int TASK_GRAPPLE( int p6 ) { return invoke<int>( 0x310515848865D005, p6 ); } // 0x310515848865D005
 	static void TASK_GUARD_ASSIGNED_DEFENSIVE_AREA( Ped ped, Vector3 coords, float heading, float maxPatrolProximity, int timer ) { invoke<Void>( 0x420677642D5DF811, ped, coords, heading, maxPatrolProximity, timer ); } // 0x420677642D5DF811
 	static void TASK_GUARD_CURRENT_POSITION( Ped ped, float maxPatrolProximity, float defensiveAreaRadius, BOOL setDefensiveArea ) { invoke<Void>( 0x8D1C034BB5A75B85, ped, maxPatrolProximity, defensiveAreaRadius, setDefensiveArea ); } // 0x8D1C034BB5A75B85
@@ -1906,6 +1975,7 @@ namespace TASK {
 	static void TASK_VEHICLE_DRIVE_WANDER( Ped ped, Vehicle vehicle, float speed, Hash drivingStyle, BOOL b4 ) { invoke<Void>( 0x62CC82FFB7FEBD6A, ped, vehicle, speed, drivingStyle, b4 ); } // 0x62CC82FFB7FEBD6A
 	static void TASK_VEHICLE_ESCORT( Ped ped, Vehicle vehicle, Vehicle targetVehicle, int drivingStyle, float minDistance, Hash minHeightAboveTerrain, float noRoadsDistance ) { invoke<Void>( 0xA0CFDBFFF0591B48, ped, vehicle, targetVehicle, drivingStyle, minDistance, minHeightAboveTerrain, noRoadsDistance ); } // 0xA0CFDBFFF0591B48
 	static void TASK_VEHICLE_FOLLOW( Ped driver, Vehicle vehicle, Entity targetEntity, float speed, Hash drivingStyle, int minDistance, BOOL b6 ) { invoke<Void>( 0xF9D91C4903ABA560, driver, vehicle, targetEntity, speed, drivingStyle, minDistance, b6 ); } // 0xF9D91C4903ABA560 was _TASK_VEHICLE_FOLLOW
+	static void TASK_VEHICLE_FOLLOW_WAYPOINT_RECORDING( Entity entity0, Entity entity1, int i2, Hash hash3, int i4, int i5, int i6, float f7, BOOL b8, float f9, BOOL b10, int i11, float f12, int i13, Entity entity14, Any* ref15, int i16, float f17, BOOL b18, float f19, float f20 ) { invoke<Void>( 0x24E30812CEDC0559, entity0, entity1, i2, hash3, i4, i5, i6, f7, b8, f9, b10, i11, f12, i13, entity14, ref15, i16, f17, b18, f19, f20 ); } // 0x24E30812CEDC0559 Grand Theft Auto V native, by hash
 	static void TASK_VEHICLE_GOTO_NAVMESH( Ped ped, Vehicle vehicle, Vector3 coords, float speed, Hash behaviorFlag, float stoppingRange ) { invoke<Void>( 0xC3101D11E6A5114E, ped, vehicle, coords, speed, behaviorFlag, stoppingRange ); } // 0xC3101D11E6A5114E
 	static void TASK_VEHICLE_MISSION( Ped driver, Vehicle vehicle, Vehicle vehicleTarget, int missionType, float cruiseSpeed, Hash drivingStyle, float targetReached, float straightLineDistance, BOOL DriveAgainstTraffic ) { invoke<Void>( 0x10C943219A6BD81F, driver, vehicle, vehicleTarget, missionType, cruiseSpeed, drivingStyle, targetReached, straightLineDistance, DriveAgainstTraffic ); } // 0x10C943219A6BD81F
 	static void TASK_VEHICLE_MISSION_COORS_TARGET( Ped ped, Vehicle vehicle, Vector3 coords, int mission, float cruiseSpeed, Hash drivingStyle, float targetReached, float straightLineDistance, BOOL DriveAgainstTraffic ) { invoke<Void>( 0x88CE073C0F50DF55, ped, vehicle, coords, mission, cruiseSpeed, drivingStyle, targetReached, straightLineDistance, DriveAgainstTraffic ); } // 0x88CE073C0F50DF55
@@ -2020,32 +2090,58 @@ namespace UNLOCK {
 }
 
 namespace VEHICLE {
+	static void ADD_VEHICLE_STUCK_CHECK_WITH_WARP( Vehicle vehicle0, float f1, int i2, BOOL b3, BOOL b4, BOOL b5, int i6 ) { invoke<Void>( 0xF68C07BB40B1A8E9, vehicle0, f1, i2, b3, b4, b5, i6 ); } // 0xF68C07BB40B1A8E9 Grand Theft Auto V native, by hash
+	static void ADD_VEHICLE_UPSIDEDOWN_CHECK( Vehicle vehicle0 ) { invoke<Void>( 0x3A60943E38F056FC, vehicle0 ); } // 0x3A60943E38F056FC Grand Theft Auto V native, by hash
+	static BOOL ARE_ALL_VEHICLE_WINDOWS_INTACT( Vehicle vehicle0 ) { return invoke<BOOL>( 0x21198AC5880B28AC, vehicle0 ); } // 0x21198AC5880B28AC Grand Theft Auto V _ARE_ALL_VEHICLE_WINDOWS_INTACT, by hash
 	static BOOL ARE_ANY_VEHICLE_SEATS_FREE( Vehicle vehicle, BOOL b1 ) { return invoke<BOOL>( 0xA5E49BD65F5BDBAF, vehicle, b1 ); } // 0xA5E49BD65F5BDBAF
 	static BOOL ARE_PLANE_CONTROL_PANELS_INTACT( Vehicle vehicle, BOOL p1 ) { return invoke<BOOL>( 0x5D6E3ED8190FB1A0, vehicle, p1 ); } // 0x5D6E3ED8190FB1A0
+	static BOOL ARE_PLANE_PROPELLERS_INTACT( Vehicle vehicle0 ) { return invoke<BOOL>( 0xDB6F2B9CDDEE9300, vehicle0 ); } // 0xDB6F2B9CDDEE9300 Grand Theft Auto V _0x755D6D5267CBBD7E, by hash
 	static BOOL ARE_WINGS_OF_PLANE_INTACT( Vehicle plane ) { return invoke<BOOL>( 0x4563A26F481C4259, plane ); } // 0x4563A26F481C4259
 	static void ATTACH_CONTAINER_TO_HANDLER_FRAME_WHEN_LINED_UP( Vehicle vehicle, Entity entity ) { invoke<Void>( 0x3834F382E4AF4596, vehicle, entity ); } // 0x3834F382E4AF4596
+	static void ATTACH_VEHICLE_TO_TOW_TRUCK( Entity entity0, Entity entity1, Any any2, Vector3 vec3 ) { invoke<Void>( 0x0E6ECF1C245613A7, entity0, entity1, any2, vec3 ); } // 0x0E6ECF1C245613A7 Grand Theft Auto V native, by hash
 	static void ATTACH_VEHICLE_TO_TRAILER( Vehicle vehicle, Vehicle trailer, float radius ) { invoke<Void>( 0x7423906E9A963923, vehicle, trailer, radius ); } // 0x7423906E9A963923
 	static void BRING_VEHICLE_TO_HALT( Vehicle vehicle, float distance, int duration, BOOL b3, BOOL p3 ) { invoke<Void>( 0x61CD95DFD9F4170F, vehicle, distance, duration, b3, p3 ); } // 0x61CD95DFD9F4170F
+	static void CONTROL_LANDING_GEAR( Vehicle vehicle0, int i1 ) { invoke<Void>( 0xEA900015AEBAFFA7, vehicle0, i1 ); } // 0xEA900015AEBAFFA7 Grand Theft Auto V _SET_VEHICLE_LANDING_GEAR, by hash
+	static void CREATE_PICK_UP_ROPE_FOR_CARGOBOB( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x47C77FC1BD0B5A74, vehicle0, b1 ); } // 0x47C77FC1BD0B5A74 Grand Theft Auto V _ENABLE_CARGOBOB_HOOK, by hash
 	static Any CREATE_VEHICLE( Any any0, Any any1, Any* ref2, Any any3, Any any4, Any any5, Any any6, int i7 ) { return invoke<Any>( 0xD726B338CE1546BF, any0, any1, ref2, any3, any4, any5, any6, i7 ); } // 0xD726B338CE1546BF handler just before VI_CREATE_VEHICLE_ASYNC; packs a smaller argument set into the same vehicle creation core (vehicle audio callbacks, task registration)
 	static void DELETE_ALL_TRAINS() { invoke<Void>( 0x7A0E80085CEDF5EC ); } // 0x7A0E80085CEDF5EC
 	static void DELETE_MISSION_TRAIN( Any* train ) { invoke<Void>( 0xF8174A8FF2C9CF04, train ); } // 0xF8174A8FF2C9CF04
 	static void DELETE_VEHICLE( Any* vehicle ) { invoke<Void>( 0x73B58F071DF56F62, vehicle ); } // 0x73B58F071DF56F62
+	static int DETACH_VEHICLE_FROM_ANY_TOW_TRUCK( Vehicle vehicle ) { return invoke<int>( 0x2A6CF278FD7300BD, vehicle ); } // 0x2A6CF278FD7300BD Grand Theft Auto V native, by hash
+	static void DETACH_VEHICLE_FROM_TOW_TRUCK( Entity entity0, Entity entity1 ) { invoke<Void>( 0x52217E13FD005437, entity0, entity1 ); } // 0x52217E13FD005437 Grand Theft Auto V native, by hash
+	static void DETACH_VEHICLE_FROM_TRAILER( Vehicle vehicle0 ) { invoke<Void>( 0xC2AA01AE86445C34, vehicle0 ); } // 0xC2AA01AE86445C34 Grand Theft Auto V native, by hash
+	static BOOL DOES_VEHICLE_HAVE_ROOF( Vehicle vehicle0 ) { return invoke<BOOL>( 0x1D786AA96BCE2FAF, vehicle0 ); } // 0x1D786AA96BCE2FAF Grand Theft Auto V native, by hash
+	static BOOL DOES_VEHICLE_HAVE_STUCK_VEHICLE_CHECK( Vehicle vehicle0 ) { return invoke<BOOL>( 0x8D195A833E7B9681, vehicle0 ); } // 0x8D195A833E7B9681 Grand Theft Auto V native, by hash
+	static BOOL DOES_VEHICLE_HAVE_WEAPONS( Vehicle vehicle0 ) { return invoke<BOOL>( 0x73ECAFC5B85FCEBB, vehicle0 ); } // 0x73ECAFC5B85FCEBB Grand Theft Auto V native, by hash
 	static void EXPLODE_VEHICLE( Vehicle vehicle, BOOL isAudible, BOOL isInvisible, Entity entity3 ) { invoke<Void>( 0x13A896288A231261, vehicle, isAudible, isInvisible, entity3 ); } // 0x13A896288A231261
 	static Vehicle GET_CLOSEST_VEHICLE( Vector3 coords, float radius, Hash modelHash, int flags ) { return invoke<Vehicle>( 0xC9BAE7E4AD0BA2FC, coords, radius, modelHash, flags ); } // 0xC9BAE7E4AD0BA2FC
+	static Hash GET_CONVERTIBLE_ROOF_STATE( Vehicle vehicle0 ) { return invoke<Hash>( 0xB0FD0B996326BA85, vehicle0 ); } // 0xB0FD0B996326BA85 Grand Theft Auto V native, by hash
 	static Ped GET_DRIVER_OF_VEHICLE( Vehicle vehicle ) { return invoke<Ped>( 0x9C8175D8D69C4A3E, vehicle ); } // 0x9C8175D8D69C4A3E
 	static Entity GET_ENTITY_ATTACHED_TO_CARGOBOB( Vehicle p0 ) { return invoke<Entity>( 0x6F01E9E1DD20E629, p0 ); } // 0x6F01E9E1DD20E629
 	static Entity GET_ENTITY_ATTACHED_TO_TOW_TRUCK( Vehicle towTruck ) { return invoke<Entity>( 0xC0A55E5736330E13, towTruck ); } // 0xC0A55E5736330E13
+	static float GET_HELI_TAIL_ROTOR_HEALTH( Vehicle vehicle0 ) { return invoke<float>( 0xD47F7ED518D78418, vehicle0 ); } // 0xD47F7ED518D78418 Grand Theft Auto V _GET_HELI_TAIL_ROTOR_HEALTH, by hash
+	static BOOL GET_IS_LEFT_VEHICLE_HEADLIGHT_DAMAGED( Vehicle vehicle0 ) { return invoke<BOOL>( 0x91C3DD274DB23C2B, vehicle0 ); } // 0x91C3DD274DB23C2B Grand Theft Auto V _IS_HEADLIGHT_L_BROKEN, by hash
+	static BOOL GET_IS_RIGHT_VEHICLE_HEADLIGHT_DAMAGED( Vehicle vehicle0 ) { return invoke<BOOL>( 0xBC956B2BF73179A5, vehicle0 ); } // 0xBC956B2BF73179A5 Grand Theft Auto V _IS_HEADLIGHT_R_BROKEN, by hash
+	static BOOL GET_IS_VEHICLE_ENGINE_RUNNING( Vehicle vehicle0 ) { return invoke<BOOL>( 0xD33613CFE552CF8A, vehicle0 ); } // 0xD33613CFE552CF8A Grand Theft Auto V _IS_VEHICLE_ENGINE_ON, by hash
 	static int GET_LANDING_GEAR_STATE( Vehicle vehicle ) { return invoke<int>( 0xE0A329F24C24000F, vehicle ); } // 0xE0A329F24C24000F
 	static Ped GET_LAST_PED_IN_VEHICLE_SEAT( Vehicle vehicle, int seatIndex ) { return invoke<Ped>( 0x011502588BA7C4E6, vehicle, seatIndex ); } // 0x011502588BA7C4E6
 	static int GET_NUMBER_OF_VEHICLE_COLOURS( Vehicle vehicle ) { return invoke<int>( 0xED2A9000E44053EB, vehicle ); } // 0xED2A9000E44053EB
 	static int GET_NUMBER_OF_VEHICLE_DOORS( Vehicle vehicle ) { return invoke<int>( 0x187C68171888220C, vehicle ); } // 0x187C68171888220C
 	static Ped GET_PED_IN_VEHICLE_SEAT( Vehicle vehicle, int seatIndex ) { return invoke<Ped>( 0x8F49AC9944BF22DD, vehicle, seatIndex ); } // 0x8F49AC9944BF22DD
+	static Entity GET_RANDOM_VEHICLE_BACK_BUMPER_IN_SPHERE( Vector3 vec0, float f1, Any any2, int i3, Entity entity4 ) { return invoke<Entity>( 0xCAC92F6C14265773, vec0, f1, any2, i3, entity4 ); } // 0xCAC92F6C14265773 Grand Theft Auto V native, by hash
+	static Entity GET_RANDOM_VEHICLE_FRONT_BUMPER_IN_SPHERE( Vector3 vec0, float f1, Any any2, int i3, Entity entity4 ) { return invoke<Entity>( 0x067936C0C47A72C9, vec0, f1, any2, i3, entity4 ); } // 0x067936C0C47A72C9 Grand Theft Auto V native, by hash
+	static Entity GET_RANDOM_VEHICLE_IN_SPHERE( Vector3 vec0, float f1, Any any2, int i3 ) { return invoke<Entity>( 0x9BF5426069120B2A, vec0, f1, any2, i3 ); } // 0x9BF5426069120B2A Grand Theft Auto V native, by hash
 	static Vehicle GET_TRAIN_CARRIAGE( Vehicle train, int trailerNumber ) { return invoke<Vehicle>( 0xB3246CD32F04F6C5, train, trailerNumber ); } // 0xB3246CD32F04F6C5
 	static float GET_VEHICLE_ACCELERATION( Vehicle vehicle, int i1 ) { return invoke<float>( 0xD4D958DC886674C1, vehicle, i1 ); } // 0xD4D958DC886674C1
 	static Vehicle GET_VEHICLE_ATTACHED_TO_CARGOBOB( Vehicle cargobob ) { return invoke<Vehicle>( 0xA6C187F86AE53D5F, cargobob ); } // 0xA6C187F86AE53D5F
 	static float GET_VEHICLE_BODY_HEALTH( Vehicle vehicle ) { return invoke<float>( 0x81CC3E91BDEEC47A, vehicle ); } // 0x81CC3E91BDEEC47A
+	static Hash GET_VEHICLE_CAUSE_OF_DESTRUCTION( Vehicle vehicle0 ) { return invoke<Hash>( 0x0B586D9EFBE0BE69, vehicle0 ); } // 0x0B586D9EFBE0BE69 Grand Theft Auto V native, by hash
+	static Hash GET_VEHICLE_CLASS( Vehicle vehicle0 ) { return invoke<Hash>( 0xB9A1D69F41F0839E, vehicle0 ); } // 0xB9A1D69F41F0839E Grand Theft Auto V native, by hash
+	static Hash GET_VEHICLE_CLASS_FROM_NAME( Any any0 ) { return invoke<Hash>( 0x295D8BE7A3545C70, any0 ); } // 0x295D8BE7A3545C70 Grand Theft Auto V native, by hash
 	static void GET_VEHICLE_COLOURS( Vehicle vehicle, int* colorPrimary, int* colorSecondary ) { invoke<Void>( 0x9CD285459F2C40F9, vehicle, colorPrimary, colorSecondary ); } // 0x9CD285459F2C40F9
+	static float GET_VEHICLE_DIRT_LEVEL( Vehicle vehicle0 ) { return invoke<float>( 0x08DEC77710F86AAA, vehicle0 ); } // 0x08DEC77710F86AAA Grand Theft Auto V native, by hash
 	static BOOL GET_VEHICLE_DOORS_LOCKED_FOR_PLAYER( Vehicle vehicle, Ped player ) { return invoke<BOOL>( 0xBE533EC3A71E2B6E, vehicle, player ); } // 0xBE533EC3A71E2B6E
+	static float GET_VEHICLE_DOOR_ANGLE_RATIO( Vehicle vehicle0, int i1 ) { return invoke<float>( 0x098A5D55219FEBD4, vehicle0, i1 ); } // 0x098A5D55219FEBD4 Grand Theft Auto V native, by hash
 	static int GET_VEHICLE_DOOR_LOCK_STATUS( Vehicle vehicle ) { return invoke<int>( 0xB0DB962C379802EB, vehicle ); } // 0xB0DB962C379802EB
 	static float GET_VEHICLE_ENGINE_HEALTH( Vehicle vehicle ) { return invoke<float>( 0xBC4DDF7E6F240053, vehicle ); } // 0xBC4DDF7E6F240053
 	static float GET_VEHICLE_ENVEFF_SCALE( Vehicle vehicle ) { return invoke<float>( 0xC69FD0AC27EBDCDC, vehicle ); } // 0xC69FD0AC27EBDCDC
@@ -2062,22 +2158,36 @@ namespace VEHICLE {
 	static Hash GET_VEHICLE_PLATE_TYPE( Vehicle vehicle ) { return invoke<Hash>( 0x326D86CE4371B078, vehicle ); } // 0x326D86CE4371B078
 	static BOOL GET_VEHICLE_TRAILER_VEHICLE( Vehicle vehicle, Any* trailer ) { return invoke<BOOL>( 0x613CF8BE307985DC, vehicle, trailer ); } // 0x613CF8BE307985DC
 	static BOOL GET_VEHICLE_TYRES_CAN_BURST( Vehicle vehicle ) { return invoke<BOOL>( 0x04A118052839F2CC, vehicle ); } // 0x04A118052839F2CC
+	static int GET_VEHICLE_WINDOW_TINT( Vehicle vehicle0 ) { return invoke<int>( 0x7B4F18B61EF608EC, vehicle0 ); } // 0x7B4F18B61EF608EC Grand Theft Auto V native, by hash
 	static BOOL HAS_INSTANT_FILL_VEHICLE_POPULATION_FINISHED() { return invoke<BOOL>( 0xA1E703CED8FE2FE2 ); } // 0xA1E703CED8FE2FE2
 	static BOOL HAS_VEHICLE_ASSET_LOADED( int vehicleAsset ) { return invoke<BOOL>( 0xB436EC3746CA0CEA, vehicleAsset ); } // 0xB436EC3746CA0CEA
 	static void INSTANTLY_FILL_VEHICLE_POPULATION() { invoke<Void>( 0xCFD94ED0E00FF24B ); } // 0xCFD94ED0E00FF24B
+	static BOOL IS_ANY_PED_RAPPELLING_FROM_HELI( Vehicle vehicle0 ) { return invoke<BOOL>( 0x3C606152DC93FBC2, vehicle0 ); } // 0x3C606152DC93FBC2 Grand Theft Auto V _0x291E373D483E7EE7, by hash
+	static BOOL IS_BIG_VEHICLE( Vehicle vehicle0 ) { return invoke<BOOL>( 0x3B8DE6D73078E050, vehicle0 ); } // 0x3B8DE6D73078E050 Grand Theft Auto V native, by hash
 	static BOOL IS_ENTITY_ATTACHED_TO_HANDLER_FRAME( Vehicle vehicle, Entity entity ) { return invoke<BOOL>( 0x1248DF544D54C642, vehicle, entity ); } // 0x1248DF544D54C642
 	static BOOL IS_ENTRY_POINT_FOR_SEAT_CLEAR( Ped ped, Vehicle vehicle, int seatIndex, BOOL side, BOOL onEnter ) { return invoke<BOOL>( 0x0B5C14A87F22334D, ped, vehicle, seatIndex, side, onEnter ); } // 0x0B5C14A87F22334D
 	static BOOL IS_HELI_PART_BROKEN( Vehicle vehicle, BOOL p1, BOOL p2, BOOL p3 ) { return invoke<BOOL>( 0x573F05454566636A, vehicle, p1, p2, p3 ); } // 0x573F05454566636A
+	static BOOL IS_THIS_MODEL_A_BICYCLE( Any any0 ) { return invoke<BOOL>( 0xD7CA5AE9D45F5198, any0 ); } // 0xD7CA5AE9D45F5198 Grand Theft Auto V native, by hash
+	static BOOL IS_THIS_MODEL_A_BIKE( Any any0 ) { return invoke<BOOL>( 0xDEDA33888CCE42E0, any0 ); } // 0xDEDA33888CCE42E0 Grand Theft Auto V native, by hash
 	static BOOL IS_THIS_MODEL_A_BOAT( Hash model ) { return invoke<BOOL>( 0xA48BC4EA86630383, model ); } // 0xA48BC4EA86630383
+	static BOOL IS_THIS_MODEL_A_CAR( Any any0 ) { return invoke<BOOL>( 0x53852E42645E00E9, any0 ); } // 0x53852E42645E00E9 Grand Theft Auto V native, by hash
+	static BOOL IS_THIS_MODEL_A_HELI( Any any0 ) { return invoke<BOOL>( 0x6241EB3F464A92E9, any0 ); } // 0x6241EB3F464A92E9 Grand Theft Auto V native, by hash
+	static BOOL IS_THIS_MODEL_A_PLANE( Any any0 ) { return invoke<BOOL>( 0x535078529427C5E3, any0 ); } // 0x535078529427C5E3 Grand Theft Auto V native, by hash
+	static BOOL IS_THIS_MODEL_A_QUADBIKE( Any any0 ) { return invoke<BOOL>( 0xEAFCEB0E8164EABF, any0 ); } // 0xEAFCEB0E8164EABF Grand Theft Auto V native, by hash
 	static BOOL IS_THIS_MODEL_A_TRAIN( Hash model ) { return invoke<BOOL>( 0x3E120E8B03F73707, model ); } // 0x3E120E8B03F73707
 	static BOOL IS_VEHICLE_ALARM_ACTIVATED( Vehicle vehicle ) { return invoke<BOOL>( 0xBADBA0A62170658B, vehicle ); } // 0xBADBA0A62170658B
+	static BOOL IS_VEHICLE_ATTACHED_TO_TOW_TRUCK( Entity entity0, Entity entity1 ) { return invoke<BOOL>( 0xCF8C9C9D77880E7A, entity0, entity1 ); } // 0xCF8C9C9D77880E7A Grand Theft Auto V native, by hash
+	static BOOL IS_VEHICLE_ATTACHED_TO_TRAILER( Vehicle vehicle0 ) { return invoke<BOOL>( 0xC427798F0A4DD78D, vehicle0 ); } // 0xC427798F0A4DD78D Grand Theft Auto V native, by hash
 	static BOOL IS_VEHICLE_A_CONVERTIBLE( Vehicle vehicle, BOOL p1 ) { return invoke<BOOL>( 0x4393C2F18484220C, vehicle, p1 ); } // 0x4393C2F18484220C
+	static BOOL IS_VEHICLE_DOOR_DAMAGED( Vehicle vehicle0, int i1 ) { return invoke<BOOL>( 0x1CCF9BB8A9653CFA, vehicle0, i1 ); } // 0x1CCF9BB8A9653CFA Grand Theft Auto V native, by hash
 	static BOOL IS_VEHICLE_DOOR_FULLY_OPEN( Vehicle vehicle, int doorId ) { return invoke<BOOL>( 0xC3856EF8851E6EEB, vehicle, doorId ); } // 0xC3856EF8851E6EEB
 	static BOOL IS_VEHICLE_DRIVEABLE( Vehicle vehicle, BOOL p1, BOOL p2 ) { return invoke<BOOL>( 0xF09D8C864792D64E, vehicle, p1, p2 ); } // 0xF09D8C864792D64E
 	static BOOL IS_VEHICLE_EXTRA_TURNED_ON( Vehicle vehicle, int extraId ) { return invoke<BOOL>( 0xDAE82BAE3137EEBD, vehicle, extraId ); } // 0xDAE82BAE3137EEBD
+	static BOOL IS_VEHICLE_HIGH_DETAIL( Vehicle vehicle0 ) { return invoke<BOOL>( 0x219079AB3CB207EC, vehicle0 ); } // 0x219079AB3CB207EC Grand Theft Auto V native, by hash
 	static BOOL IS_VEHICLE_IN_BURNOUT( Vehicle vehicle ) { return invoke<BOOL>( 0x03F9F3B7C0AFD657, vehicle ); } // 0x03F9F3B7C0AFD657
 	static BOOL IS_VEHICLE_MODEL( Vehicle vehicle, Hash model ) { return invoke<BOOL>( 0x385DDBAAFFBA5AB1, vehicle, model ); } // 0x385DDBAAFFBA5AB1
 	static BOOL IS_VEHICLE_ON_ALL_WHEELS( Vehicle vehicle ) { return invoke<BOOL>( 0xD69AB11FF2A2EE6A, vehicle ); } // 0xD69AB11FF2A2EE6A
+	static BOOL IS_VEHICLE_SEARCHLIGHT_ON( Vehicle vehicle0 ) { return invoke<BOOL>( 0x75184D8663916D1F, vehicle0 ); } // 0x75184D8663916D1F Grand Theft Auto V native, by hash
 	static BOOL IS_VEHICLE_SEAT_FREE( Vehicle vehicle, int seatIndex ) { return invoke<BOOL>( 0x355B131B1FAD3E4E, vehicle, seatIndex ); } // 0x355B131B1FAD3E4E
 	static BOOL IS_VEHICLE_SIREN_AUDIO_ON( Vehicle vehicle ) { return invoke<BOOL>( 0xC32047AEEAF9E21B, vehicle ); } // 0xC32047AEEAF9E21B
 	static BOOL IS_VEHICLE_SIREN_ON( Vehicle vehicle ) { return invoke<BOOL>( 0x2BD8340A7E0612F6, vehicle ); } // 0x2BD8340A7E0612F6
@@ -2093,8 +2203,12 @@ namespace VEHICLE {
 	static BOOL IS_VEHICLE_WRECKED( Vehicle vehicle ) { return invoke<BOOL>( 0x3F617F44825B0699, vehicle ); } // 0x3F617F44825B0699
 	static void LOWER_FORKLIFT_FORKS( Vehicle forklift ) { invoke<Void>( 0x5B0D1BD10525D76C, forklift ); } // 0x5B0D1BD10525D76C
 	static void MODIFY_VEHICLE_TOP_SPEED( Vehicle vehicle, float value ) { invoke<Void>( 0x8B353295CA526C73, vehicle, value ); } // 0x8B353295CA526C73
+	static void RAISE_CONVERTIBLE_ROOF( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x7B979FB614C5499E, vehicle0, b1 ); } // 0x7B979FB614C5499E Grand Theft Auto V native, by hash
+	static void REMOVE_PICK_UP_ROPE_FOR_CARGOBOB( Vehicle vehicle0 ) { invoke<Void>( 0xB556764C21EF8306, vehicle0 ); } // 0xB556764C21EF8306 Grand Theft Auto V _RETRACT_CARGOBOB_HOOK, by hash
 	static void REMOVE_VEHICLE_ASSET( int vehicleAsset ) { invoke<Void>( 0xA4C70A527775B198, vehicleAsset ); } // 0xA4C70A527775B198
 	static void REMOVE_VEHICLE_COMBAT_AVOIDANCE_AREA( int p0 ) { invoke<Void>( 0xBCFFB9AACDAD9EAE, p0 ); } // 0xBCFFB9AACDAD9EAE
+	static void REMOVE_VEHICLE_STUCK_CHECK( Vehicle vehicle0 ) { invoke<Void>( 0x52D51748927C61DD, vehicle0 ); } // 0x52D51748927C61DD Grand Theft Auto V native, by hash
+	static void REMOVE_VEHICLE_UPSIDEDOWN_CHECK( Vehicle vehicle0 ) { invoke<Void>( 0x90DCE48DDC4A0657, vehicle0 ); } // 0x90DCE48DDC4A0657 Grand Theft Auto V native, by hash
 	static void REMOVE_VEHICLE_WINDOW( Vehicle vehicle, int windowIndex ) { invoke<Void>( 0xEA0D220E8BA0EA5D, vehicle, windowIndex ); } // 0xEA0D220E8BA0EA5D
 	static void REQUEST_VEHICLE_ASSET( Hash vehicleHash, int vehicleAsset ) { invoke<Void>( 0xB9F054C57E5EA7EE, vehicleHash, vehicleAsset ); } // 0xB9F054C57E5EA7EE
 	static void REQUEST_VEHICLE_HIGH_DETAIL_MODEL( Vehicle vehicle ) { invoke<Void>( 0x742DDCA87B47E108, vehicle ); } // 0x742DDCA87B47E108
@@ -2107,6 +2221,7 @@ namespace VEHICLE {
 	static void SET_ALL_VEHICLE_GENERATORS_ACTIVE() { invoke<Void>( 0x775FD3DBC2A69191 ); } // 0x775FD3DBC2A69191
 	static void SET_ALL_VEHICLE_GENERATORS_ACTIVE_IN_AREA( Vector3 vec0, Vector3 vec1, BOOL toggle, BOOL p7 ) { invoke<Void>( 0x62AF3F33444ECB04, vec0, vec1, toggle, p7 ); } // 0x62AF3F33444ECB04
 	static void SET_AMBIENT_VEHICLE_RANGE_MULTIPLIER_THIS_FRAME( float value ) { invoke<Void>( 0xFA3FF61B2CBDA50C, value ); } // 0xFA3FF61B2CBDA50C
+	static void SET_BIKE_ON_STAND( Vehicle vehicle0, float f1, float f2 ) { invoke<Void>( 0x796B354617DD1CEB, vehicle0, f1, f2 ); } // 0x796B354617DD1CEB Grand Theft Auto V _SET_BIKE_LEAN_ANGLE, by hash
 	static void SET_BOAT_ANCHOR( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xFA46D9A65154FBB0, vehicle, toggle ); } // 0xFA46D9A65154FBB0
 	static void SET_BOAT_DISABLE_AVOIDANCE( Vehicle vehicle, BOOL p1 ) { invoke<Void>( 0xC680D1B468E61AB3, vehicle, p1 ); } // 0xC680D1B468E61AB3
 	static void SET_BOAT_IGNORE_LAND_PROBES( Vehicle p0, BOOL p1 ) { invoke<Void>( 0x5CFCF7E3AD0088ED, p0, p1 ); } // 0x5CFCF7E3AD0088ED
@@ -2114,6 +2229,7 @@ namespace VEHICLE {
 	static void SET_BOAT_REMAINS_ANCHORED_WHILE_PLAYER_IS_DRIVER( Vehicle vehicle, BOOL p1, BOOL p2 ) { invoke<Void>( 0xFA65C858D7988E0C, vehicle, p1, p2 ); } // 0xFA65C858D7988E0C
 	static void SET_BOAT_SINKS_WHEN_WRECKED( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x5FEE15E29D592CE8, vehicle, toggle ); } // 0x5FEE15E29D592CE8
 	static void SET_CAN_ADJUST_GROUND_CLEARANCE( Vehicle vehicle, BOOL p1 ) { invoke<Void>( 0x12BF570B582320B2, vehicle, p1 ); } // 0x12BF570B582320B2
+	static void SET_CAN_RESPRAY_VEHICLE( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x83EC5DAEB55542D8, vehicle0, b1 ); } // 0x83EC5DAEB55542D8 Grand Theft Auto V native, by hash
 	static void SET_DISABLE_RANDOM_TRAINS_THIS_FRAME( BOOL toggle ) { invoke<Void>( 0x178990082BD779FC, toggle ); } // 0x178990082BD779FC
 	static void SET_DISABLE_SUPERDUMMY( Vehicle vehicle, BOOL p1 ) { invoke<Void>( 0x2646BDFDE8E92878, vehicle, p1 ); } // 0x2646BDFDE8E92878
 	static void SET_DISABLE_VEHICLE_ENGINE_FIRES( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xD4F946A12EB911A0, vehicle, toggle ); } // 0xD4F946A12EB911A0
@@ -2124,13 +2240,19 @@ namespace VEHICLE {
 	static void SET_ENABLE_VEHICLE_SLIPSTREAMING( BOOL toggle ) { invoke<Void>( 0x20D901CF8C0E1B09, toggle ); } // 0x20D901CF8C0E1B09
 	static void SET_FORCE_HD_VEHICLE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xEDCA3A43F7A24C2B, vehicle, toggle ); } // 0xEDCA3A43F7A24C2B
 	static void SET_FORCE_VEHICLE_ENGINE_DAMAGE_BY_BULLET( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xE1E235938071D4EC, vehicle, toggle ); } // 0xE1E235938071D4EC
+	static void SET_FORKLIFT_FORK_HEIGHT( Vehicle vehicle0, float f1 ) { invoke<Void>( 0xA44FA5AF6C1D21B8, vehicle0, f1 ); } // 0xA44FA5AF6C1D21B8 Grand Theft Auto V _0x37EBBF3117BD6A25, by hash
+	static void SET_HELI_BLADES_FULL_SPEED( Entity entity0 ) { invoke<Void>( 0xEF04CB3267A60B06, entity0 ); } // 0xEF04CB3267A60B06 Grand Theft Auto V native, by hash
+	static void SET_HELI_BLADES_SPEED( Entity entity0, float f1 ) { invoke<Void>( 0xA8495F4E84092CC4, entity0, f1 ); } // 0xA8495F4E84092CC4 Grand Theft Auto V native, by hash
 	static void SET_MISSION_TRAIN_AS_NO_LONGER_NEEDED( Any* train, BOOL p1 ) { invoke<Void>( 0xB64B641744189B7C, train, p1 ); } // 0xB64B641744189B7C
 	static void SET_MISSION_TRAIN_COORDS( Vehicle train, Vector3 coords, float f2 ) { invoke<Void>( 0xADCBB200795B4854, train, coords, f2 ); } // 0xADCBB200795B4854
 	static void SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME( float multiplier ) { invoke<Void>( 0xC729E2B501205689, multiplier ); } // 0xC729E2B501205689
+	static void SET_PICKUP_ROPE_LENGTH_FOR_CARGOBOB( Vehicle vehicle0, float f1, float f2, BOOL b3 ) { invoke<Void>( 0xB4CE654F54B6E26B, vehicle0, f1, f2, b3 ); } // 0xB4CE654F54B6E26B Grand Theft Auto V _0x877C1EAEAC531023, by hash
 	static void SET_RANDOM_BOATS( BOOL toggle ) { invoke<Void>( 0xB1C924780BB2BB92, toggle ); } // 0xB1C924780BB2BB92
 	static void SET_RANDOM_TRAINS( BOOL toggle ) { invoke<Void>( 0x817D5675EEA93911, toggle ); } // 0x817D5675EEA93911
 	static void SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME( float multiplier ) { invoke<Void>( 0x6F1E15F3E06E2BBB, multiplier ); } // 0x6F1E15F3E06E2BBB
 	static void SET_SPECIAL_FLIGHT_MODE_RATIO( Vehicle vehicle, float ratio ) { invoke<Void>( 0x097595D7B800F25D, vehicle, ratio ); } // 0x097595D7B800F25D
+	static void SET_TAXI_LIGHTS( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x79C3A6DD968D5E7B, vehicle0, b1 ); } // 0x79C3A6DD968D5E7B Grand Theft Auto V native, by hash
+	static void SET_TRAILER_LEGS_RAISED( Vehicle vehicle0 ) { invoke<Void>( 0x2CA2B25AA4F2F072, vehicle0 ); } // 0x2CA2B25AA4F2F072 Grand Theft Auto V _0x95CF53B3D687F9FA, by hash
 	static void SET_TRAIN_CRUISE_SPEED( Vehicle train, float speed ) { invoke<Void>( 0x169486C3FEFDE14D, train, speed ); } // 0x169486C3FEFDE14D
 	static void SET_TRAIN_SPEED( Vehicle train, float speed ) { invoke<Void>( 0x0833504420459440, train, speed ); } // 0x0833504420459440
 	static void SET_TRAIN_STOPS_FOR_STATIONS( Vehicle train, BOOL toggle ) { invoke<Void>( 0x55E0FF6EBE7D3FC8, train, toggle ); } // 0x55E0FF6EBE7D3FC8
@@ -2145,14 +2267,20 @@ namespace VEHICLE {
 	static void SET_VEHICLE_ALLOW_HOMING_MISSLE_LOCKON_SYNCED( Vehicle vehicle, BOOL p2 ) { invoke<Void>( 0x330984446DA4D737, vehicle, p2 ); } // 0x330984446DA4D737
 	static void SET_VEHICLE_AUTOMATICALLY_ATTACHES( Vehicle vehicle, BOOL p1, BOOL p2 ) { invoke<Void>( 0xE326BD21AFECAB6A, vehicle, p1, p2 ); } // 0xE326BD21AFECAB6A
 	static void SET_VEHICLE_BODY_HEALTH( Vehicle vehicle, float value ) { invoke<Void>( 0x0D73985FAA33551B, vehicle, value ); } // 0x0D73985FAA33551B
-	static void SET_VEHICLE_BURNOUT( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x59D3075D3CDA5945, vehicle, toggle ); } // 0x59D3075D3CDA5945
+	static void SET_VEHICLE_BRAKE_LIGHTS( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x50DA6AD7E0691AF6, vehicle0, b1 ); } // 0x50DA6AD7E0691AF6 Grand Theft Auto V native, by hash
+	static void SET_VEHICLE_BURNOUT( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x7DC679BC88D6D0F1, vehicle0, b1 ); } // 0x7DC679BC88D6D0F1 Grand Theft Auto V native, by hash
 	static void SET_VEHICLE_CAN_BE_TARGETTED( Vehicle vehicle, BOOL state ) { invoke<Void>( 0x4BB523E9FADAB45F, vehicle, state ); } // 0x4BB523E9FADAB45F
 	static void SET_VEHICLE_CAN_BE_USED_BY_FLEEING_PEDS( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x1BB2A2C634077DA9, vehicle, toggle ); } // 0x1BB2A2C634077DA9
 	static void SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED( Vehicle vehicle, BOOL state ) { invoke<Void>( 0x17EEABE3B407ECE5, vehicle, state ); } // 0x17EEABE3B407ECE5
 	static void SET_VEHICLE_CAN_BREAK( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x4B9B99EE3A1262A6, vehicle, toggle ); } // 0x4B9B99EE3A1262A6
+	static void SET_VEHICLE_CAN_DEFORM_WHEELS( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x62DC67671EB57C32, vehicle0, b1 ); } // 0x62DC67671EB57C32 Grand Theft Auto V _0x0CDDA42F9E360CA6, by hash
+	static void SET_VEHICLE_CAN_LEAK_OIL( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x00D76C63BC94B752, vehicle0, b1 ); } // 0x00D76C63BC94B752 Grand Theft Auto V _0x51BB2D88D31A914B, by hash
+	static void SET_VEHICLE_CAN_LEAK_PETROL( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x0FF237CD046BCD0F, vehicle0, b1 ); } // 0x0FF237CD046BCD0F Grand Theft Auto V _0x192547247864DFDD, by hash
 	static void SET_VEHICLE_CHEAT_POWER_INCREASE( Vehicle vehicle, float value ) { invoke<Void>( 0xAD41E5E73182066B, vehicle, value ); } // 0xAD41E5E73182066B
 	static void SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME( float multiplier ) { invoke<Void>( 0x03D84ECC9F9C8B14, multiplier ); } // 0x03D84ECC9F9C8B14
 	static void SET_VEHICLE_DIRT_LEVEL( Vehicle vehicle, float dirtLevel ) { invoke<Void>( 0x116EA2F58A73CB9F, vehicle, dirtLevel ); } // 0x116EA2F58A73CB9F
+	static void SET_VEHICLE_DISABLE_HEIGHT_MAP_AVOIDANCE( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x4BBD850EEB898E4A, vehicle0, b1 ); } // 0x4BBD850EEB898E4A Grand Theft Auto V _0x8AA9180DE2FEDD45, by hash
+	static void SET_VEHICLE_DISABLE_TOWING( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x3D4DCE627CB666A2, vehicle0, b1 ); } // 0x3D4DCE627CB666A2 Grand Theft Auto V _0x2B6747FAA9DB9D6B, by hash
 	static void SET_VEHICLE_DOORS_LOCKED( Vehicle vehicle, int doorLockStatus ) { invoke<Void>( 0xF8A2AA2669087595, vehicle, doorLockStatus ); } // 0xF8A2AA2669087595
 	static void SET_VEHICLE_DOORS_LOCKED_FOR_ALL_PLAYERS( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x56B70723DC7E6882, vehicle, toggle ); } // 0x56B70723DC7E6882
 	static void SET_VEHICLE_DOORS_LOCKED_FOR_PLAYER( Any any0, Any vehicle, Any player, BOOL toggle ) { invoke<Void>( 0x047290F0CA65715E, any0, vehicle, player, toggle ); } // 0x047290F0CA65715E
@@ -2167,6 +2295,7 @@ namespace VEHICLE {
 	static void SET_VEHICLE_ENGINE_ON( Vehicle vehicle, BOOL value, BOOL instantly, BOOL disableAutoStart ) { invoke<Void>( 0x3465D18749B305EB, vehicle, value, instantly, disableAutoStart ); } // 0x3465D18749B305EB
 	static void SET_VEHICLE_EXCLUSIVE_DRIVER( Vehicle vehicle, Ped ped, int index ) { invoke<Void>( 0xC46B9C49394640ED, vehicle, ped, index ); } // 0xC46B9C49394640ED
 	static void SET_VEHICLE_EXPLODES_ON_HIGH_EXPLOSION_DAMAGE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x989E1E5C5BFD6C63, vehicle, toggle ); } // 0x989E1E5C5BFD6C63
+	static void SET_VEHICLE_EXTENDED_REMOVAL_RANGE( Vehicle vehicle0, int i1 ) { invoke<Void>( 0xDC8C912209CD9763, vehicle0, i1 ); } // 0xDC8C912209CD9763 Grand Theft Auto V _0x79DF7E806202CE01, by hash
 	static void SET_VEHICLE_FIXED( Vehicle vehicle ) { invoke<Void>( 0x562E51A9867EED7D, vehicle ); } // 0x562E51A9867EED7D
 	static void SET_VEHICLE_FORWARD_SPEED( Vehicle vehicle, float speed, BOOL b2 ) { invoke<Void>( 0x60ED09180606D50B, vehicle, speed, b2 ); } // 0x60ED09180606D50B
 	static void SET_VEHICLE_FRICTION_OVERRIDE( Vehicle vehicle, float friction ) { invoke<Void>( 0x080B82B65DBB2DCF, vehicle, friction ); } // 0x080B82B65DBB2DCF
@@ -2192,24 +2321,34 @@ namespace VEHICLE {
 	static void SET_VEHICLE_MAX_SPEED( Vehicle vehicle, float speed ) { invoke<Void>( 0xD264EE6C33562751, vehicle, speed ); } // 0xD264EE6C33562751
 	static void SET_VEHICLE_MODEL_IS_SUPPRESSED( Hash model, BOOL suppressed ) { invoke<Void>( 0x7991D342A806DA20, model, suppressed ); } // 0x7991D342A806DA20
 	static void SET_VEHICLE_MOD_KIT( Vehicle vehicle, int modKit ) { invoke<Void>( 0x3A33F4F946FA55EE, vehicle, modKit ); } // 0x3A33F4F946FA55EE
+	static void SET_VEHICLE_NEEDS_TO_BE_HOTWIRED( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0xEF7185CF3B34C7C6, vehicle0, b1 ); } // 0xEF7185CF3B34C7C6 Grand Theft Auto V native, by hash
 	static void SET_VEHICLE_NOT_STEALABLE_AMBIENTLY( Vehicle vehicle, BOOL p1 ) { invoke<Void>( 0xA654094DF6368F51, vehicle, p1 ); } // 0xA654094DF6368F51
+	static void SET_VEHICLE_NO_EXPLOSION_DAMAGE_FROM_DRIVER( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0xB7820AED37E20D40, vehicle0, b1 ); } // 0xB7820AED37E20D40 Grand Theft Auto V _0x5E569EC46EC21CAE, by hash
 	static BOOL SET_VEHICLE_ON_GROUND_PROPERLY( Vehicle vehicle, BOOL b1, int i2, BOOL p1 ) { return invoke<BOOL>( 0xFE1F80AD8D9CCCDA, vehicle, b1, i2, p1 ); } // 0xFE1F80AD8D9CCCDA
 	static void SET_VEHICLE_OUT_OF_CONTROL( Vehicle vehicle, BOOL killDriver, BOOL explodeOnImpact, Entity entity3 ) { invoke<Void>( 0x6F3C6EA75E7D4D13, vehicle, killDriver, explodeOnImpact, entity3 ); } // 0x6F3C6EA75E7D4D13
 	static void SET_VEHICLE_PETROL_TANK_HEALTH( Vehicle vehicle, float health ) { invoke<Void>( 0x1C4136B3954D6E71, vehicle, health ); } // 0x1C4136B3954D6E71
 	static void SET_VEHICLE_PROVIDES_COVER( Vehicle vehicle, BOOL b1, BOOL toggle ) { invoke<Void>( 0x70E8DE0B9AD8EDB8, vehicle, b1, toggle ); } // 0x70E8DE0B9AD8EDB8
+	static void SET_VEHICLE_REDUCE_GRIP( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x119635536CC86D8E, vehicle0, b1 ); } // 0x119635536CC86D8E Grand Theft Auto V native, by hash
+	static void SET_VEHICLE_SEARCHLIGHT( Vehicle vehicle0, BOOL b1, BOOL b2, BOOL b3 ) { invoke<Void>( 0x656F4E4D7BF52DB0, vehicle0, b1, b2, b3 ); } // 0x656F4E4D7BF52DB0 Grand Theft Auto V native, by hash
 	static void SET_VEHICLE_SHOOT_AT_TARGET( Ped p1, Entity p2, Entity p3, BOOL p4, BOOL p5 ) { invoke<Void>( 0x99A4C19248641873, p1, p2, p3, p4, p5 ); } // 0x99A4C19248641873
+	static void SET_VEHICLE_SIREN( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x1B9107B9A2DDFF65, vehicle0, b1 ); } // 0x1B9107B9A2DDFF65 Grand Theft Auto V native, by hash
 	static void SET_VEHICLE_STAYS_FROZEN_WHEN_CLEANED_UP( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x1F7F88DEDC5C5479, vehicle, toggle ); } // 0x1F7F88DEDC5C5479
 	static void SET_VEHICLE_STEER_BIAS( Vehicle vehicle, float value ) { invoke<Void>( 0x1611B03C7B2551EE, vehicle, value ); } // 0x1611B03C7B2551EE
 	static void SET_VEHICLE_STOP_INSTANTLY_WHEN_PLAYER_INACTIVE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xB7AF8A9837B1EC7B, vehicle, toggle ); } // 0xB7AF8A9837B1EC7B
 	static void SET_VEHICLE_STRONG( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x36077FC254CEAAEA, vehicle, toggle ); } // 0x36077FC254CEAAEA
+	static void SET_VEHICLE_TOW_TRUCK_ARM_POSITION( Vehicle vehicle0, float f1 ) { invoke<Void>( 0x175210AED6D16017, vehicle0, f1 ); } // 0x175210AED6D16017 Grand Theft Auto V _SET_TOW_TRUCK_CRANE_RAISED, by hash
+	static void SET_VEHICLE_TURRET_SPEED_THIS_FRAME( Vehicle vehicle0, float f1 ) { invoke<Void>( 0x9D56A17DE82BD0C7, vehicle0, f1 ); } // 0x9D56A17DE82BD0C7 Grand Theft Auto V _0x1093408B4B9D1146, by hash
 	static void SET_VEHICLE_TYRES_CAN_BURST( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0xCAEF901A142F5B16, vehicle, toggle ); } // 0xCAEF901A142F5B16
 	static void SET_VEHICLE_TYRE_BURST( Vehicle vehicle, int index, BOOL onRim, float p3 ) { invoke<Void>( 0x7EBEF0D1E7E88C8D, vehicle, index, onRim, p3 ); } // 0x7EBEF0D1E7E88C8D
 	static void SET_VEHICLE_TYRE_FIXED( Vehicle vehicle, int tyreIndex ) { invoke<Void>( 0xE96DF8FD94B93678, vehicle, tyreIndex ); } // 0xE96DF8FD94B93678
 	static void SET_VEHICLE_UNDRIVEABLE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x8EC5D56B9177B454, vehicle, toggle ); } // 0x8EC5D56B9177B454
 	static void SET_VEHICLE_WHEELS_CAN_BREAK( Vehicle vehicle, BOOL enabled ) { invoke<Void>( 0xFD8A04887C6EC83B, vehicle, enabled ); } // 0xFD8A04887C6EC83B
 	static void SET_VEHICLE_WHEELS_CAN_BREAK_OFF_WHEN_BLOW_UP( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x8654434E3B9D386C, vehicle, toggle ); } // 0x8654434E3B9D386C
+	static void SET_VEHICLE_WILL_FORCE_OTHER_VEHICLES_TO_STOP( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x45EDAF98C943DDED, vehicle0, b1 ); } // 0x45EDAF98C943DDED Grand Theft Auto V _0xBE5C1255A1830FF5, by hash
 	static void SET_WHEELIE_ENABLED( Vehicle vehicle, BOOL enabled ) { invoke<Void>( 0x8FB505306D7A104C, vehicle, enabled ); } // 0x8FB505306D7A104C
 	static void SKIP_TIME_IN_PLAYBACK_RECORDED_VEHICLE( Vehicle vehicle, float time ) { invoke<Void>( 0xAB0EAE71BC5183FC, vehicle, time ); } // 0xAB0EAE71BC5183FC
+	static void SMASH_VEHICLE_WINDOW( Vehicle vehicle0, int i1 ) { invoke<Void>( 0x6E20D1C36CF323AE, vehicle0, i1 ); } // 0x6E20D1C36CF323AE Grand Theft Auto V native, by hash
+	static void START_VEHICLE_ALARM( Vehicle vehicle0 ) { invoke<Void>( 0x8CE5AE8F25EDCFF7, vehicle0 ); } // 0x8CE5AE8F25EDCFF7 Grand Theft Auto V native, by hash
 	static void STOP_BRINGING_VEHICLE_TO_HALT( Vehicle vehicle ) { invoke<Void>( 0x0225E7D183F9CCF4, vehicle ); } // 0x0225E7D183F9CCF4
 	static void STOP_PLAYBACK_RECORDED_VEHICLE( Vehicle vehicle ) { invoke<Void>( 0x528B413D75A2E3E8, vehicle ); } // 0x528B413D75A2E3E8
 	static void SUPPRESS_NEONS_ON_VEHICLE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x2D3301DFFC5A2B99, vehicle, toggle ); } // 0x2D3301DFFC5A2B99
@@ -2226,7 +2365,11 @@ namespace VEHICLE {
 	static Hash _GET_VEHICLE_LOOK_2( Vehicle vehicle0 ) { return invoke<Hash>( 0x987CB4E695EEC1BF, vehicle0 ); } // 0x987CB4E695EEC1BF confirmed from the handler (onlymoisties-comment)
 	static BOOL _HAS_TRAIN_LOADED( Vehicle train ) { return invoke<BOOL>( 0x2AF6DFA142C3B5D1, train ); } // 0x2AF6DFA142C3B5D1
 	static BOOL _IS_BOAT_GROUNDED( Vehicle vehicle, float f1, float f2 ) { return invoke<BOOL>( 0x89DD2F14CF2794D4, vehicle, f1, f2 ); } // 0x89DD2F14CF2794D4
+	static BOOL _IS_LANDING_GEAR_INTACT( Vehicle vehicle0 ) { return invoke<BOOL>( 0xB3E191FB51F0E95F, vehicle0 ); } // 0xB3E191FB51F0E95F Grand Theft Auto V _0x4198AB0022B15F87, by hash; name from vi-natives, not checked
+	static BOOL _IS_THIS_MODEL_A_SUBMERSIBLE( Any any0 ) { return invoke<BOOL>( 0xB9874E62FB539C94, any0 ); } // 0xB9874E62FB539C94 Grand Theft Auto V native, by hash
+	static BOOL _IS_TURRET_SEAT( Vehicle vehicle0, int i1 ) { return invoke<BOOL>( 0x8E42F445123DFA25, vehicle0, i1 ); } // 0x8E42F445123DFA25 Grand Theft Auto V _0xE33FFA906CE74880, by hash; name from vi-natives, not checked
 	static BOOL _IS_VEHICLE_BROUGHT_TO_HALT( Vehicle vehicle ) { return invoke<BOOL>( 0xFC25F193BFBAD843, vehicle ); } // 0xFC25F193BFBAD843
+	static BOOL _IS_VEHICLE_DAMAGED( Vehicle vehicle0 ) { return invoke<BOOL>( 0xEF99580478F91280, vehicle0 ); } // 0xEF99580478F91280 Grand Theft Auto V native, by hash
 	static BOOL _IS_VEHICLE_DOOR_BROKEN( Vehicle vehicle, int doorId ) { return invoke<BOOL>( 0xFD52CBFD168644A9, vehicle, doorId ); } // 0xFD52CBFD168644A9
 	static BOOL _IS_VEHICLE_RECIPE_BIT_SET( Vehicle vehicle0, int i1 ) { return invoke<BOOL>( 0x49332DB0E89E355E, vehicle0, i1 ); } // 0x49332DB0E89E355E confirmed from the handler (onlymoisties-comment)
 	static BOOL _IS_VEHICLE_SEAT_FREE( Vehicle vehicle0, int i1 ) { return invoke<BOOL>( 0xB24186B0315E971B, vehicle0, i1 ); } // 0xB24186B0315E971B plausible from the handler (onlymoisties)
@@ -2235,8 +2378,12 @@ namespace VEHICLE {
 	static void _SET_CARGO_COMPARTMENT_OPEN( Vehicle vehicle, BOOL b1, BOOL b2, int i3 ) { invoke<Void>( 0x962F0852091C2C77, vehicle, b1, b2, i3 ); } // 0x962F0852091C2C77
 	static void _SET_ENTITY_MATERIAL_TINT_RGB( Vehicle vehicle0, int i1, int i2, int i3 ) { invoke<Void>( 0xF572D40E6E37C972, vehicle0, i1, i2, i3 ); } // 0xF572D40E6E37C972 plausible from the handler (onlymoisties-comment)
 	static void _SET_PED_INFINITE_AMMO( Ped ped0, BOOL b1, int i2 ) { invoke<Void>( 0x0C193C41D7E53FD3, ped0, b1, i2 ); } // 0x0C193C41D7E53FD3 plausible from the handler (onlymoisties-comment)
+	static void _SET_PLANE_MIN_HEIGHT_ABOVE_TERRAIN( Vehicle vehicle0, int i1 ) { invoke<Void>( 0x1B34698A7F7E8794, vehicle0, i1 ); } // 0x1B34698A7F7E8794 Grand Theft Auto V native, by hash
 	static void _SET_TRAIN_DESTRUCTION_ENABLED( Vehicle train, BOOL enabled ) { invoke<Void>( 0x866F7F5FF81D1DE1, train, enabled ); } // 0x866F7F5FF81D1DE1
 	static void _SET_TRAIN_LEAVE_STATION( Vehicle train ) { invoke<Void>( 0x88B978908781BCB8, train ); } // 0x88B978908781BCB8
+	static void _SET_VEHICLE_CAN_BE_COMMANDEERED( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x59D3075D3CDA5945, vehicle, toggle ); } // 0x59D3075D3CDA5945 name from vi-natives, not checked
+	static void _SET_VEHICLE_CAN_ENGINE_MISSFIRE( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0xBC58A442E1F84703, vehicle0, b1 ); } // 0xBC58A442E1F84703 Grand Theft Auto V _0x206BC5DC9D1AC70A, by hash; name from vi-natives, not checked
+	static void _SET_VEHICLE_CAN_START_ENGINE( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x04EAE2A0D72C38BF, vehicle0, b1 ); } // 0x04EAE2A0D72C38BF Grand Theft Auto V _0x428BACCDF5E26EAD, by hash; name from vi-natives, not checked
 	static void _SET_VEHICLE_EXTRA( Vehicle vehicle0, int i1, BOOL b2 ) { invoke<Void>( 0xADABD80B915ED8C2, vehicle0, i1, b2 ); } // 0xADABD80B915ED8C2 PS5 database; does not fit the sort order of its neighbours
 	static void _SET_VEHICLE_MUD_LEVEL( Vehicle vehicle, float mudLevel ) { invoke<Void>( 0x9B34CD75B2EA1B68, vehicle, mudLevel ); } // 0x9B34CD75B2EA1B68
 	static void _SET_VEHICLE_ROAD_LINK_FORCED( Vehicle vehicle, Vector3 start, Vector3 end ) { invoke<Void>( 0x29FD7AC33D19D987, vehicle, start, end ); } // 0x29FD7AC33D19D987
