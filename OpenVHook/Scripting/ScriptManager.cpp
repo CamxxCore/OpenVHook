@@ -413,12 +413,27 @@ int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
 	return ScriptEngine::Get().GetEntities(EntityKind::Pickup, array, arraySize);
 }
 
+static HMODULE CallerModule(void* returnAddress) {
+
+	HMODULE caller = NULL;
+	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(returnAddress), &caller);
+	return caller;
+}
+
 // A texture belongs to the module that created it and is released with it.
 DLL_EXPORT int createTexture(const char* fileName)
 {
-	HMODULE caller = NULL;
-	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(_ReturnAddress()), &caller);
-	return ScriptEngine::Get().GetOverlay().CreateTexture(fileName, caller);
+	return ScriptEngine::Get().GetOverlay().CreateTexture(fileName, CallerModule(_ReturnAddress()));
+}
+
+DLL_EXPORT int createTextureFromMemory(const void* rgba, int width, int height)
+{
+	return ScriptEngine::Get().GetOverlay().CreateTexture(rgba, width, height, CallerModule(_ReturnAddress()));
+}
+
+DLL_EXPORT bool updateTexture(int id, const void* rgba, int width, int height)
+{
+	return ScriptEngine::Get().GetOverlay().UpdateTexture(id, rgba, width, height, CallerModule(_ReturnAddress()));
 }
 
 DLL_EXPORT void drawTexture(int id, int index, int level, int time,

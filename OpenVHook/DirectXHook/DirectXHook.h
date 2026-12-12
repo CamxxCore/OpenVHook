@@ -109,6 +109,8 @@ public:
 
 	Vector2 GetResolution();
 	int CreateTexture(const char *texFileName, HMODULE owner) override;
+	int CreateTexture(const void *rgba, int width, int height, HMODULE owner) override;
+	bool UpdateTexture(int id, const void *rgba, int width, int height, HMODULE owner) override;
 	void DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a) override;
     bool AddCallback(PresentCallback callback) override { return m_presentCallbacks.insert(callback).second; }
     bool RemoveCallback(PresentCallback callback) override { return m_presentCallbacks.erase(callback) != 0; }

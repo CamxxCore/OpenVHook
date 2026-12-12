@@ -39,7 +39,7 @@ static Thread reloadPluginThread = Thread([](ThreadState*) {
 	}
 
 	// Well inside the 100 ms window the key test above allows.
-	Sleep( 10 );
+	Sleep( 22 );
 });
 
 static Thread initThread = Thread([](ThreadState* ts) {
