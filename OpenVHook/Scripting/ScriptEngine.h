@@ -2,6 +2,7 @@
 
 #include "..\OpenVHook.h"
 #include "..\DirectXHook\Overlay.h"
+#include "..\Utility\GameTitle.h"
 
 #include "NativeInvoker.h"
 #include "Pools.h"
@@ -18,6 +19,9 @@ public:
 
 	// The engine version of the running title; waits until the title has been identified.
 	static ScriptEngine &	Get();
+
+	// The engine version a game runs on.
+	static ScriptEngine &	For( Utility::GameId game );
 
 	// Locates the script runtime in the running title. Until it succeeds natives resolve to null and no globals or entities are found.
 	virtual bool			Initialize() = 0;

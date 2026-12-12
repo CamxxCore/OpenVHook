@@ -92,16 +92,23 @@ namespace {
 
 Utility::GameImage Utility::TryGetGameImage() {
 
-	return DetectGameImage();
+	static std::mutex lock;
+	static GameImage established;
+
+	std::lock_guard<std::mutex> guard( lock );
+	if ( established.id == GameId::Unknown ) {
+		established = DetectGameImage();
+	}
+	return established;
 }
 
 const Utility::GameImage & Utility::GetGameImage() {
 
 	static const GameImage image = [] {
 		for ( ;; ) {
-			GameImage detectedImage = DetectGameImage();
-			if ( detectedImage.id != GameId::Unknown ) {
-				return detectedImage;
+			const GameImage established = TryGetGameImage();
+			if ( established.id != GameId::Unknown ) {
+				return established;
 			}
 
 			Sleep( 100 );

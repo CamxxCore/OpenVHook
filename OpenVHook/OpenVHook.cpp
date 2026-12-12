@@ -94,8 +94,9 @@ BOOL APIENTRY DllMain( HINSTANCE hModule, DWORD dwReason, LPVOID ) {
 		GetModuleHandleExA( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCSTR>( &DllMain ), &pinned );
 		SetOurModuleHandle( hModule );
 
-		// A Grand Theft Auto V build is identified from the image as it is when OpenVHook loads.
-		if ( TryGetGameImage().id == GameId::GTAV ) {
+		// The title and its engine are established here when the title is already present, and by the
+		// initialization thread once it appears otherwise.
+		if ( TryGetGameImage().id != GameId::Unknown ) {
 			ScriptEngine::Get();
 		}
 

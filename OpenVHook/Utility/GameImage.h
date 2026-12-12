@@ -12,8 +12,9 @@ namespace Utility {
 		GameId		id = GameId::Unknown;
 	};
 
-	// A title is found by its marker sections anywhere in the address space, then as one of its named modules.
-	// TryGetGameImage looks once; GetGameImage waits until a title is present and remembers it.
+	// A title is found by its marker sections anywhere in the address space, then as one of its named modules. Once
+	// found it is established for the life of the process. TryGetGameImage answers at once, with an unknown image
+	// while no title is present yet; GetGameImage waits for one.
 	GameImage TryGetGameImage();
 	const GameImage & GetGameImage();
 
