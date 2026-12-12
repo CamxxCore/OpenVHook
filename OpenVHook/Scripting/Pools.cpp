@@ -147,10 +147,13 @@ uint8_t * CPools::FindSlotPoolObject(int32_t handle) const
 		return nullptr;
 	}
 
-	for (uint32_t i = 0; i < pool->m_capacity; i++) {
+	const uint32_t * const slotWordsEnd = pool->m_slotWords + pool->m_capacity;
+	const size_t itemSize = pool->m_itemSize;
+	uint8_t * object = pool->m_storage;
 
-		uint8_t * object = pool->GetAt(i);
-		if (object != nullptr && *reinterpret_cast<const int32_t *>(object) == handle) {
+	for (const uint32_t * slotWord = pool->m_slotWords; slotWord != slotWordsEnd; slotWord++, object += itemSize) {
+
+		if ((*slotWord & SlotPool::LiveSlot) == SlotPool::LiveSlot && *reinterpret_cast<const int32_t *>(object) == handle) {
 			return object;
 		}
 	}
@@ -165,11 +168,14 @@ int CPools::CollectSlotPoolHandles(SlotPoolId id, uint32_t typeCode, int * handl
 		return 0;
 	}
 
-	int count = 0;
-	for (uint32_t i = 0; i < pool->m_capacity && count < maxHandles; i++) {
+	const uint32_t * const slotWordsEnd = pool->m_slotWords + pool->m_capacity;
+	const size_t itemSize = pool->m_itemSize;
+	const uint8_t * object = pool->m_storage;
 
-		const uint8_t * object = pool->GetAt(i);
-		if (object == nullptr) {
+	int count = 0;
+	for (const uint32_t * slotWord = pool->m_slotWords; slotWord != slotWordsEnd && count < maxHandles; slotWord++, object += itemSize) {
+
+		if ((*slotWord & SlotPool::LiveSlot) != SlotPool::LiveSlot) {
 			continue;
 		}
 
