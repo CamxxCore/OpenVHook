@@ -65,6 +65,8 @@ class ScriptManagerThread : public ScriptThread {
 
 	scriptMap					m_scripts;
 	std::vector<std::string>	m_scriptNames;
+	std::mutex					m_loadMutex;
+	bool						m_pluginsLoaded = false;
 
 public:
 

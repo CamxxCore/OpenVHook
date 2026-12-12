@@ -11,6 +11,19 @@
 
 using namespace Utility;
 
+extern "C" __declspec( dllexport ) BOOL OpenVHook_OwnsASILoading() {
+	return TryGetGameImage().id != GameId::GTAV;
+}
+
+extern "C" __declspec( dllexport ) BOOL OpenVHook_EnsureASILoaded() {
+	if ( !OpenVHook_OwnsASILoading() ) {
+		return FALSE;
+	}
+
+	g_ScriptManagerThread.LoadScripts();
+	return TRUE;
+}
+
 static Thread reloadPluginThread = Thread([](ThreadState*) {
 
 	if (GetTickCount64() - keyboardState[VK_CONTROL].lastUpTime < 5000 && !keyboardState[VK_CONTROL].isUpNow &&

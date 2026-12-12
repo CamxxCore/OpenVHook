@@ -1,0 +1,15 @@
+EXPORTS
+    DllMain=Ordinal1            @1
+    XInputGetState              @2
+    XInputSetState              @3
+    XInputGetCapabilities       @4
+    XInputEnable                @5
+    XInputGetBatteryInformation @7
+    XInputGetKeystroke          @8
+    XInputGetAudioDeviceIds     @10
+    XINPUT1_4_100=Ordinal100    @100
+    XINPUT1_4_101=Ordinal101    @101
+    XINPUT1_4_102=Ordinal102    @102
+    XINPUT1_4_103=Ordinal103    @103
+    XINPUT1_4_104=Ordinal104    @104
+    XINPUT1_4_108=Ordinal108    @108
