@@ -131,6 +131,10 @@ eThreadState ScriptManagerThread::Reset( uint32_t scriptHash, void * pArgs, uint
 }
 
 size_t ScriptManagerThread::LoadScripts() {
+	std::unique_lock<std::mutex> loadLock( m_loadMutex );
+	if ( m_pluginsLoaded ) {
+		return m_scriptNames.size();
+	}
 	
 	assert(m_scripts.empty());
 	
@@ -188,7 +192,7 @@ size_t ScriptManagerThread::LoadScripts() {
 	};
 
 	// On Grand Theft Auto VI plugins live in the scripts folder next to OpenVHook.
-	if ( GetGameImage().id == GameId::GTAVI ) {
+	if ( TryGetGameImage().id != GameId::GTAV ) {
 
 		const std::string scriptsFolder = GetOurModuleFolder() + "\\scripts";
 		loadPlugins( scriptsFolder, "*.asi" );
@@ -203,6 +207,7 @@ size_t ScriptManagerThread::LoadScripts() {
 	LOG_PRINT( "Finished loading *.asi plugins" );
 
 	assert(m_scripts.size() == m_scriptNames.size());
+	m_pluginsLoaded = true;
 
 	return m_scripts.size();
 }
@@ -221,6 +226,7 @@ void ScriptManagerThread::ReloadScripts() {
 }
 
 void ScriptManagerThread::FreeScripts() {
+	std::unique_lock<std::mutex> loadLock( m_loadMutex );
 
 	scriptMap tempScripts;
 	{
@@ -237,6 +243,7 @@ void ScriptManagerThread::FreeScripts() {
 	std::unique_lock<std::mutex> lock(mutex);
 	m_scripts.clear();
 	m_scriptNames.clear();
+	m_pluginsLoaded = false;
 }
 
 size_t ScriptManagerThread::Count()

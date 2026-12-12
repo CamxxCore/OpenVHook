@@ -20,6 +20,7 @@ namespace Utility {
 
 	// Grand Theft Auto VI is found by its GDK build sections anywhere in the address space; Grand Theft Auto V is the
 	// process main module.
+	GameImage TryGetGameImage();
 	const GameImage & GetGameImage();
 
 	const char * GameIdToString( GameId id );

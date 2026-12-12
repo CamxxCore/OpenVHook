@@ -48,6 +48,26 @@ namespace {
 		return FindSection( nt, ".xbld" ) != nullptr && FindSection( nt, ".retplne" ) != nullptr;
 	}
 
+	Utility::GameImage MakeGameImage( uintptr_t base, Utility::GameId id ) {
+
+		Utility::GameImage image;
+		if ( base == 0 ) {
+			return image;
+		}
+
+		auto nt = GetNtHeaders( base, SIZE_MAX );
+		if ( nt == nullptr ) {
+			return image;
+		}
+
+		auto text = FindSection( nt, ".text" );
+		image.id = id;
+		image.base = base;
+		image.codeBegin = text ? base + text->VirtualAddress : base;
+		image.codeEnd = text ? image.codeBegin + text->Misc.VirtualSize : base + nt->OptionalHeader.SizeOfCode;
+		return image;
+	}
+
 	uintptr_t FindScarlettImage() {
 
 		SYSTEM_INFO systemInfo;
@@ -79,18 +99,40 @@ namespace {
 
 		const uintptr_t scarlettBase = FindScarlettImage();
 		if ( scarlettBase != 0 ) {
+			return MakeGameImage( scarlettBase, Utility::GameId::GTAVI );
+		}
 
-			auto nt = GetNtHeaders( scarlettBase, SIZE_MAX );
-			auto text = FindSection( nt, ".text" );
+		const char * gtaVIModules[] = {
+			"GTA6.exe",
+			"GTA6_Enhanced.exe",
+			"game_scarlett_master.exe",
+		};
+		for ( const char * moduleName : gtaVIModules ) {
+			const auto module = reinterpret_cast<uintptr_t>( GetModuleHandleA( moduleName ) );
+			if ( module != 0 ) {
+				return MakeGameImage( module, Utility::GameId::GTAVI );
+			}
+		}
 
-			image.id = Utility::GameId::GTAVI;
-			image.base = scarlettBase;
-			image.codeBegin = text ? scarlettBase + text->VirtualAddress : scarlettBase;
-			image.codeEnd = text ? image.codeBegin + text->Misc.VirtualSize : scarlettBase + nt->OptionalHeader.SizeOfCode;
+		char executablePath[MAX_PATH] = {};
+		const DWORD executablePathLength = GetModuleFileNameA( nullptr, executablePath, ARRAYSIZE( executablePath ) );
+		if ( executablePathLength == 0 || executablePathLength >= ARRAYSIZE( executablePath ) ) {
 			return image;
 		}
 
-		const auto base = reinterpret_cast<uintptr_t>( GetModuleHandle( NULL ) );
+		const char * executableName = executablePath;
+		for ( const char * cursor = executablePath; *cursor != '\0'; ++cursor ) {
+			if ( *cursor == '\\' || *cursor == '/' ) {
+				executableName = cursor + 1;
+			}
+		}
+
+		if ( _stricmp( executableName, "GTA5.exe" ) != 0 &&
+			_stricmp( executableName, "GTA5_Enhanced.exe" ) != 0 ) {
+			return image;
+		}
+
+		const auto base = reinterpret_cast<uintptr_t>( GetModuleHandle( nullptr ) );
 		auto nt = GetNtHeaders( base, SIZE_MAX );
 
 		image.id = Utility::GameId::GTAV;
@@ -101,9 +143,23 @@ namespace {
 	}
 }
 
+Utility::GameImage Utility::TryGetGameImage() {
+
+	return DetectGameImage();
+}
+
 const Utility::GameImage & Utility::GetGameImage() {
 
-	static const GameImage image = DetectGameImage();
+	static const GameImage image = [] {
+		for ( ;; ) {
+			GameImage detectedImage = DetectGameImage();
+			if ( detectedImage.id != GameId::Unknown ) {
+				return detectedImage;
+			}
+
+			Sleep( 100 );
+		}
+	}();
 	return image;
 }
 
