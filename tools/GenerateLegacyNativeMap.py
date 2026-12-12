@@ -29,7 +29,7 @@ MAX_SLOTS_VI = 64
 MAX_REFERENCES = 8
 
 # Step kinds and result kinds; LegacyNativeMap.h declares the same values.
-SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED = range(9)
+SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF = range(11)
 RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH = range(4)
 RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash")
 
@@ -42,6 +42,8 @@ VI_INT = {"int", "BOOL", "Player", "Cam", "Volume", "Prompt", "ScrHandle", "Blip
           "FireId", "Pickup", "Hash32"}
 # The 32-bit hash a V native had before its 64-bit one, which is the Jenkins hash of its name.
 NAME_HASH = re.compile(r"// 0x[0-9A-F]{16} 0x([0-9A-F]{8})\s*$")
+# The arguments a declaration passes as the fields of one struct.
+STRUCT = re.compile(r"nativeStruct\(\s*([^()]*?)\s*\)")
 PLACEHOLDER = re.compile(r"^(p|any|ref|f|b|i|vec|ped|entity|vehicle|object|hash|unk)?\d+$", re.IGNORECASE)
 
 
@@ -59,8 +61,17 @@ def parse(text):
             if parameter:
                 kind, label = re.match(r"(.+?)\s*(\w+)$", parameter).groups()
                 params.append((kind.replace(" ", "").replace("const", ""), label))
+        labels = [label for _, label in params]
+        structs = {}
+        for fields in STRUCT.findall(line):
+            fields = [f.strip() for f in fields.split(",")]
+            first = labels.index(fields[0]) if fields[0] in labels else 0
+            if labels[first:first + len(fields)] != fields:
+                sys.exit("struct fields are not consecutive parameters: " + name)
+            structs[first] = len(fields)
         name_hash = NAME_HASH.search(line)
         natives.append({"name": name, "result": result.replace(" ", "").replace("const", ""), "params": params,
+                        "structs": structs,
                         "hash": int(native_hash, 16), "name_hash": int(name_hash.group(1), 16) if name_hash else None})
     return natives
 
@@ -179,6 +190,33 @@ def align(v_params, vi_params):
     return None
 
 
+def align_named(v_params, vi_params):
+    """align, once each V argument whose name one VI slot alone carries has that slot, wherever the slot is."""
+    v_labels = collections.Counter(label.lower() for _, label in v_params)
+    vi_labels = collections.Counter(label.lower() for _, label in vi_params)
+    index_v = {label.lower(): i for i, (_, label) in enumerate(v_params)}
+    named = {}
+    for j, (vi_type, vi_label) in enumerate(vi_params):
+        key = vi_label.lower()
+        if PLACEHOLDER.match(vi_label) or vi_labels[key] != 1 or v_labels[key] != 1:
+            continue
+        step = match_step(v_params[index_v[key]][0], vi_type)
+        if step is not None:
+            named[j] = (step[0], index_v[key])
+    taken = {i for _, i in named.values()}
+    rest_v = [i for i in range(len(v_params)) if i not in taken]
+    rest_vi = [j for j in range(len(vi_params)) if j not in named]
+    aligned = align([v_params[i] for i in rest_v], [vi_params[j] for j in rest_vi])
+    if aligned is None:
+        return None
+    steps, zero_filled, dropped = aligned
+    for j, (kind, i) in zip(rest_vi, steps):
+        if kind == VECTOR and rest_v[i + 2] != rest_v[i] + 2:
+            return None
+        named[j] = (kind, 0 if kind == ZERO else rest_v[i])
+    return [named[j] for j in range(len(vi_params))], zero_filled, dropped
+
+
 def reorder_by_name(v_params, vi_params):
     """Assignment for a native whose arguments moved: every V argument must find one VI slot with its own name."""
     vi_labels = collections.Counter(label.lower() for _, label in vi_params)
@@ -216,17 +254,63 @@ def match_result(v_type, vi_type):
     return RESULT_RAW
 
 
-def lay_out(vi_params, steps):
-    """The steps slot by slot, from one step for each VI argument."""
-    flat = []
-    for (vi_type, _), step in zip(vi_params, steps):
-        wide = vi_type in VI_GUID or vi_type == "Vector3"
-        flat += [step] * (2 if wide and step[0] == ZERO else 1)
+def field_layout(vi_type):
+    """Size and alignment of a struct field; nativeStruct in SDK/inc/nativeCaller.h lays fields out the same way."""
+    if vi_type == "Vector3":
+        return 16, 16
+    if vi_type in VI_GUID:
+        return 16, 4
+    if vi_type == "float" or vi_type in VI_INT:
+        return 4, 4
+    sys.exit("no struct layout for a field of type " + vi_type)
+
+
+def lay_out_struct(fields, steps):
+    """Slot steps for the fields of one struct; None when a field cannot take its step."""
+    halves, wide, offset = {}, {}, 0
+    for (vi_type, _), (kind, index) in zip(fields, steps):
+        size, alignment = field_layout(vi_type)
+        offset = -(-offset // alignment) * alignment
+        if kind == SLOT and size == 4:
+            halves[offset // 4] = index
+        elif kind in (ENTITY, VECTOR, PLAYER_PED) and offset % 8 == 0:
+            wide[offset // 8] = (kind, index)
+        elif kind != ZERO:
+            return None
+        offset += size
+    flat, slot = [], 0
+    while slot * 8 < offset:
+        if slot in wide:
+            flat.append(wide[slot])
+            slot += 2
+            continue
+        flat.append((LOW_HALF, halves[2 * slot]) if 2 * slot in halves else (ZERO, 0))
+        if 2 * slot + 1 in halves:
+            flat.append((HIGH_HALF, halves[2 * slot + 1]))
+        slot += 1
+    return flat
+
+
+def lay_out(target, steps):
+    """The steps slot by slot, from one step for each VI argument; None when a struct field cannot take its step."""
+    params, flat, j = target["params"], [], 0
+    while j < len(params):
+        fields = target["structs"].get(j)
+        if fields:
+            packed = lay_out_struct(params[j:j + fields], steps[j:j + fields])
+            if packed is None:
+                return None
+            flat += packed
+            j += fields
+            continue
+        wide = params[j][0] in VI_GUID or params[j][0] == "Vector3"
+        flat += [steps[j]] * (2 if wide and steps[j][0] == ZERO else 1)
+        j += 1
     return flat
 
 
 def slot_count(steps):
-    return sum(2 if kind in (ENTITY, VECTOR, PLAYER_PED) else 1 for kind, _ in steps)
+    return sum(0 if kind == HIGH_HALF else 2 if kind in (ENTITY, VECTOR, PLAYER_PED) else 1 for kind, _ in steps)
 
 
 def main():
@@ -280,7 +364,8 @@ def main():
 
         renamed = target["name"] != native["name"]
         result = match_result(native["result"], target["result"])
-        aligned = align(native["params"], target["params"])
+        # Only a declaration with a struct is written from the native's handler, so only its names place an argument.
+        aligned = (align_named if target["structs"] else align)(native["params"], target["params"])
         moved = False
         if aligned is None:
             aligned = reorder_by_name(native["params"], target["params"])
@@ -295,7 +380,11 @@ def main():
             continue
 
         steps, zero_filled, dropped = aligned
-        steps = lay_out(target["params"], steps)
+        steps = lay_out(target, steps)
+        if steps is None:
+            classes["unmapped: arguments do not fit"] += 1
+            report.append((native["name"], "unmapped", "a struct field cannot take its argument"))
+            continue
         references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH) for kind, _ in steps)
         if slot_count(steps) > MAX_SLOTS_VI or references > MAX_REFERENCES or len(steps) > 255:
             classes["unmapped: arguments do not fit"] += 1

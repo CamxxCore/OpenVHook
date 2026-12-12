@@ -14,6 +14,8 @@ enum class LegacyStep : uint8_t {
 	HashPointer,	// a pointer to a 32-bit hash
 	Zero,			// one zero slot the script has no argument for
 	PlayerPed,		// a player index, as the two slots of that player's ped reference
+	LowHalf,		// the low four bytes of one slot, in a slot of their own
+	HighHalf,		// the low four bytes of one slot, as the high four bytes of the slot before
 };
 
 enum class LegacyResult : uint8_t {

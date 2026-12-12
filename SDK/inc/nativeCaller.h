@@ -12,6 +12,8 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
+#include "types.h"
+
 template <typename T>
 static inline void nativePush(T val)
 {
@@ -22,6 +24,76 @@ static inline void nativePush(T val)
 	if (sizeof(T) > sizeof(UINT64))
 	{
 		nativePush64(slots[1]);
+	}
+}
+
+// A struct argument: its fields lie on 4-byte boundaries, a vector on a 16-byte one, and it fills whole slots.
+template <size_t Slots>
+struct NativeStruct
+{
+	UINT64 slots[Slots];
+};
+
+template <typename T>
+struct NativeStructField
+{
+	static_assert(sizeof(T) == 4, "a struct field is a 4-byte value, a ScrGuid or a Vector3");
+	static constexpr size_t offset(size_t end) { return (end + 3) & ~static_cast<size_t>(3); }
+};
+
+template <>
+struct NativeStructField<ScrGuid>
+{
+	static constexpr size_t offset(size_t end) { return (end + 3) & ~static_cast<size_t>(3); }
+};
+
+template <>
+struct NativeStructField<Vector3>
+{
+	static constexpr size_t offset(size_t end) { return (end + 15) & ~static_cast<size_t>(15); }
+};
+
+template <typename... T>
+struct NativeStructSize;
+
+template <>
+struct NativeStructSize<>
+{
+	static constexpr size_t from(size_t end) { return end; }
+};
+
+template <typename T, typename... Rest>
+struct NativeStructSize<T, Rest...>
+{
+	static constexpr size_t from(size_t end) { return NativeStructSize<Rest...>::from(NativeStructField<T>::offset(end) + sizeof(T)); }
+};
+
+static inline void nativeStructWrite(unsigned char *, size_t)
+{
+}
+
+template <typename T, typename... Rest>
+static inline void nativeStructWrite(unsigned char *bytes, size_t end, const T &field, const Rest &... rest)
+{
+	const size_t offset = NativeStructField<T>::offset(end);
+	memcpy(bytes + offset, &field, sizeof(T));
+	nativeStructWrite(bytes, offset + sizeof(T), rest...);
+}
+
+template <typename... T>
+static inline NativeStruct<(NativeStructSize<T...>::from(0) + 7) / 8> nativeStruct(T... fields)
+{
+	NativeStruct<(NativeStructSize<T...>::from(0) + 7) / 8> packed = {};
+	nativeStructWrite(reinterpret_cast<unsigned char *>(packed.slots), 0, fields...);
+	return packed;
+}
+
+template <size_t Slots>
+static inline void nativePush(NativeStruct<Slots> val)
+{
+	for (size_t i = 0; i < Slots; i++)
+	{
+		nativePush64(val.slots[i]);
 	}
 }
 

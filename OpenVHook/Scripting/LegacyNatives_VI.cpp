@@ -134,6 +134,14 @@ uint64_t * LegacyNatives_VI::Invoke( const LegacyNative & native, NativeHandlerF
 				slotCount++;
 				break;
 
+			case LegacyStep::LowHalf:
+				slots[slotCount++] = argument( index ) & 0xFFFFFFFF;
+				break;
+
+			case LegacyStep::HighHalf:
+				slots[slotCount - 1] |= argument( index ) << 32;
+				break;
+
 			case LegacyStep::Entity: {
 				const EntityReference reference = GetReference( static_cast<int>( argument( index ) ) );
 				slots[slotCount++] = reference.lo;
