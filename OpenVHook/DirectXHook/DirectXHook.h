@@ -2,6 +2,7 @@
 
 #include "..\..\SDK\inc\types.h"
 #include "..\Utility\Log.h"
+#include "Overlay.h"
 
 #include <d3d11.h>
 #include <d3d11_1.h>
@@ -16,7 +17,6 @@
 using namespace DirectX;
 using namespace Microsoft::WRL;
 
-typedef void(*PresentCallback)(void *);
 typedef HRESULT(WINAPI* Fn_IDXGISwapChain_Present)(IDXGISwapChain* chain, UINT syncInterval, UINT flags);
 typedef HRESULT(WINAPI* Fn_IDXGISwapChain_ResizeBuffers)(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags);
 
@@ -118,22 +118,23 @@ private:
 	StateSaver(const StateSaver&);
 };
 
-class DX11Hook
+class DX11Hook : public Overlay
 {
 public:
     DX11Hook()
     { }
 
 	void Draw();
-	bool InitializeHooks();
+	bool InitializeHooks() override;
 	void InitializeDevices();
 	void ReleaseDevices(bool unhook);
 
 	Vector2 GetResolution();
-	int CreateTexture(const char *texFileName);
-	void DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a);
-    bool AddCallback(PresentCallback callback) { return m_PresentCallbacks.insert(callback).second; }
-    bool RemoveCallback(PresentCallback callback) { return m_PresentCallbacks.erase(callback) != 0; }
+	int CreateTexture(const char *texFileName, HMODULE owner) override;
+	void DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a) override;
+    bool AddCallback(PresentCallback callback) override { return m_PresentCallbacks.insert(callback).second; }
+    bool RemoveCallback(PresentCallback callback) override { return m_PresentCallbacks.erase(callback) != 0; }
+	void ReleaseModule(HMODULE) override { }
 	void CreateTextures();
 	void ReloadTextures();
 

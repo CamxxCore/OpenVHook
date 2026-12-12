@@ -1,7 +1,7 @@
 #ifndef __SCRIPT_MANAGER_H__
 #define __SCRIPT_MANAGER_H__
 
-#include "ScriptEngine.h"
+#include "ScriptThread.h"
 #include "NativeInvoker.h"
 
 class ScriptManagerContext : public NativeContext {

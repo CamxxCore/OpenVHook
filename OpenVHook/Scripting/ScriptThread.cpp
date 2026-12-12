@@ -1,5 +1,5 @@
 #include "ScriptThread.h"
-#include "ScriptEngine.h"
+#include "RageV.h"
 #include "..\Utility\Pattern.h"
 #include "..\Utility\Log.h"
 
@@ -35,22 +35,25 @@ void ScriptThread::Kill() {
 
 eThreadState ScriptThread::Run( uint32_t opsToExecute ) {
 
+	RageV & engine = RageV::Instance();
+
 	if ( GetScriptHandler() == nullptr ) {
 
-		ScriptEngine::GetScriptHandleMgr()->AttachScript( this );
+		engine.AttachScript( this );
 		this->m_bNetworkFlag = true;
 	}
 
 	// Set the current thread
-	scrThread * activeThread = ScriptEngine::GetActiveThread();
-	ScriptEngine::SetActiveThread( this );
+	scrThread *& activeThread = engine.ActiveThread();
+	scrThread * previousThread = activeThread;
+	activeThread = this;
 
 	// Invoke the running thing if we're not dead
 	if ( m_Context.m_State != ThreadStateKilled ) {
 		DoRun();
 	}
 
-	ScriptEngine::SetActiveThread( activeThread );
+	activeThread = previousThread;
 
 	return m_Context.m_State;
 }

@@ -6,8 +6,6 @@
 #include "Utility\GameImage.h"
 #include "Utility\Pattern.h"
 #include "Utility\Thread.h"
-#include "DirectXHook/DirectXHook.h"
-#include "DirectXHook/DX12Hook.h"
 
 using namespace Utility;
 
@@ -53,8 +51,11 @@ static Thread initThread = Thread([](ThreadState* ts) {
 
 	LOG_PRINT( "Initializing..." );
 
+	const GameImage & image = GetGameImage();
+	LOG_PRINT( "Game image: %s at 0x%p", GameIdToString( image.id ), reinterpret_cast<void *>( image.base ) );
+
 	// On Grand Theft Auto VI plugins load before anything waits on the game.
-	const bool loadPluginsFirst = GetGameImage().id == GameId::GTAVI;
+	const bool loadPluginsFirst = image.id == GameId::GTAVI;
 	if ( loadPluginsFirst ) {
 		g_ScriptManagerThread.LoadScripts();
 	}
@@ -65,7 +66,8 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		return;
 	}
 
-	if ( !ScriptEngine::Initialize() ) {
+	ScriptEngine & engine = ScriptEngine::Get();
+	if ( !engine.Initialize() ) {
 
 		LOG_ERROR( "Failed to initialize ScriptEngine" );
 
@@ -75,7 +77,7 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		return;
 	}
 
-	ScriptEngine::CreateThread( &g_ScriptManagerThread );
+	engine.AttachThread( &g_ScriptManagerThread );
 
 	LOG_PRINT( "Initialization finished" );
 
@@ -91,6 +93,12 @@ BOOL APIENTRY DllMain( HINSTANCE hModule, DWORD dwReason, LPVOID ) {
 		HMODULE pinned = NULL;
 		GetModuleHandleExA( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCSTR>( &DllMain ), &pinned );
 		SetOurModuleHandle( hModule );
+
+		// A Grand Theft Auto V build is identified from the image as it is when OpenVHook loads.
+		if ( TryGetGameImage().id == GameId::GTAV ) {
+			ScriptEngine::Get();
+		}
+
 		initThread.Run();
 	}
 

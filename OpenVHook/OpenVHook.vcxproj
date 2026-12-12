@@ -97,7 +97,9 @@
     <ClCompile Include="OpenVHook.cpp" />
     <ClCompile Include="Input\InputHook.cpp" />
     <ClCompile Include="Scripting\NativeHashMap.cpp" />
-    <ClCompile Include="Scripting\NativeInvoker.cpp" />
+    <ClCompile Include="Scripting\GameBuild.cpp" />
+    <ClCompile Include="Scripting\RageV.cpp" />
+    <ClCompile Include="Scripting\RageVI.cpp" />
     <ClCompile Include="Scripting\Pools.cpp" />
     <ClCompile Include="Scripting\ScriptEngine.cpp" />
     <ClCompile Include="Scripting\ScriptManager.cpp" />
@@ -123,7 +125,12 @@
     <ClInclude Include="Scripting\Pools.h" />
     <ClInclude Include="Input\InputHook.h" />
     <ClInclude Include="OpenVHook.h" />
+    <ClInclude Include="DirectXHook\Overlay.h" />
+    <ClInclude Include="Scripting\GameBuild.h" />
+    <ClInclude Include="Scripting\NativeHashMap.h" />
     <ClInclude Include="Scripting\NativeInvoker.h" />
+    <ClInclude Include="Scripting\RageV.h" />
+    <ClInclude Include="Scripting\RageVI.h" />
     <ClInclude Include="Scripting\pgCollection.h" />
     <ClInclude Include="Scripting\ScriptEngine.h" />
     <ClInclude Include="Scripting\ScriptManager.h" />

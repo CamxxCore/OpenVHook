@@ -10,22 +10,22 @@
 #include <unordered_map>
 #include <vector>
 
-class DX12Hook
+class DX12Hook : public Overlay
 {
 public:
 
-	bool InitializeHooks();
+	bool InitializeHooks() override;
 
-	bool AddCallback( PresentCallback callback );
-	bool RemoveCallback( PresentCallback callback );
+	bool AddCallback( PresentCallback callback ) override;
+	bool RemoveCallback( PresentCallback callback ) override;
 
 	// Removes a module's present callbacks and textures once neither a callback nor the GPU still uses them; call before
 	// unloading the module.
-	void ReleaseModule( HMODULE module );
+	void ReleaseModule( HMODULE module ) override;
 
-	int CreateTexture( const char * texFileName, HMODULE owner );
+	int CreateTexture( const char * texFileName, HMODULE owner ) override;
 	void DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,
-		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a );
+		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a ) override;
 
 	void OnPresent( IDXGISwapChain * swapChain );
 	void OnExecuteCommandLists( ID3D12CommandQueue * queue );
