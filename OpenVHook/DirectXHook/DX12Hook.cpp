@@ -547,21 +547,7 @@ void DX12Hook::OnPresentQueueChanged( IDXGISwapChain * swapChain, IUnknown * que
 
 void DX12Hook::ReleaseModule( HMODULE module ) {
 
-	auto dos = reinterpret_cast<const IMAGE_DOS_HEADER *>( module );
-	auto nt = reinterpret_cast<const IMAGE_NT_HEADERS *>( reinterpret_cast<const uint8_t *>( module ) + dos->e_lfanew );
-	const uintptr_t begin = reinterpret_cast<uintptr_t>( module ), end = begin + nt->OptionalHeader.SizeOfImage;
-
-	{
-		std::lock_guard<std::mutex> lock( m_callbackLock );
-		for ( auto it = m_presentCallbacks.begin(); it != m_presentCallbacks.end(); ) {
-			const uintptr_t address = reinterpret_cast<uintptr_t>( *it );
-			it = address >= begin && address < end ? m_presentCallbacks.erase( it ) : std::next( it );
-		}
-	}
-
-	while ( m_dispatchingCallbacks.load() != 0 ) {
-		Sleep( 1 );
-	}
+	m_presentCallbacks.ReleaseModule( module );
 
 	std::lock_guard<std::mutex> render( m_renderLock );
 	if ( m_overlayReady ) {
@@ -629,16 +615,12 @@ void DX12Hook::OnResizeBuffers( IDXGISwapChain * swapChain ) {
 
 bool DX12Hook::AddCallback( PresentCallback callback ) {
 
-	std::lock_guard<std::mutex> lock( m_callbackLock );
-	return m_presentCallbacks.insert( callback ).second;
+	return m_presentCallbacks.Add( callback );
 }
 
-// Callbacks run outside the lock, so a plugin unregistering from DllMain under the loader lock never waits on plugin
-// code; ReleaseModule drains in-flight callbacks before a module is unloaded.
 bool DX12Hook::RemoveCallback( PresentCallback callback ) {
 
-	std::lock_guard<std::mutex> lock( m_callbackLock );
-	return m_presentCallbacks.erase( callback ) != 0;
+	return m_presentCallbacks.Remove( callback );
 }
 
 void DX12Hook::OnPresent( IDXGISwapChain * swapChain ) {
@@ -673,21 +655,7 @@ void DX12Hook::OnPresent( IDXGISwapChain * swapChain ) {
 		}
 	}
 
-	std::vector<PresentCallback> callbacks;
-	{
-		std::lock_guard<std::mutex> lock( m_callbackLock );
-		callbacks.assign( m_presentCallbacks.begin(), m_presentCallbacks.end() );
-		m_dispatchingCallbacks++;
-	}
-
-	for ( auto callback : callbacks ) {
-		{
-			std::lock_guard<std::mutex> lock( m_callbackLock );
-			if ( m_presentCallbacks.count( callback ) == 0 ) continue;
-		}
-		callback( swapChain );
-	}
-	m_dispatchingCallbacks--;
+	m_presentCallbacks.Dispatch( [swapChain]( PresentCallback callback ) { callback( swapChain ); } );
 }
 
 bool DX12Hook::UploadTexture( Sprite & sprite ) {

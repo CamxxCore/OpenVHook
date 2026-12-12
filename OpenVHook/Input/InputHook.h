@@ -23,6 +23,9 @@ namespace InputHook {
 	void					RegisterWndProcHandler( TWndProcFn function );
 	void					UnregisterWndProcHandler( TWndProcFn function );
 
+	// Drops the handlers that live in the module; call before unloading it.
+	void					ReleaseModule( HMODULE module );
+
 	static LRESULT APIENTRY WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam );
 
 	void WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);

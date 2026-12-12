@@ -2,6 +2,7 @@
 
 #include "..\..\SDK\inc\types.h"
 #include "..\Utility\Log.h"
+#include "..\Utility\CallbackList.h"
 #include "Overlay.h"
 
 #include <d3d11.h>
@@ -112,9 +113,9 @@ public:
 	int CreateTexture(const void *rgba, int width, int height, HMODULE owner) override;
 	bool UpdateTexture(int id, const void *rgba, int width, int height, HMODULE owner) override;
 	void DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a) override;
-    bool AddCallback(PresentCallback callback) override { return m_presentCallbacks.insert(callback).second; }
-    bool RemoveCallback(PresentCallback callback) override { return m_presentCallbacks.erase(callback) != 0; }
-	void ReleaseModule(HMODULE) override { }
+    bool AddCallback(PresentCallback callback) override { return m_presentCallbacks.Add(callback); }
+    bool RemoveCallback(PresentCallback callback) override { return m_presentCallbacks.Remove(callback); }
+	void ReleaseModule(HMODULE module) override;
 	void CreateTextures();
 	void ReloadTextures();
 
@@ -123,7 +124,7 @@ public:
     ID3D11DeviceContext*		m_pContext = nullptr;
 	ID3D11RenderTargetView*		m_pRenderTargetView = nullptr;
 	ID3D11Texture2D*			m_pRenderTargetTexture = nullptr;
-    std::set<PresentCallback>	m_presentCallbacks;
+    Utility::CallbackList<PresentCallback>	m_presentCallbacks;
 
     std::unique_ptr<PrimitiveBatch<VertexPositionColor>> m_pBatch;
 	std::unique_ptr<SpriteBatch> m_pSpriteBatch;

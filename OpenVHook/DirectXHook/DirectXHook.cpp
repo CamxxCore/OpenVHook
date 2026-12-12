@@ -15,10 +15,11 @@ uint64_t g_swapChainVtableCopy[0x40]{ };
 uint64_t** g_swapChainSlot = nullptr;
 
 
-// Textures
-std::unordered_map<int, std::wstring> g_pendingTextures;
-struct RegisteredTexture { OverlayTexture tex; int id; };
-struct TextureSource { int id; std::wstring name; };
+// Textures. Plugins create and draw them from script threads while the render thread loads and presents them.
+struct RegisteredTexture { OverlayTexture tex; int id; HMODULE owner; };
+struct TextureSource { int id; std::wstring name; HMODULE owner; };
+std::mutex g_textureLock;
+std::vector<TextureSource> g_pendingTextures;
 std::vector<RegisteredTexture> g_textures;
 std::vector<TextureSource> g_textureSources;
 int g_lastTextureId = 0;
@@ -183,6 +184,7 @@ void DX11Hook::Draw()
 	{
 		CreateTextures();
 
+		std::unique_lock<std::mutex> textures(g_textureLock);
 		if (!g_textures.empty())
 		{
 			m_pSpriteBatch->Begin(SpriteSortMode::SpriteSortMode_BackToFront, m_pCommonState->NonPremultiplied());
@@ -201,14 +203,15 @@ void DX11Hook::Draw()
 			if (m_restoreState)
                 m_stateSaver->RestoreSavedState();
 		}
+		textures.unlock();
 
-		for (auto & function : m_presentCallbacks) 
+		m_presentCallbacks.Dispatch([this](PresentCallback function)
 		{
 			m_restoreState = m_stateSaver->SaveCurrentState(m_pContext);
 			function(m_pSwapchain);
 			if (m_restoreState)
 				m_stateSaver->RestoreSavedState();
-		}
+		});
 	}
 }
 
@@ -225,26 +228,26 @@ Vector2 DX11Hook::GetResolution()
 
 void DX11Hook::CreateTextures()
 {
-	for (auto it = g_pendingTextures.begin(); it != g_pendingTextures.end(); ++it)
+	std::lock_guard<std::mutex> lock(g_textureLock);
+
+	for (const TextureSource& source : g_pendingTextures)
 	{
 		OverlayTexture t;
-		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, it->second.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
+		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, source.name.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
 		{
 			t.resource.As(&t.texture);
 			t.texture->GetDesc(&t.desc);
 			RegisteredTexture registered;
-			registered.id = it->first;
+			registered.id = source.id;
 			registered.tex = t;
+			registered.owner = source.owner;
 			g_textures.push_back(registered);
-			TextureSource source;
-			source.id = it->first;
-			source.name = it->second;
 			g_textureSources.push_back(source);
 		}
 		else
 		{
-			std::string string = Utility::WideToUtf8(it->second);
-			LOG_ERROR("Unable to Load Texture %s = %d", string.c_str(), it->first);
+			std::string string = Utility::WideToUtf8(source.name);
+			LOG_ERROR("Unable to Load Texture %s = %d", string.c_str(), source.id);
 		}
 	}
 
@@ -253,6 +256,8 @@ void DX11Hook::CreateTextures()
 
 void DX11Hook::ReloadTextures()
 {
+	std::lock_guard<std::mutex> lock(g_textureLock);
+
 	for (auto it : g_textureSources)
 	{
 		OverlayTexture t;
@@ -263,6 +268,7 @@ void DX11Hook::ReloadTextures()
 			RegisteredTexture registered;
 			registered.id = it.id;
 			registered.tex = t;
+			registered.owner = it.owner;
 			g_textures.push_back(registered);
 		}
 		else
@@ -273,7 +279,17 @@ void DX11Hook::ReloadTextures()
 	}
 }
 
-int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
+void DX11Hook::ReleaseModule(HMODULE module)
+{
+	m_presentCallbacks.ReleaseModule(module);
+
+	std::lock_guard<std::mutex> lock(g_textureLock);
+	std::erase_if(g_pendingTextures, [module](const TextureSource& source) { return source.owner == module; });
+	std::erase_if(g_textureSources, [module](const TextureSource& source) { return source.owner == module; });
+	std::erase_if(g_textures, [module](const RegisteredTexture& texture) { return texture.owner == module; });
+}
+
+int DX11Hook::CreateTexture(const char *texFileName, HMODULE owner)
 {
 	// convert the filename from UTF-8...
 	std::string fileNameStr = texFileName;
@@ -297,8 +313,8 @@ int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
 		return -1;
 	}
 
-	g_lastTextureId++;
-	g_pendingTextures[g_lastTextureId] = retFileName;
+	std::lock_guard<std::mutex> lock(g_textureLock);
+	g_pendingTextures.push_back({ ++g_lastTextureId, retFileName, owner });
 	return g_lastTextureId;
 }
 
@@ -316,6 +332,8 @@ bool DX11Hook::UpdateTexture(int, const void *, int, int, HMODULE)
 
 void DX11Hook::DrawTexture(int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY, float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a)
 {
+	std::lock_guard<std::mutex> lock(g_textureLock);
+
 	for (auto& t : g_textures)
 	{
 		if (t.id == id)
