@@ -1,9 +1,10 @@
 """Generates OpenVHook/Scripting/LegacyNativeMap.cpp.
 
 Pairs each Grand Theft Auto V native in SDK/inc/natives.h with the Grand Theft Auto VI native of the same name (or the
-rename listed in docs/gta6-port/sdk-convergence.json or tools/LegacyNativeAliases.json) and works out how the V argument slots become the VI ones. A
-pair is kept only when every V argument has a type-compatible VI slot in the same order and the result converts;
-a last flag or number that VI has no slot for is dropped.
+name whose Jenkins hash is the V native's 32-bit hash, or a rename listed in docs/gta6-port/sdk-convergence.json or
+tools/LegacyNativeAliases.json) and works out how the V argument slots become the VI ones. A pair is kept only when
+every V argument has a type-compatible VI slot in the same order and the result converts; a last flag or number
+that VI has no slot for is dropped.
 
 Run from anywhere: python tools/GenerateLegacyNativeMap.py [--report unmapped.tsv]
 """
@@ -37,6 +38,8 @@ V_ENTITY = {"Entity", "Ped", "Vehicle", "Object"}
 VI_GUID = {"Entity", "Ped", "Vehicle", "Object", "ScrGuid"}
 VI_INT = {"int", "BOOL", "Player", "Cam", "Volume", "Prompt", "ScrHandle", "Blip", "Interior", "ItemSet", "AnimScene",
           "FireId", "Pickup", "Hash32"}
+# The 32-bit hash a V native had before its 64-bit one, which is the Jenkins hash of its name.
+NAME_HASH = re.compile(r"// 0x[0-9A-F]{16} 0x([0-9A-F]{8})\s*$")
 PLACEHOLDER = re.compile(r"^(p|any|ref|f|b|i|vec|ped|entity|vehicle|object|hash|unk)?\d+$", re.IGNORECASE)
 
 
@@ -54,9 +57,21 @@ def parse(text):
             if parameter:
                 kind, label = re.match(r"(.+?)\s*(\w+)$", parameter).groups()
                 params.append((kind.replace(" ", "").replace("const", ""), label))
+        name_hash = NAME_HASH.search(line)
         natives.append({"name": name, "result": result.replace(" ", "").replace("const", ""), "params": params,
-                        "hash": int(native_hash, 16)})
+                        "hash": int(native_hash, 16), "name_hash": int(name_hash.group(1), 16) if name_hash else None})
     return natives
+
+
+def joaat(text):
+    value = 0
+    for byte in text.lower().encode("ascii"):
+        value = (value + byte) & 0xFFFFFFFF
+        value = (value + (value << 10)) & 0xFFFFFFFF
+        value ^= value >> 6
+    value = (value + (value << 3)) & 0xFFFFFFFF
+    value ^= value >> 11
+    return (value + (value << 15)) & 0xFFFFFFFF
 
 
 def match_step(v_type, vi_type):
@@ -203,6 +218,9 @@ def main():
     vi_text, v_text = NATIVES.read_text(encoding="ascii").split("\n#else\n", 1)
     v_natives, vi_natives = parse(v_text), parse(vi_text)
     vi_by_name = {n["name"]: n for n in vi_natives}
+    # A name the SDK marks as a guess with a leading underscore gives way to the native that has the name outright.
+    guesses_first = sorted(vi_natives, key=lambda n: not n["name"].startswith("_"))
+    vi_by_name_hash = {joaat(n["name"].lstrip("_")): n for n in guesses_first}
 
     renames = {}
     for pair in json.loads(CONVERGENCE.read_text(encoding="ascii"))["paired"]:
@@ -220,7 +238,8 @@ def main():
     notes = collections.Counter()
 
     for native in v_natives:
-        target = vi_by_name.get(native["name"]) or vi_by_name.get(renames.get(native["name"], ""))
+        target = (vi_by_name_hash.get(native["name_hash"]) or vi_by_name.get(native["name"])
+                  or vi_by_name.get(renames.get(native["name"], "")))
         if target is None:
             classes["unmapped: no VI native of that name"] += 1
             report.append((native["name"], "unmapped", "no VI native of that name"))
@@ -267,6 +286,8 @@ def main():
             notes["entity handle translated"] += 1
         if any(kind in (VECTOR, REF_VECTOR) for kind, _ in steps) or result == RESULT_VECTOR:
             notes["vector repacked"] += 1
+        if target is vi_by_name_hash.get(native["name_hash"]) and renamed:
+            notes["paired by the hash of the name"] += 1
         if any(kind == PLAYER_PED for kind, _ in steps):
             notes["player index replaced by the player's ped"] += 1
         if any(kind in (HASH, REF_HASH) for kind, _ in steps) or result == RESULT_HASH:
@@ -290,7 +311,8 @@ def main():
         lines.append("    {0x%016X, 0x%016X, %d, %d, LegacyResult::%s}, // %s"
                      % (hash_v, hash_vi, len(pool), len(steps), RESULT_NAMES[result], name))
         pool.extend((kind << 8) | index for kind, index in steps)
-    lines += ["};", "", "const int g_legacyNativeCount = %d;" % len(entries), "", "const uint16_t g_legacyNativeSteps[] = {"]
+    lines += ["};", "", "const int g_legacyNativeCount = %d;" % len(entries), ""]
+    lines.append("const uint16_t g_legacyNativeSteps[] = {")
     for start in range(0, len(pool), 16):
         lines.append("    " + ", ".join("0x%04X" % step for step in pool[start:start + 16]) + ",")
     lines += ["};", "", "const uint64_t g_legacyPlayerPedNative = 0x%016X;" % vi_by_name["GET_PLAYER_PED"]["hash"], ""]
