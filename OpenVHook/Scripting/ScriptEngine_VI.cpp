@@ -57,6 +57,12 @@ bool ScriptEngine_VI::Locate() {
 		return false;
 	}
 
+	// The engine's own entry for calling a script function; the active thread slot holds the object it is a method of.
+	m_callScriptFunction = pattern( "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 ? 48 89 CE 65 48 8B 0C 25" ).count( 1 ).get( 0 ).get<void>( 0 );
+	if ( m_callScriptFunction == nullptr ) {
+		LOG_WARNING( "Unable to find the script function call" );
+	}
+
 	const size_t natives = CollectNativeHandlers();
 	m_legacyNatives.SetPlayerPedNative( reinterpret_cast<NativeHandlerFunction>( GetKnownNative( g_legacyPlayerPedNative ) ) );
 	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
@@ -144,6 +150,39 @@ scrThread * ScriptEngine_VI::FindLiveThread() const {
 	return fallback;
 }
 
+void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, const scrThread * liveThread ) const {
+
+	// The script heap index sits 0x20 below the holder slot in this build's TLS block.
+	const uint32_t heap = ThreadLocalStorage::Get<uint32_t>( m_activeThreadTlsOffset - 0x20 );
+
+	if ( installed == nullptr ) {
+		LOG_PRINT( "Tick context: no engine thread holder, script heap %u, live thread %u", heap, liveThread->id );
+		return;
+	}
+
+	const uintptr_t base = GetGameImage().base;
+	void * const * const methods = *reinterpret_cast<void * const * const *>( installed );
+
+	MEMORY_BASIC_INFORMATION region = {};
+	const bool readable = methods != nullptr && VirtualQuery( methods, &region, sizeof( region ) ) != 0 && region.State == MEM_COMMIT
+		&& reinterpret_cast<uintptr_t>( region.BaseAddress ) + region.RegionSize >= reinterpret_cast<uintptr_t>( methods ) + 32 * sizeof( void * );
+	if ( !readable ) {
+		LOG_PRINT( "Tick context: engine thread holder %p has no method table, script heap %u, live thread %u", installed, heap, liveThread->id );
+		return;
+	}
+
+	int callSlot = -1;
+	for ( int i = 0; i < 32 && callSlot < 0 && m_callScriptFunction != nullptr; i++ ) {
+		if ( methods[i] == m_callScriptFunction ) {
+			callSlot = i;
+		}
+	}
+
+	LOG_PRINT( "Tick context: engine thread holder %p, methods +0x%llX, script function call in slot %d, slot 4 +0x%llX, script heap %u, active thread %u, live thread %u",
+		installed, reinterpret_cast<uintptr_t>( methods ) - base, callSlot, reinterpret_cast<uintptr_t>( methods[4] ) - base, heap,
+		installed->activeThread ? installed->activeThread->id : 0, liveThread->id );
+}
+
 // Natives read their command context through the TLS holder's active thread, so a live engine script thread is made
 // active for the plugin tick, through a holder on this frame when none is installed.
 void ScriptEngine_VI::Update( void * threads ) {
@@ -156,6 +195,11 @@ void ScriptEngine_VI::Update( void * threads ) {
 	if ( liveThread == nullptr ) {
 		engine.m_pluginThread->DoRun();
 		return;
+	}
+
+	if ( !engine.m_tickContextLogged ) {
+		engine.m_tickContextLogged = true;
+		engine.LogTickContext( holderSlot, liveThread );
 	}
 
 	ActiveThreadHolder tickHolder = {};

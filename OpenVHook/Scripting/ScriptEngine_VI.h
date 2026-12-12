@@ -42,6 +42,9 @@ private:
 
 	size_t						CollectNativeHandlers();
 	rage::six::scrThread *		FindLiveThread() const;
+
+	// Reports what the engine has at the active thread slot when plugins tick; a task-returning native calls into it.
+	void						LogTickContext( const rage::six::ActiveThreadHolder * installed, const rage::six::scrThread * liveThread ) const;
 	static void					Update( void * threads );
 
 	uint32_t									m_activeThreadTlsOffset = 0;
@@ -49,6 +52,8 @@ private:
 	rage::six::ThreadTableEntry **				m_threadTable = nullptr;
 
 	void( *m_updateAll )( void * threads ) = nullptr;
+	void *										m_callScriptFunction = nullptr;
+	bool										m_tickContextLogged = false;
 	ScriptThread *								m_pluginThread = nullptr;
 
 	SlotPools									m_pools;
