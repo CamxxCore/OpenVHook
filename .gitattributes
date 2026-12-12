@@ -1,0 +1,9 @@
+* text=auto eol=crlf
+
+*.lib binary
+*.dll binary
+*.asi binary
+*.exe binary
+*.png binary
+*.jpg binary
+*.ico binary
