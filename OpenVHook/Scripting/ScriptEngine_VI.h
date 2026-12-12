@@ -48,8 +48,40 @@ private:
 
 	static int64_t				OnCallScriptFunction( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount );
 
-	// Reports the first call the engine makes into each script program.
-	void						LogScriptCall( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, uint32_t resultCount );
+	// Reports the first call the engine makes into each script program, and keeps the program the test calls into.
+	void						ObserveScriptCall( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, uint32_t resultCount );
+
+	typedef uint32_t *( *EnterScriptHeap )( uint32_t * scope, uint32_t heap );
+	typedef int64_t( *LeaveScriptHeap )( uint32_t * scope );
+	typedef int64_t( *PinScriptObject )( uint32_t * holder, void * object );
+	typedef int64_t( *UnpinScriptObject )( uint32_t * holder );
+	typedef char( *GetOwningScript )( uint32_t * script );
+
+	// OPENVHOOK_VI_PED_TEST turns this on: F9 creates a ped beside the player through the game's own script function,
+	// which is how a native that returns a task can be called. The plugin tick asks; a script VM thread answers.
+	struct PedCreationTest {
+		enum Stage { Idle, Requested, Waiting };
+
+		bool					enabled = false;
+		bool					keyDown = false;
+		std::atomic<int>		stage{ Idle };
+		std::atomic_flag		busy = ATOMIC_FLAG_INIT;
+		uint64_t				model = 0;
+		uint64_t				positionXY = 0;
+		uint64_t				positionZ = 0;
+		uint64_t				heading = 0;
+		uint64_t				deadline = 0;
+		bool					waitLogged = false;
+		uint64_t				task = 0;
+		uint32_t				pin[4] = {};
+	};
+
+	bool						CallEngineNative( uint64_t hash, uint64_t * slots, uint32_t argCount );
+	void						RequestPedCreation();
+	void						RunPedCreationTest( void * vmThread );
+	void						StartPedCreation( void * vmThread );
+	void						PollPedCreation();
+	void						EndPedCreation();
 
 	// Reports what the engine has at the active thread slot when plugins tick; a task-returning native calls into it.
 	void						LogTickContext( const rage::six::ActiveThreadHolder * installed, const rage::six::scrThread * liveThread ) const;
@@ -67,6 +99,13 @@ private:
 	std::atomic<uint32_t>						m_loggedPrograms[MaxLoggedPrograms] = {};
 	std::atomic<int>							m_loggedProgramCount{ 0 };
 	bool										m_tickContextLogged = false;
+	EnterScriptHeap								m_enterScriptHeap = nullptr;
+	LeaveScriptHeap								m_leaveScriptHeap = nullptr;
+	PinScriptObject								m_pinScriptObject = nullptr;
+	UnpinScriptObject							m_unpinScriptObject = nullptr;
+	GetOwningScript								m_getOwningScript = nullptr;
+	std::atomic<void *>							m_nativeProgram{ nullptr };
+	PedCreationTest								m_pedTest;
 	ScriptThread *								m_pluginThread = nullptr;
 
 	SlotPools									m_pools;
