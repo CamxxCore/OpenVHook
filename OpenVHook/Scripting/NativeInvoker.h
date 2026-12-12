@@ -50,8 +50,6 @@ public:
 		intptr_t * returnValues = (intptr_t*)m_pReturn;
 		return *(T*)&returnValues[idx];
 	}
-
-	static void(*SetVectorResults)(scrNativeCallContext*);
 };
 
 class NativeContext : public scrNativeCallContext {
@@ -100,10 +98,5 @@ public:
 		memset(m_TempStack, 0, sizeof(m_TempStack));
 	}
 };
-
-#define fullHashMapCount 6354
-#define fullHashMapDepth 24
-
-extern uint64_t fullHashMap[fullHashMapCount][fullHashMapDepth];
 
 #endif // __NATIVE_INVOKER_H__

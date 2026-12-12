@@ -283,7 +283,7 @@ void DX11Hook::ReloadTextures()
 	}
 }
 
-int DX11Hook::CreateTexture(const char *texFileName)
+int DX11Hook::CreateTexture(const char *texFileName, HMODULE)
 {
 	// convert the filename from UTF-8...
 	std::string fileNameStr = texFileName;

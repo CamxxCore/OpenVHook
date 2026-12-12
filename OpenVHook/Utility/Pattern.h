@@ -2,6 +2,7 @@
 #define __PATTERN_H__
 
 #include "..\OpenVHook.h"
+#include "GameImage.h"
 #include "Log.h"
 
 // from boost someplace
@@ -166,6 +167,22 @@ namespace Utility {
 		// define a hint
 		static void hint( uint64_t hash, uintptr_t address );
 	};
+
+	// Target of the rel32 operand at operandOffset in the only match of a signature, moved on by trailingBytes when the
+	// instruction continues past the operand. Logs and returns null when the title lacks the signature.
+	template<typename T>
+	T * LocateOperand( const char * name, const std::string & signature, int operandOffset, int trailingBytes = 0 ) {
+
+		char * target = pattern( signature ).count( 1 ).get( 0 ).resolve<char>( operandOffset );
+		if ( target == nullptr ) {
+			LOG_ERROR( "Unable to find %s", name );
+			return nullptr;
+		}
+
+		target += trailingBytes;
+		LOG_DEBUG( "%s\t 0x%p (0x%.8X)", name, target, static_cast<uint32_t>( reinterpret_cast<uintptr_t>( target ) - GetGameImage().base ) );
+		return reinterpret_cast<T *>( target );
+	}
 }
 
 #endif // __PATTERN_H__

@@ -2,86 +2,55 @@
 #define __SCRIPT_ENGINE_H__
 
 #include "..\OpenVHook.h"
+#include "..\DirectXHook\Overlay.h"
 
-#include "ScriptThread.h"
-#include "pgCollection.h"
 #include "NativeInvoker.h"
 #include "Pools.h"
 
-struct GlobalTable
-{
-	__int64** GlobalBasePtr;
-	__int64* AddressOf(int index) const { return &(GlobalBasePtr[index >> 18 & 0x3F][index & 0x3FFFF]); }
-	bool IsInitialised()const { return *GlobalBasePtr != NULL; }
-};
+class ScriptThread;
 
-extern GlobalTable globalTable;
-
-extern CPools pools;
-
-extern int gameVersion;
-
-enum eGameState {
-	GameStatePlaying,
-	GameStateIntro,
-	GameStateLicenseShit = 3,
-	GameStateMainMenu = 5,
-	GameStateLoadingSP_MP = 6
-};
-
-class scriptHandlerMgr {
-public:
-
-	virtual ~scriptHandlerMgr();
-	virtual void _Function1() = 0;
-	virtual void _Function2() = 0;
-	virtual void _Function3() = 0;
-	virtual void _Function4() = 0;
-	virtual void _Function5() = 0;
-	virtual void _Function6() = 0;
-	virtual void _Function7() = 0;
-	virtual void _Function8() = 0;
-	virtual void _Function9() = 0;
-	virtual void AttachScript( scrThread * thread ) = 0;
-};
-
+// RAGE's script runtime as a plugin script sees it, answered the same way by every supported version of the engine.
+// Where a version has nothing to give, the call returns the empty result documented here instead of failing.
 class ScriptEngine {
 public:
 
-	static bool Initialize();
-
-	static pgPtrCollection<ScriptThread> * GetThreadCollection();
-
-	static scriptHandlerMgr * GetScriptHandleMgr();
-
-	// Gets the active thread
-	static scrThread * GetActiveThread();
-
-	// Sets the currently running thread
-	static void SetActiveThread( scrThread * thread );
-
-	// Adds a precreated custom thread to the runtime and starts it
-	static void CreateThread( ScriptThread * thread );
-
-	// Remove all threads created by ScriptEngine::CreateThread
-	static void RemoveAllThreads();
-
-	// Native function handler type
 	typedef void( __cdecl * NativeHandler )( scrNativeCallContext * context );
 
-	// Gets a native function handler
-	static NativeHandler GetNativeHandler( uint64_t oldHash );
+	// The engine version of the running title; waits until the title has been identified.
+	static ScriptEngine &	Get();
 
-	// Calls a native handler with the context's arguments and returns a pointer to its results
-	static uint64_t * CallNative( NativeHandler handler, NativeContext * context );
+	// Locates the script runtime in the running title. Until it succeeds natives resolve to null and no globals or entities are found.
+	virtual bool			Initialize() = 0;
 
-	static uint64_t GetNewHashFromOldHash( uint64_t oldHash );
+	// Has the title run the thread's DoRun once per script update, after its own scripts.
+	virtual void			AttachThread( ScriptThread * thread ) = 0;
 
-	static eGameState GetGameState();
+	// Whether the title is in a state where scripts may start.
+	virtual bool			IsPlaying() const = 0;
 
-	static int GetGameVersion();
+	// Index into the SDK's eGameVersion; -1 for a build or title that has no entry there.
+	virtual int				GetGameVersion() const = 0;
 
-	static int GameVersionToSearchDepth(int gameVersion);
+	// Null when the title has no native with that hash.
+	virtual NativeHandler	GetNativeHandler( uint64_t hash ) = 0;
+
+	// Calls a native handler with the context's arguments and returns a pointer to its results.
+	virtual uint64_t *		CallNative( NativeHandler handler, NativeContext * context ) = 0;
+
+	// Null when the title's script globals cannot be reached.
+	virtual uint64_t *		GetGlobal( int index ) = 0;
+
+	// Null for a handle that names no live entity.
+	virtual uint8_t *		GetEntityAddress( int handle ) = 0;
+
+	// Writes up to maxHandles script handles of live entities and returns how many; 0 for a kind the title does not pool.
+	virtual int				GetEntities( EntityKind kind, int * handles, int maxHandles ) = 0;
+
+	virtual Overlay &		GetOverlay() = 0;
+
+protected:
+
+	~ScriptEngine() = default;
 };
 
 #endif // __SCRIPT_ENGINE_H__

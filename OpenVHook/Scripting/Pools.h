@@ -3,67 +3,55 @@
 #include "..\OpenVHook.h"
 #include "Types.h"
 
-// Grand Theft Auto VI slot pools, located by the pool-name hash their initialiser passes to
-// fwConfigManager::GetSizeOfPool.
-enum class SlotPoolId
+enum class EntityKind
 {
-	Vehicles,
-	Peds,
-	Objects,
-	Count,
+	Vehicle,
+	Ped,
+	Object,
+	Pickup,
 };
 
-class CPools
+// Grand Theft Auto V entity pools.
+class EntityPools
 {
-	SlotPool **				m_pSlotPools[static_cast<int>(SlotPoolId::Count)] = {};
-
-	fwPool<EntityRef> **	m_pEntityPool = 0;
-	VehiclePool ***			m_pVehiclePool = 0;
-	GenericPool **			m_pPedPool = 0;
-	GenericPool **			m_pObjectPool = 0;
-	GenericPool **			m_pPickupsPool = 0;
-
-	int(*m_AddressToEntity)(int64_t) = nullptr;
-	
 public:
-	bool Initialize();
+	bool		Initialize();
 
-	bool InitializeSlotPools();
+	uint8_t *	FindObject(int handle) const;
+	int			CollectHandles(EntityKind kind, int * handles, int maxHandles) const;
 
-	SlotPool * GetSlotPool(SlotPoolId id) const {
-		SlotPool ** slot = m_pSlotPools[static_cast<int>(id)];
-		return slot ? *slot : nullptr;
-	}
-
-	int CollectSlotPoolHandles(SlotPoolId id, uint32_t typeCode, int * handles, int maxHandles) const;
-
-	uint8_t * FindSlotPoolObject(int32_t handle) const;
-
+private:
 	bool IsReady() const {
 		return m_AddressToEntity && m_pEntityPool && m_pVehiclePool && m_pPedPool && m_pObjectPool && m_pPickupsPool;
 	}
 
-	inline int AddressToEntity(int64_t i) const {
-		return m_AddressToEntity(i);
+	template<typename Pool>
+	int Collect(Pool * pool, int * handles, int maxHandles) const;
+
+	fwPool<EntityRef> **	m_pEntityPool = nullptr;
+	VehiclePool ***			m_pVehiclePool = nullptr;
+	GenericPool **			m_pPedPool = nullptr;
+	GenericPool **			m_pObjectPool = nullptr;
+	GenericPool **			m_pPickupsPool = nullptr;
+
+	int(*m_AddressToEntity)(int64_t) = nullptr;
+};
+
+// Grand Theft Auto VI slot pools, located by the pool-name hash their initialiser passes to
+// fwConfigManager::GetSizeOfPool. The title has no pickup pool of its own.
+class SlotPools
+{
+public:
+	bool		Initialize();
+
+	uint8_t *	FindObject(int32_t handle) const;
+	int			CollectHandles(EntityKind kind, int * handles, int maxHandles) const;
+
+private:
+	const SlotPool * Get(EntityKind kind) const {
+		SlotPool ** slot = kind < EntityKind::Pickup ? m_pSlotPools[static_cast<int>(kind)] : nullptr;
+		return slot ? *slot : nullptr;
 	}
 
-	fwPool<EntityRef> * GetEntityPool() const {
-		return *m_pEntityPool;
-	}
-
-	VehiclePool * GetVehiclePool() const {
-		return **m_pVehiclePool;
-	}
-
-	GenericPool * GetPedPool() const {
-		return *m_pPedPool;
-	}
-
-	GenericPool * GetObjectsPool() const {
-		return *m_pObjectPool;
-	}
-
-	GenericPool * GetPickupsPool() const {
-		return *m_pPickupsPool;
-	}
+	SlotPool **	m_pSlotPools[static_cast<int>(EntityKind::Pickup)] = {};
 };

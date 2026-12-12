@@ -11,8 +11,14 @@
     <ClCompile Include="Scripting\ScriptEngine.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\NativeInvoker.cpp">
-      <Filter>Scripting\Native Invoker</Filter>
+    <ClCompile Include="Scripting\RageV.cpp">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Scripting\RageVI.cpp">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Scripting\GameBuild.cpp">
+      <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
     <ClCompile Include="Scripting\ScriptManager.cpp">
       <Filter>Scripting\Script Manager</Filter>
@@ -121,6 +127,18 @@
     <ClInclude Include="Scripting\ScriptThread.h">
       <Filter>Scripting\Script Thread</Filter>
     </ClInclude>
+    <ClInclude Include="Scripting\RageV.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\RageVI.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\GameBuild.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\NativeHashMap.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
     <ClInclude Include="Scripting\ScriptEngine.h">
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
@@ -157,6 +175,7 @@
     <ClInclude Include="Utility\ThreadLocalStorage.h">
       <Filter>Utility\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="DirectXHook\Overlay.h" />
     <ClInclude Include="DirectXHook\DX12Hook.h">
       <Filter>DirectXHook</Filter>
     </ClInclude>

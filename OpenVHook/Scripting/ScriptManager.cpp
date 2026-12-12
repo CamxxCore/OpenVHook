@@ -3,19 +3,16 @@
 #include "..\Utility\Log.h"
 #include "..\Utility\General.h"
 #include "..\Utility\GameImage.h"
-#include "..\DirectXHook\DirectXHook.h"
-#include "..\DirectXHook\DX12Hook.h"
-#include "Types.h"
 #include "..\Input\InputHook.h"
 
 #include <intrin.h>
 
 using namespace Utility;
 
-#pragma comment(lib, "winmm.lib")
 #define DLL_EXPORT __declspec( dllexport )
 
-enum eGameVersion;
+// Declared by the SDK; named here only for the exported signature of getGameVersion.
+enum eGameVersion : int;
 
 ScriptManagerThread g_ScriptManagerThread;
 
@@ -23,7 +20,8 @@ ScriptManagerThread g_ScriptManagerThread;
 static thread_local HANDLE	mainFiber;
 static Script *				currentScript;
 
-std::mutex mutex;
+// Guards the script registry.
+static std::mutex registryMutex;
 
 // Held for a whole tick and for plugin reloads, so a plugin is never unloaded while one of its fibers can run. Scripts
 // never take it, so they can still register and unregister scripts through the registry mutex.
@@ -55,7 +53,7 @@ void Script::Tick() {
 		currentScript = nullptr;
 	}
 
-	else if (ScriptEngine::GetGameState() == GameStatePlaying) {
+	else if (ScriptEngine::Get().IsPlaying()) {
 
 		scriptFiber = CreateFiber(NULL, [](LPVOID handler) {
 			Script * script = reinterpret_cast<Script*>( handler );
@@ -96,7 +94,7 @@ void ScriptManagerThread::DoRun() {
 
 	scriptMap thisIterScripts;
 	{
-		std::unique_lock<std::mutex> lock(mutex);
+		std::unique_lock<std::mutex> lock(registryMutex);
 		thisIterScripts = m_scripts;
 	}
 
@@ -222,17 +220,17 @@ void ScriptManagerThread::FreeScripts() {
 
 	scriptMap tempScripts;
 	{
-		std::unique_lock<std::mutex> lock(mutex);
+		std::unique_lock<std::mutex> lock(registryMutex);
 		tempScripts = m_scripts;
 	}
 
 	// Present callbacks and textures are released here, outside the loader lock FreeLibrary holds while the plugin detaches.
 	for (auto && pair : tempScripts) {
-		g_D3D12Hook.ReleaseModule( pair.first );
+		ScriptEngine::Get().GetOverlay().ReleaseModule( pair.first );
 		FreeLibrary( pair.first );
 	}
 
-	std::unique_lock<std::mutex> lock(mutex);
+	std::unique_lock<std::mutex> lock(registryMutex);
 	m_scripts.clear();
 	m_scriptNames.clear();
 	m_pluginsLoaded = false;
@@ -245,7 +243,7 @@ size_t ScriptManagerThread::Count()
 
 void ScriptManagerThread::AddScript( HMODULE module, void( *fn )( ) ) {
 	
-	std::unique_lock<std::mutex> lock(mutex); 
+	std::unique_lock<std::mutex> lock(registryMutex); 
 
 	const std::string moduleName = GetModuleFullName( module );
 	const std::string shortName = GetFilename(moduleName);
@@ -268,7 +266,7 @@ void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 
 	HMODULE module = NULL;
 	{
-		std::unique_lock<std::mutex> lock(mutex);
+		std::unique_lock<std::mutex> lock(registryMutex);
 		for (auto & pair : m_scripts) {
 			for (auto & script : pair.second) {
 				if (script->GetCallbackFunction() == fn) {
@@ -285,7 +283,7 @@ void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 
 void ScriptManagerThread::RemoveScript( HMODULE module ) {
 
-	std::unique_lock<std::mutex> lock(mutex);
+	std::unique_lock<std::mutex> lock(registryMutex);
 
 	auto pair = m_scripts.find( module );
 	if ( pair == m_scripts.end() ) {
@@ -331,9 +329,10 @@ void DLL_EXPORT scriptUnregister( HMODULE module ) {
 
 eGameVersion DLL_EXPORT getGameVersion() {
 
-	return (eGameVersion)gameVersion;
+	return static_cast<eGameVersion>( ScriptEngine::Get().GetGameVersion() );
 }
 
+// A native call is nativeInit, any number of nativePush64, then nativeCall.
 static ScriptManagerContext g_context;
 static uint64_t g_hash;
 
@@ -348,67 +347,23 @@ void DLL_EXPORT nativePush64( uint64_t value ) {
 	g_context.Push( value );
 }
 
-#if _DEBUG
-uint64_t* nativeCallWithLog()
-{
-	// copy args, which will be overwritten by result
-	auto args = new uint64_t[g_context.GetArgumentCount()];
-	for (int i = 0; i < g_context.GetArgumentCount(); i++)
-	{
-		args[i] = g_context.GetArgument<uint64_t>(i);
-	}
-	bool has_exception = false;
-	uint64_t result = 0;
-
-	auto fn = ScriptEngine::GetNativeHandler( g_hash );
-
-	if ( fn != 0 ) {
-
-		__try {
-
-			result = *ScriptEngine::CallNative( fn, &g_context );
-		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			has_exception = true;
-			// zero result on exception so we can possibly handle it in script
-			g_context.ClearResult();
-		}
-	}
-	
-	char logData[1024]{};
-	int loglen =snprintf(logData, sizeof(logData), "nativeCall: oldHash:0x%016llX, Exception:%d, Result:0x%016llX, Args: ", g_hash, has_exception, result);
-	for (int i = 0; i<g_context.GetArgumentCount(); i++)
-	{
-		int extra_len = snprintf(logData + loglen, sizeof(logData) - loglen, "%llu, ", args[i]);
-		loglen += extra_len;
-	}
-	delete[] args;
-	LOG_FILE(logData);
-
-	return reinterpret_cast<uint64_t*>( g_context.GetResultPointer() );
-}
-#endif
-
+// A native the running engine version lacks, or one that faults, yields a zeroed result.
 DLL_EXPORT uint64_t * nativeCall() {
 
-#if _DEBUG && 0
-	return nativeCallWithLog();
-#endif
+	ScriptEngine & engine = ScriptEngine::Get();
+	const ScriptEngine::NativeHandler handler = engine.GetNativeHandler( g_hash );
 
-	auto fn = ScriptEngine::GetNativeHandler( g_hash );
-
-	if ( fn != 0 ) {
+	if ( handler != nullptr ) {
 
 		__try {
 
-			return ScriptEngine::CallNative( fn, &g_context );
+			return engine.CallNative( handler, &g_context );
 		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			LOG_ERROR( "Error in nativeCall: oldHash=>handler(a1, ...): %p=>%p(%x)", g_hash, fn, g_context.GetArgument<uint64_t>(0));
-			
-			// zero result on exception so we can possibly handle it in script
-			g_context.ClearResult();
+			LOG_ERROR( "Error in nativeCall: hash=>handler(a1, ...): %p=>%p(%x)", g_hash, handler, g_context.GetArgument<uint64_t>(0));
 		}
 	}
 
+	g_context.ClearResult();
 	return reinterpret_cast<uint64_t*>( g_context.GetResultPointer() );
 }
 
@@ -445,123 +400,40 @@ void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL 
 
 DLL_EXPORT uint64_t* getGlobalPtr(int index)
 {
-	if (globalTable.GlobalBasePtr == nullptr) {
-		return nullptr;
-	}
-
-	return (uint64_t*)globalTable.AddressOf(index);
+	return ScriptEngine::Get().GetGlobal(index);
 }
 
 BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
 
-	if (GetGameImage().id == GameId::GTAVI) {
-		return handle != -1 ? pools.FindSlotPoolObject(handle) : nullptr;
-	}
-
-	if (!pools.IsReady()) {
-		return nullptr;
-	}
-
-	if (handle != -1)
-	{
-		int index = handle >> 8;
-
-		auto entityPool = pools.GetEntityPool();
-
-		if (index < entityPool->m_count && entityPool->m_bitMap[index] == (handle & 0xFF))
-		{
-			auto result = entityPool->m_pData[index];
-
-			return (BYTE*)result.m_pEntity;
-		}
-	}
-
-	return NULL;
-}
-
-// Writes the script handles of a pool's live entities into array and returns how many it wrote.
-template<typename Pool>
-static int CollectPoolEntities(Pool * pool, int * array, int arraySize) {
-
-	const int slots = pool->m_count;
-
-	int count = 0;
-	for (int i = 0; i < slots && count < arraySize; i++)
-	{
-		if (uint64_t addr = pool->getAddress(i))
-		{
-			if (int entity = pools.AddressToEntity(addr))
-			{
-				array[count++] = entity;
-			}
-		}
-	}
-
-	return count;
+	return ScriptEngine::Get().GetEntityAddress(handle);
 }
 
 int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 
-	if (GetGameImage().id == GameId::GTAVI) {
-		return pools.CollectSlotPoolHandles(SlotPoolId::Vehicles, ScriptHandleGTA::TypeVehicle, array, arraySize);
-	}
-
-	if (!pools.IsReady()) {
-		return 0;
-	}
-
-	return CollectPoolEntities(pools.GetVehiclePool(), array, arraySize);
+	return ScriptEngine::Get().GetEntities(EntityKind::Vehicle, array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
 
-	if (GetGameImage().id == GameId::GTAVI) {
-		return pools.CollectSlotPoolHandles(SlotPoolId::Peds, ScriptHandleGTA::TypePed, array, arraySize);
-	}
-
-	if (!pools.IsReady()) {
-		return 0;
-	}
-
-	return CollectPoolEntities(pools.GetPedPool(), array, arraySize);
+	return ScriptEngine::Get().GetEntities(EntityKind::Ped, array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
 
-	if (GetGameImage().id == GameId::GTAVI) {
-		return pools.CollectSlotPoolHandles(SlotPoolId::Objects, ScriptHandleGTA::TypeObject, array, arraySize);
-	}
-
-	if (!pools.IsReady()) {
-		return 0;
-	}
-
-	return CollectPoolEntities(pools.GetObjectsPool(), array, arraySize);
+	return ScriptEngine::Get().GetEntities(EntityKind::Object, array, arraySize);
 }
 
 int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
 
-	if (!pools.IsReady()) {
-		return 0;
-	}
-
-	return CollectPoolEntities(pools.GetPickupsPool(), array, arraySize);
+	return ScriptEngine::Get().GetEntities(EntityKind::Pickup, array, arraySize);
 }
 
-static bool UsesD3D12() {
-
-	return GetGameImage().id == GameId::GTAVI;
-}
-
+// A texture belongs to the module that created it and is released with it.
 DLL_EXPORT int createTexture(const char* fileName)
 {
-	if (UsesD3D12()) {
-		HMODULE caller = NULL;
-		GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(_ReturnAddress()), &caller);
-		return g_D3D12Hook.CreateTexture(fileName, caller);
-	}
-
-	return g_D3DHook.CreateTexture(fileName);
+	HMODULE caller = NULL;
+	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(_ReturnAddress()), &caller);
+	return ScriptEngine::Get().GetOverlay().CreateTexture(fileName, caller);
 }
 
 DLL_EXPORT void drawTexture(int id, int index, int level, int time,
@@ -569,46 +441,28 @@ DLL_EXPORT void drawTexture(int id, int index, int level, int time,
 	float posX, float posY, float rotation, float screenHeightScaleFactor,
 	float r, float g, float b, float a)
 {
-	if (UsesD3D12()) {
-		g_D3D12Hook.DrawTexture(id, index, level, time, sizeX, sizeY, centerX, centerY,
-			posX, posY, rotation, screenHeightScaleFactor, r, g, b, a);
-		return;
-	}
-
-	g_D3DHook.DrawTexture(id, index, level, time,
+	ScriptEngine::Get().GetOverlay().DrawTexture(id, index, level, time,
 		sizeX, sizeY, centerX, centerY,
 		posX, posY, rotation, screenHeightScaleFactor,
 		r, g, b, a);
 }
 
-/*Input*/
-DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function) 
+DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function)
 {
 	InputHook::RegisterWndProcHandler(function);
 }
 
-DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function) 
+DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function)
 {
 	InputHook::UnregisterWndProcHandler(function);
 }
 
-/* D3d SwapChain */
 DLL_EXPORT void presentCallbackRegister(PresentCallback cb)
 {
-	if (UsesD3D12()) {
-		g_D3D12Hook.AddCallback(cb);
-		return;
-	}
-
-	g_D3DHook.AddCallback(cb);
+	ScriptEngine::Get().GetOverlay().AddCallback(cb);
 }
 
 DLL_EXPORT void presentCallbackUnregister(PresentCallback cb)
 {
-	if (UsesD3D12()) {
-		g_D3D12Hook.RemoveCallback(cb);
-		return;
-	}
-
-	g_D3DHook.RemoveCallback(cb);
+	ScriptEngine::Get().GetOverlay().RemoveCallback(cb);
 }
