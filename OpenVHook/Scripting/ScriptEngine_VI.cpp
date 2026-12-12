@@ -16,11 +16,7 @@ ScriptEngine_VI & ScriptEngine_VI::Instance() {
 	return engine;
 }
 
-bool ScriptEngine_VI::Initialize() {
-
-	if ( !g_d3d12Hook.InitializeHooks() ) {
-		LOG_ERROR( "Failed to initialize Direct3D 12 hooks" );
-	}
+bool ScriptEngine_VI::Locate() {
 
 	if ( FindPattern<uint32_t>( "handleEpoch", "8B 0D ? ? ? ? C1 E1 16 8D AC 08", 2 ) == nullptr ) {
 		return false;
@@ -115,10 +111,10 @@ size_t ScriptEngine_VI::CollectNativeHandlers() {
 			start = address;
 		}
 
-		m_handlers.emplace( hash, reinterpret_cast<NativeHandler>( start ) );
+		AddNative( hash, reinterpret_cast<NativeHandler>( start ) );
 	}
 
-	return m_handlers.size();
+	return GetNativeCount();
 }
 
 scrThread * ScriptEngine_VI::FindLiveThread() const {
@@ -171,24 +167,16 @@ void ScriptEngine_VI::Update( void * threads ) {
 	holderSlot = savedHolder;
 }
 
-void ScriptEngine_VI::AttachThread( ScriptThread * thread ) {
+bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
 
 	m_pluginThread = thread;
-	if ( m_updateAll == nullptr || !CreateHook( m_updateAll, &Update ) || !ApplyHooks() ) {
-		LOG_ERROR( "Unable to hook scrThread::UpdateAll" );
-	}
+	return m_updateAll != nullptr && CreateHook( m_updateAll, &Update ) && ApplyHooks();
 }
 
-ScriptEngine::NativeHandler ScriptEngine_VI::GetNativeHandler( uint64_t hash ) {
+uint64_t * ScriptEngine_VI::InvokeNative( NativeHandler handler, NativeContext & context ) {
 
-	auto found = m_handlers.find( hash );
-	return found != m_handlers.end() ? found->second : nullptr;
-}
-
-uint64_t * ScriptEngine_VI::CallNative( NativeHandler handler, NativeContext * context ) {
-
-	auto args = reinterpret_cast<uint64_t *>( context->GetArgumentPointer() );
-	NativeFrame frame = { args, args + context->GetArgumentCount(), static_cast<uint32_t>( context->GetArgumentCount() ), 0 };
+	auto args = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
+	NativeFrame frame = { args, args + context.GetArgumentCount(), static_cast<uint32_t>( context.GetArgumentCount() ), 0 };
 	reinterpret_cast<NativeHandlerFunction>( handler )( &frame );
 	return reinterpret_cast<uint64_t *>( frame.results );
 }

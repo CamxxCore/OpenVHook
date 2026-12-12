@@ -10,19 +10,21 @@ public:
 
 	static ScriptEngine_VI &	Instance();
 
-	bool						Initialize() override;
-	void						AttachThread( ScriptThread * thread ) override;
 	bool						IsPlaying() const override { return true; }
 	int							GetGameVersion() const override { return -1; }
-
-	NativeHandler				GetNativeHandler( uint64_t hash ) override;
-	uint64_t *					CallNative( NativeHandler handler, NativeContext * context ) override;
-
 	uint64_t *					GetGlobal( int ) override { return nullptr; }
-	uint8_t *					GetEntityAddress( int handle ) override { return handle != -1 ? m_pools.FindObject( handle ) : nullptr; }
 	int							GetEntities( EntityKind kind, int * handles, int maxHandles ) override { return m_pools.CollectHandles( kind, handles, maxHandles ); }
-
 	Overlay &					GetOverlay() override;
+
+protected:
+
+	bool						Locate() override;
+	bool						InstallThread( ScriptThread * thread ) override;
+
+	// Every native is collected while locating, so there is nothing further to find.
+	NativeHandler				FindNative( uint64_t ) override { return nullptr; }
+	uint64_t *					InvokeNative( NativeHandler handler, NativeContext & context ) override;
+	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
 
 private:
 
@@ -39,6 +41,5 @@ private:
 	void( *m_updateAll )( void * threads ) = nullptr;
 	ScriptThread *								m_pluginThread = nullptr;
 
-	std::unordered_map<uint64_t, NativeHandler>	m_handlers;
 	SlotPools									m_pools;
 };

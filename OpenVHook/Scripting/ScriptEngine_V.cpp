@@ -33,12 +33,7 @@ ScriptEngine_V::ScriptEngine_V()
 	, m_hashMapDepth( GameBuild::HashMapDepth( m_version ) ) {
 }
 
-bool ScriptEngine_V::Initialize() {
-
-	if ( !g_d3d11Hook.InitializeHooks() ) {
-		LOG_ERROR( "Failed to initialize Direct3D 11 hooks" );
-		return false;
-	}
+bool ScriptEngine_V::Locate() {
 
 	// The launcher check and the legal notice.
 	FillWithNops( "E8 ? ? ? ? 84 C0 75 0C B2 01 B9 2F", 21 );
@@ -81,7 +76,7 @@ bool ScriptEngine_V::Initialize() {
 	return true;
 }
 
-void ScriptEngine_V::AttachThread( ScriptThread * thread ) {
+bool ScriptEngine_V::InstallThread( ScriptThread * thread ) {
 
 	int slot = 0;
 	for ( auto & itThread : *m_threads ) {
@@ -95,7 +90,7 @@ void ScriptEngine_V::AttachThread( ScriptThread * thread ) {
 
 	if ( slot == m_threads->GetCount() ) {
 		LOG_ERROR( "No free script thread slot" );
-		return;
+		return false;
 	}
 
 	thread->Reset( ( *m_threadCount ) + 1, nullptr, 0 );
@@ -112,6 +107,7 @@ void ScriptEngine_V::AttachThread( ScriptThread * thread ) {
 	( *m_threads )[static_cast<uint16_t>( slot )] = thread;
 
 	LOG_DEBUG( "Created thread, id %d", thread->GetId() );
+	return true;
 }
 
 scrThread *& ScriptEngine_V::ActiveThread() {
@@ -124,16 +120,7 @@ bool ScriptEngine_V::IsPlaying() const {
 	return m_gameState == nullptr || *m_gameState == GameStatePlaying;
 }
 
-ScriptEngine::NativeHandler ScriptEngine_V::GetNativeHandler( uint64_t oldHash ) {
-
-	auto cached = m_handlers.find( oldHash );
-	if ( cached != m_handlers.end() ) {
-		return cached->second;
-	}
-
-	if ( m_registrations == nullptr ) {
-		return nullptr;
-	}
+ScriptEngine::NativeHandler ScriptEngine_V::FindNative( uint64_t oldHash ) {
 
 	NativeHandler handler = nullptr;
 
@@ -151,19 +138,18 @@ ScriptEngine::NativeHandler ScriptEngine_V::GetNativeHandler( uint64_t oldHash )
 		}
 	}
 
-	m_handlers[oldHash] = handler;
 	return handler;
 }
 
-uint64_t * ScriptEngine_V::CallNative( NativeHandler handler, NativeContext * context ) {
+uint64_t * ScriptEngine_V::InvokeNative( NativeHandler handler, NativeContext & context ) {
 
-	reinterpret_cast<NativeHandlerFunction>( handler )( context );
+	reinterpret_cast<NativeHandlerFunction>( handler )( &context );
 
 	if ( m_setVectorResults ) {
-		m_setVectorResults( context );
+		m_setVectorResults( &context );
 	}
 
-	return reinterpret_cast<uint64_t *>( context->GetResultPointer() );
+	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
 }
 
 // natives.h names each native by one constant hash, while the title's own hash for it changes between builds. The
