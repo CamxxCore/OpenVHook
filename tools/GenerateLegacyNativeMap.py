@@ -1,8 +1,9 @@
 """Generates OpenVHook/Scripting/LegacyNativeMap.cpp.
 
-Pairs each Grand Theft Auto V native in SDK/inc/natives.h with the Grand Theft Auto VI native of the same name (or the
-name whose Jenkins hash is the V native's 32-bit hash, or a rename listed in docs/gta6-port/sdk-convergence.json or
-tools/LegacyNativeAliases.json) and works out how the V argument slots become the VI ones. A pair is kept only when
+Pairs each Grand Theft Auto V native in SDK/inc/natives.h with the Grand Theft Auto VI native whose hash is one of
+its hashes with the halves swapped and the bits inverted, else the one whose name hashes to the V native's 32-bit
+hash, else the one of the same name or of a rename listed in docs/gta6-port/sdk-convergence.json or
+tools/LegacyNativeAliases.json, and works out how the V argument slots become the VI ones. A pair is kept only when
 every V argument has a type-compatible VI slot in the same order and the result converts; a last flag or number
 that VI has no slot for is dropped.
 
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NATIVES = ROOT / "SDK" / "inc" / "natives.h"
 ALIASES = ROOT / "tools" / "LegacyNativeAliases.json"
 CONVERGENCE = ROOT / "docs" / "gta6-port" / "sdk-convergence.json"
+HANDLERS = ROOT / "docs" / "gta6-port" / "research" / "native-naming" / "inputs" / "gta6-native-hashes.json"
 HASH_MAP = ROOT / "OpenVHook" / "Scripting" / "NativeHashMap.cpp"
 OUTPUT = ROOT / "OpenVHook" / "Scripting" / "LegacyNativeMap.cpp"
 
@@ -61,6 +63,14 @@ def parse(text):
         natives.append({"name": name, "result": result.replace(" ", "").replace("const", ""), "params": params,
                         "hash": int(native_hash, 16), "name_hash": int(name_hash.group(1), 16) if name_hash else None})
     return natives
+
+
+# Stands for a VI native the game has and SDK/inc/natives.h does not declare.
+UNDECLARED = object()
+
+
+def swap_invert(native_hash):
+    return (((native_hash & 0xFFFFFFFF) << 32) | (native_hash >> 32)) ^ 0xFFFFFFFFFFFFFFFF
 
 
 def joaat(text):
@@ -227,7 +237,18 @@ def main():
             renames[pair["v"]] = pair["vi"]
     renames.update(json.loads(ALIASES.read_text(encoding="ascii")))
 
-    hash_map = {int(h, 16) for h in re.findall(r"0x[0-9A-Fa-f]+", HASH_MAP.read_text(encoding="ascii"))} - {0}
+    revisions = [[int(h, 16) for h in re.findall(r"0x[0-9A-Fa-f]+", row)]
+                 for row in re.findall(r"\{([^{}]*)\}", HASH_MAP.read_text(encoding="ascii"))]
+    hash_map = {h for row in revisions for h in row} - {0}
+
+    # A native both titles have keeps its hash: the VI one is a V revision, halves swapped and bits inverted.
+    vi_by_hash = {n["hash"]: n for n in vi_natives}
+    handlers = {int(h, 16) for h in json.loads(HANDLERS.read_text(encoding="ascii")).values()} | set(vi_by_hash)
+    vi_by_v_hash = {}
+    for row in revisions:
+        proven = [swap_invert(h) for h in row if h and swap_invert(h) in handlers]
+        if proven:
+            vi_by_v_hash.update((h, vi_by_hash.get(proven[0], UNDECLARED)) for h in row if h)
     clash = hash_map & {n["hash"] for n in vi_natives}
     if clash:
         sys.exit("hashes shared by both titles: " + ", ".join("%016X" % h for h in sorted(clash)))
@@ -237,8 +258,12 @@ def main():
     notes = collections.Counter()
 
     for native in v_natives:
-        target = (vi_by_name_hash.get(native["name_hash"]) or vi_by_name.get(native["name"])
-                  or vi_by_name.get(renames.get(native["name"], "")))
+        target = (vi_by_v_hash.get(native["hash"]) or vi_by_name_hash.get(native["name_hash"])
+                  or vi_by_name.get(native["name"]) or vi_by_name.get(renames.get(native["name"], "")))
+        if target is UNDECLARED:
+            classes["unmapped: the VI native is not declared in the SDK"] += 1
+            report.append((native["name"], "unmapped", "the VI native is not declared in the SDK"))
+            continue
         if target is None:
             classes["unmapped: no VI native of that name"] += 1
             report.append((native["name"], "unmapped", "no VI native of that name"))
@@ -285,7 +310,9 @@ def main():
             notes["entity handle translated"] += 1
         if any(kind in (VECTOR, REF_VECTOR) for kind, _ in steps) or result == RESULT_VECTOR:
             notes["vector repacked"] += 1
-        if target is vi_by_name_hash.get(native["name_hash"]) and renamed:
+        if target is vi_by_v_hash.get(native["hash"]):
+            notes["paired by the native's hash"] += 1
+        elif target is vi_by_name_hash.get(native["name_hash"]) and renamed:
             notes["paired by the hash of the name"] += 1
         if any(kind == PLAYER_PED for kind, _ in steps):
             notes["player index replaced by the player's ped"] += 1
