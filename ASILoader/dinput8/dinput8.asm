@@ -7,6 +7,7 @@ PROXY_NAMED DllCanUnloadNow
 PROXY_NAMED DllGetClassObject
 PROXY_NAMED DllRegisterServer
 PROXY_NAMED DllUnregisterServer
+PROXY_NAMED GetdfDIJoystick
 
 PROXY_END
 

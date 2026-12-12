@@ -9,16 +9,17 @@
 
 using namespace Utility;
 
-extern "C" __declspec( dllexport ) BOOL OpenVHook_OwnsASILoading() {
-	return TryGetGameImage().id != GameId::GTAV;
-}
+static std::atomic<bool> g_pluginLoadDeferred;
 
+// The ASI loader calls this and loads the plugins itself when it returns FALSE. Until the title is known the load is left
+// to the initialization thread: a plugin that calls back from its DllMain would otherwise wait here for the title.
 extern "C" __declspec( dllexport ) BOOL OpenVHook_EnsureASILoaded() {
-	if ( !OpenVHook_OwnsASILoading() ) {
-		return FALSE;
-	}
 
-	g_scriptManagerThread.LoadScripts();
+	switch ( TryGetGameImage().id ) {
+		case GameId::GTAV:		return FALSE;
+		case GameId::Unknown:	g_pluginLoadDeferred = true; break;
+		default:				g_scriptManagerThread.LoadScripts(); break;
+	}
 	return TRUE;
 }
 
@@ -55,7 +56,7 @@ static Thread initThread = Thread([](ThreadState* ts) {
 	LOG_PRINT( "Game image: %s at 0x%p", GameIdToString( image.id ), reinterpret_cast<void *>( image.base ) );
 
 	// On Grand Theft Auto VI plugins load before anything waits on the game.
-	const bool loadPluginsFirst = image.id == GameId::GTAVI;
+	const bool loadPluginsFirst = image.id == GameId::GTAVI || g_pluginLoadDeferred;
 	if ( loadPluginsFirst ) {
 		g_scriptManagerThread.LoadScripts();
 	}
