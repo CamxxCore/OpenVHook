@@ -137,6 +137,7 @@
     <ClInclude Include="Scripting\ScriptThread.h" />
     <ClInclude Include="Utility\Thread.h" />
     <ClInclude Include="Utility\Console.h" />
+    <ClInclude Include="Utility\CallbackList.h" />
     <ClInclude Include="Utility\General.h" />
     <ClInclude Include="Utility\Log.h" />
     <ClInclude Include="Utility\Pattern.h" />

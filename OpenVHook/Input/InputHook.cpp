@@ -1,14 +1,13 @@
 #include "InputHook.h"
 #include "..\Utility\Log.h"
+#include "..\Utility\CallbackList.h"
 #include "..\Scripting\ScriptManager.h"
 
 using namespace Utility;
 
 WNDPROC	g_originalWndProc;
 
-// Plugins register and unregister from their own threads while the window thread dispatches.
-static std::mutex g_wndProcLock;
-static std::set<TWndProcFn> g_wndProcHandlers;
+static CallbackList<TWndProcFn> g_wndProcHandlers;
 
 static HWND g_hookedWindow = NULL;
 
@@ -52,13 +51,7 @@ KeyState g_keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
-	std::vector<TWndProcFn> handlers;
-	{
-		std::lock_guard<std::mutex> lock( g_wndProcLock );
-		handlers.assign( g_wndProcHandlers.begin(), g_wndProcHandlers.end() );
-	}
-
-	for (auto& wndproc : handlers) wndproc(uMsg, wParam, lParam );
+	g_wndProcHandlers.Dispatch( [&]( TWndProcFn handler ) { handler( uMsg, wParam, lParam ); } );
 
 	if (uMsg == WM_KEYDOWN || uMsg == WM_KEYUP || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP) {
 
@@ -109,14 +102,17 @@ bool InputHook::Initialize() {
 
 void InputHook::RegisterWndProcHandler( TWndProcFn function ) {
 
-	std::lock_guard<std::mutex> lock( g_wndProcLock );
-	g_wndProcHandlers.insert( function );
+	g_wndProcHandlers.Add( function );
 }
 
 void InputHook::UnregisterWndProcHandler( TWndProcFn function ) {
 
-	std::lock_guard<std::mutex> lock( g_wndProcLock );
-	g_wndProcHandlers.erase( function );
+	g_wndProcHandlers.Remove( function );
+}
+
+void InputHook::ReleaseModule( HMODULE module ) {
+
+	g_wndProcHandlers.ReleaseModule( module );
 }
 
 void InputHook::Remove() {

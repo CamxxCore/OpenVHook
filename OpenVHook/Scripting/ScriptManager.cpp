@@ -2,6 +2,7 @@
 #include "ScriptEngine.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\General.h"
+#include "..\Utility\CallbackList.h"
 #include "..\Utility\GameImage.h"
 #include "..\Input\InputHook.h"
 
@@ -18,7 +19,11 @@ ScriptManagerThread g_scriptManagerThread;
 
 // The game can run its script update on more than one thread, so each ticking thread has its own return fiber.
 static thread_local HANDLE	g_mainFiber;
-static Script *				g_currentScript;
+static thread_local Script *	g_currentScript;
+
+typedef void( *KeyboardHandler )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
+
+static CallbackList<KeyboardHandler> g_keyboardHandlers;
 
 // Guards the script registry.
 static std::mutex g_registryMutex;
@@ -128,13 +133,13 @@ void ScriptManagerThread::Reset( uint32_t scriptHash, void * pArgs, uint32_t arg
 }
 
 size_t ScriptManagerThread::LoadScripts() {
-	std::unique_lock<std::mutex> loadLock( m_loadMutex );
+	// A plugin's DllMain can come back here through the ASI loader; the flag is set first so that call returns at once.
+	std::unique_lock<std::recursive_mutex> loadLock( m_loadMutex );
 	if ( m_pluginsLoaded ) {
 		return m_scriptNames.size();
 	}
-	
-	assert(m_scripts.empty());
-	
+	m_pluginsLoaded = true;
+
 	LOG_PRINT( "Loading *.asi plugins" );
 
 	const auto loadPlugins = [&]( const std::string& asiFolder, const char * pattern ) {
@@ -189,15 +194,15 @@ size_t ScriptManagerThread::LoadScripts() {
 		loadPlugins( scriptsFolder, "*.dll" );
 	} else {
 
-		const std::string currentFolder = GetRunningExecutableFolder();
-		loadPlugins( currentFolder, "*.asi" );
-		loadPlugins( currentFolder + "\\asi", "*.asi" );
+		// The ASI loader's own first choice of folder.
+		char configured[MAX_PATH] = {};
+		const DWORD length = GetEnvironmentVariableA( "OPENVHOOK_ASI_DIR", configured, sizeof( configured ) );
+		const std::string pluginFolder = length != 0 && length < sizeof( configured ) ? configured : GetRunningExecutableFolder();
+		loadPlugins( pluginFolder, "*.asi" );
+		loadPlugins( pluginFolder + "\\asi", "*.asi" );
 	}
 
 	LOG_PRINT( "Finished loading *.asi plugins" );
-
-	assert(m_scripts.size() == m_scriptNames.size());
-	m_pluginsLoaded = true;
 
 	return m_scripts.size();
 }
@@ -211,12 +216,14 @@ void ScriptManagerThread::ReloadScripts() {
 		FreeScripts();
 	} else {
 		LOG_PRINT( "Reloading .asi plugins..." );
+		std::unique_lock<std::recursive_mutex> loadLock( m_loadMutex );
+		m_pluginsLoaded = false;
 		LoadScripts();
 	}
 }
 
 void ScriptManagerThread::FreeScripts() {
-	std::unique_lock<std::mutex> loadLock( m_loadMutex );
+	std::unique_lock<std::recursive_mutex> loadLock( m_loadMutex );
 
 	ScriptMap scripts;
 	{
@@ -224,9 +231,11 @@ void ScriptManagerThread::FreeScripts() {
 		scripts = m_scripts;
 	}
 
-	// Present callbacks and textures are released here, outside the loader lock FreeLibrary holds while the plugin detaches.
+	// Everything a plugin registered is released here, outside the loader lock FreeLibrary holds while the plugin detaches.
 	for (auto && pair : scripts) {
 		ScriptEngine::Get().GetOverlay().ReleaseModule( pair.first );
+		InputHook::ReleaseModule( pair.first );
+		g_keyboardHandlers.ReleaseModule( pair.first );
 		FreeLibrary( pair.first );
 	}
 
@@ -352,35 +361,21 @@ DLL_EXPORT uint64_t * nativeCall() {
 	return ScriptEngine::Get().CallNative( g_nativeHash, g_nativeContext );
 }
 
-typedef void( *KeyboardHandler )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
-
-// Plugins register and unregister from their own threads while the window thread dispatches.
-static std::mutex g_keyboardLock;
-static std::set<KeyboardHandler> g_keyboardHandlers;
-
 void DLL_EXPORT keyboardHandlerRegister( KeyboardHandler function ) {
 
-	std::lock_guard<std::mutex> lock( g_keyboardLock );
-	g_keyboardHandlers.insert( function );
+	g_keyboardHandlers.Add( function );
 }
 
 void DLL_EXPORT keyboardHandlerUnregister( KeyboardHandler function ) {
 
-	std::lock_guard<std::mutex> lock( g_keyboardLock );
-	g_keyboardHandlers.erase( function );
+	g_keyboardHandlers.Remove( function );
 }
 
 void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow) {
 
-	std::vector<KeyboardHandler> functions;
-	{
-		std::lock_guard<std::mutex> lock( g_keyboardLock );
-		functions.assign( g_keyboardHandlers.begin(), g_keyboardHandlers.end() );
-	}
-
-	for (auto & function : functions) {
-		function(key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow);
-	}
+	g_keyboardHandlers.Dispatch( [&]( KeyboardHandler handler ) {
+		handler( key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow );
+	} );
 }
 
 DLL_EXPORT uint64_t* getGlobalPtr(int index)

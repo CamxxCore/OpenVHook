@@ -79,9 +79,7 @@ private:
 	void DrawOverlay();
 	ID3D12CommandQueue * FindPresentQueue( IDXGISwapChain * swapChain );
 
-	std::mutex					m_callbackLock;
-	std::set<PresentCallback>	m_presentCallbacks;
-	std::atomic<int>			m_dispatchingCallbacks = 0;
+	Utility::CallbackList<PresentCallback>	m_presentCallbacks;
 	bool						m_hooked = false;
 
 	std::mutex							m_renderLock;

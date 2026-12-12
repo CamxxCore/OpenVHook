@@ -157,6 +157,9 @@
     <ClInclude Include="Utility\Log.h">
       <Filter>Utility\Log</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\CallbackList.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
     <ClInclude Include="Utility\General.h">
       <Filter>Utility\General</Filter>
     </ClInclude>
