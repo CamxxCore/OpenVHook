@@ -30,26 +30,6 @@ namespace Utility {
 
 	void TransformPattern( const std::string & pattern, std::string & data, std::string & mask );
 
-	class executable_meta {
-	private:
-
-		uintptr_t	m_begin;
-		uintptr_t	m_scanBegin;
-		uintptr_t	m_end;
-
-	public:
-
-		executable_meta()
-			: m_begin( 0 ), m_scanBegin( 0 ), m_end( 0 ) {
-		}
-
-		void EnsureInit();
-
-		inline uintptr_t begin() { return m_begin; }
-		inline uintptr_t scanBegin() { return m_scanBegin; }
-		inline uintptr_t end() { return m_end; }
-	};
-
 	class pattern_match {
 	private:
 
