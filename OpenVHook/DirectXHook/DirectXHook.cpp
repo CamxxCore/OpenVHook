@@ -22,7 +22,6 @@ struct TextureSource { int id; std::wstring name; };
 std::vector<RegisteredTexture> g_textures;
 std::vector<TextureSource> g_textureSources;
 int g_lastTextureId = 0;
-static Vector2 g_windowSize = Vector2();
 //====================================================================================================================================================================
 // Function hook stubs
 
@@ -151,7 +150,6 @@ void DX11Hook::InitializeDevices()
 		if (SUCCEEDED(m_pSwapchain->GetFullscreenState(&fullscreenState, nullptr)))
 		{
 			m_fullscreenState = fullscreenState;
-			g_windowSize = GetResolution();
 		}
 	}
 }
@@ -191,9 +189,10 @@ void DX11Hook::Draw()
 			m_restoreState = m_stateSaver->SaveCurrentState(m_pContext);
 			m_pBatch->Begin();
 
+			const Vector2 resolution = GetResolution();
 			for (auto& t : g_textures) 
 			{
-                if (t.tex.bEnabled) t.tex.Draw(*m_pSpriteBatch);
+                if (t.tex.bEnabled) t.tex.Draw(*m_pSpriteBatch, resolution);
             }
 
 			m_pBatch->End();

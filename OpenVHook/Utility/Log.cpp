@@ -72,7 +72,7 @@ namespace Utility {
 
 	void Log::LogToFile( const char * line ) {
 
-		const std::string fileName = GetOurModuleFolder() + "\\OpenVHook.log";
+		static const std::string fileName = GetOurModuleFolder() + "\\OpenVHook.log";
 
 		std::ofstream logFile;
 		logFile.open( fileName, std::ios_base::app );

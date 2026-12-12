@@ -178,16 +178,16 @@ public:
 			ret = height * scaley;
 		return ret;
 	}
-	void Draw(DirectX::SpriteBatch& pSpriteBatch)
+	void Draw(DirectX::SpriteBatch& pSpriteBatch, const Vector2& resolution)
 	{
 		DirectX::XMVECTOR colour = { r,g,b,a };
 		pSpriteBatch.Draw(view.Get(),
-			DirectX::XMFLOAT2(posX * g_d3d11Hook.GetResolution().x, posY * g_d3d11Hook.GetResolution().y),
+			DirectX::XMFLOAT2(posX * resolution.x, posY * resolution.y),
 			nullptr,
 			colour,
 			(rotation * 2 * float(PI)),
 			DirectX::XMFLOAT2(centerX * desc.Width, centerY * desc.Height),
-			ScaleImage(g_d3d11Hook.GetResolution().x / desc.Width, g_d3d11Hook.GetResolution().y / desc.Height, sizeX * 2, sizeY * 2),
+			ScaleImage(resolution.x / desc.Width, resolution.y / desc.Height, sizeX * 2, sizeY * 2),
 			DirectX::SpriteEffects::SpriteEffects_None);
 			//float(9 - (std::abs(index) % 10)) / 10);
 		if (GetTickCount64() > disableTime) bEnabled = false;
