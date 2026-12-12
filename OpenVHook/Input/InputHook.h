@@ -14,13 +14,15 @@ typedef struct KeyState
 typedef void(*TWndProcFn)(UINT, WPARAM, LPARAM);
 
 extern KeyState				keyboardState[];
-extern std::set<TWndProcFn>	g_WndProcCb;
 
 namespace InputHook {
 
 	bool					Initialize();
 
 	void					Remove();
+
+	void					RegisterWndProcHandler( TWndProcFn function );
+	void					UnregisterWndProcHandler( TWndProcFn function );
 
 	static LRESULT APIENTRY WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam );
 

@@ -121,22 +121,6 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 
 	executable.EnsureInit();
 
-	// Check if SSE 4.2 is supported
-	int cpuid[4];
-	__cpuid( cpuid, 0 );
-
-	bool sse42 = false;
-
-	if ( m_mask.size() <= 16 ) {
-
-		if ( cpuid[0] >= 1 ) {
-
-			__cpuidex( cpuid, 1, 0 );
-
-			sse42 = ( cpuid[2] & ( 1 << 20 ) ) == 1;
-		}
-	}
-
 	auto matchSuccess = [&]( uintptr_t address ) {
 
 		g_hints.insert( std::make_pair( m_hash, address ) );
@@ -144,49 +128,12 @@ void Utility::pattern::EnsureMatches( int maxCount ) {
 		return ( m_matches.size() == maxCount );
 	};
 
-	LARGE_INTEGER ticks;
-	QueryPerformanceCounter( &ticks );
+	for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
 
-	uint64_t startTicksOld = ticks.QuadPart;
+		if ( ConsiderMatch( i ) ) {
 
-	if ( !sse42 ) {
-
-		for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
-
-			if ( ConsiderMatch( i ) ) {
-
-				if ( matchSuccess( i ) ) {
-					break;
-				}
-			}
-		}
-	} else {
-
-		__declspec( align( 16 ) ) char desiredMask[16] = { 0 };
-
-		for ( int i = 0; i < m_mask.size(); i++ ) {
-			desiredMask[i / 8] |= ( ( m_mask[i] == '?' ) ? 0 : 1 ) << ( i % 8 );
-		}
-
-		__m128i mask = _mm_load_si128( reinterpret_cast<const __m128i*>( desiredMask ) );
-		__m128i comparand = _mm_loadu_si128( reinterpret_cast<const __m128i*>( m_bytes.c_str() ) );
-
-		for ( uintptr_t i = executable.scanBegin(); i <= executable.end(); i++ ) {
-
-			__m128i value = _mm_loadu_si128( reinterpret_cast<const __m128i*>( i ) );
-			__m128i result = _mm_cmpestrm( value, 16, comparand, (int)m_bytes.size(), _SIDD_CMP_EQUAL_EACH );
-
-			// As the result can match more bits than the mask contains
-			__m128i matches = _mm_and_si128( mask, result );
-			__m128i equivalence = _mm_xor_si128( mask, matches );
-
-			if ( _mm_test_all_zeros( equivalence, equivalence ) ) {
-
-				m_matches.push_back( pattern_match( (void*)i ) );
-
-				if ( matchSuccess( i ) ) {
-					break;
-				}
+			if ( matchSuccess( i ) ) {
+				break;
 			}
 		}
 	}

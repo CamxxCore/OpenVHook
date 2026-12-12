@@ -294,7 +294,7 @@ int DX11Hook::CreateTexture(const char *texFileName)
 	bool found = false;
 
 	// absolute path
-	if (passedFileName[1] == L':' || passedFileName[0] == '\\')
+	if (passedFileName.size() >= 2 && (passedFileName[1] == L':' || passedFileName[0] == '\\'))
 	{
 		LOG_PRINT("File found %s", fileNameStr.c_str());
 		found = true;

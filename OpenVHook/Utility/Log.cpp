@@ -33,18 +33,18 @@ namespace Utility {
 		va_list va_alist;
 
 		va_start( va_alist, fmt );
-		vsprintf_s( buf, fmt, va_alist );
+		vsnprintf( buf, sizeof( buf ), fmt, va_alist );
 		va_end( va_alist );
 
 		GetConsole()->SetTextColor( logTypeToColorMap[logType] );
 
-		char buff2[2048] = { 0 };
+		char buff2[sizeof( buf ) + 64] = { 0 };
 
 #ifdef _DEBUG
 		if (logType != LogTypeFile) {
-			sprintf_s(buff2, "%s %s\n", GetTimeFormatted().c_str(), buf);
+			snprintf( buff2, sizeof( buff2 ), "%s %s\n", GetTimeFormatted().c_str(), buf );
 			// Print to console
-			printf(buff2);
+			fputs( buff2, stdout );
 		}
 #endif
 
@@ -54,7 +54,7 @@ namespace Utility {
 		}
 #endif
 
-		sprintf_s( buff2, "%s%s %s\n", GetTimeFormatted().c_str(), logTypeToFormatMap[logType].c_str(), buf );
+		snprintf( buff2, sizeof( buff2 ), "%s%s %s\n", GetTimeFormatted().c_str(), logTypeToFormatMap[logType].c_str(), buf );
 		// Write to log file
 		LogToFile( buff2 );
 	}

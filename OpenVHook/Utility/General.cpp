@@ -2,6 +2,13 @@
 
 static HMODULE ourModule;
 
+static std::string ModulePath( const HMODULE module ) {
+
+	char fileName[MAX_PATH];
+	const DWORD length = GetModuleFileNameA( module, fileName, MAX_PATH );
+	return std::string( fileName, length < MAX_PATH ? length : MAX_PATH - 1 );
+}
+
 std::string Utility::GetFilename( std::string filename )
 {
 	size_t lastIndex = filename.find_last_of("\\") + 1;
@@ -20,27 +27,19 @@ std::string Utility::GetFilenameWithoutExtension( std::string filename )
 
 std::string Utility::GetRunningExecutableFolder() {
 
-	char fileName[MAX_PATH];
-	GetModuleFileNameA( NULL, fileName, MAX_PATH );
-
-	std::string currentPath = fileName;
+	const std::string currentPath = ModulePath( NULL );
 	return currentPath.substr( 0, currentPath.find_last_of( "\\" ) );
 }
 
 std::string Utility::GetOurModuleFolder() {
 
-	char fileName[MAX_PATH];
-	GetModuleFileNameA( ourModule, fileName, MAX_PATH );
-
-	std::string currentPath = fileName;
+	const std::string currentPath = ModulePath( ourModule );
 	return currentPath.substr( 0, currentPath.find_last_of( "\\" ) );
 }
 
 std::string Utility::GetModuleFullName(const HMODULE module) {
 
-	char fileName[MAX_PATH];
-	GetModuleFileNameA(module, fileName, MAX_PATH);
-	return fileName;
+	return ModulePath( module );
 }
 
 std::string Utility::GetModuleName(const HMODULE module) {

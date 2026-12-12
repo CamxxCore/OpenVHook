@@ -5,7 +5,10 @@
 using namespace Utility;
 
 WNDPROC	oWndProc;
-std::set<TWndProcFn> g_WndProcCb;
+
+// Plugins register and unregister from their own threads while the window thread dispatches.
+static std::mutex g_wndProcLock;
+static std::set<TWndProcFn> g_WndProcCb;
 
 static HWND g_hookedWindow = NULL;
 
@@ -49,7 +52,13 @@ KeyState keyboardState[0xFF];
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
-	for (auto& wndproc : g_WndProcCb) wndproc(uMsg, wParam, lParam );
+	std::vector<TWndProcFn> handlers;
+	{
+		std::lock_guard<std::mutex> lock( g_wndProcLock );
+		handlers.assign( g_WndProcCb.begin(), g_WndProcCb.end() );
+	}
+
+	for (auto& wndproc : handlers) wndproc(uMsg, wParam, lParam );
 
 	if (uMsg == WM_KEYDOWN || uMsg == WM_KEYUP || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP) {
 
@@ -96,6 +105,18 @@ bool InputHook::Initialize() {
 	GetWindowTextA( windowHandle, title, sizeof( title ) );
 	LOG_PRINT( "Input hook attached: window 0x%p class \"%s\" title \"%s\", WndProc 0x%p", windowHandle, className, title, (DWORD_PTR)oWndProc );
 	return true;
+}
+
+void InputHook::RegisterWndProcHandler( TWndProcFn function ) {
+
+	std::lock_guard<std::mutex> lock( g_wndProcLock );
+	g_WndProcCb.insert( function );
+}
+
+void InputHook::UnregisterWndProcHandler( TWndProcFn function ) {
+
+	std::lock_guard<std::mutex> lock( g_wndProcLock );
+	g_WndProcCb.erase( function );
 }
 
 void InputHook::Remove() {
