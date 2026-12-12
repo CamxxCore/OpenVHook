@@ -2,21 +2,21 @@
 
 namespace Utility {
 
-	static Console g_Console;
+	static Console g_console;
 
 	void Console::Allocate() {
 
-		if ( isAllocated ) {
+		if ( m_isAllocated ) {
 			return;
 		}
 
 		AllocConsole();
-		SetConsoleTitle( "OpenHookV" );
+		SetConsoleTitle( "OpenVHook" );
 
 		freopen( "CONOUT$", "w", stdout );
 		freopen( "CONOUT$", "w", stderr );
 
-		outputHandle = GetStdHandle( STD_OUTPUT_HANDLE );
+		m_outputHandle = GetStdHandle( STD_OUTPUT_HANDLE );
 
 		const int width = 110;
 		const int height = 30;
@@ -25,21 +25,21 @@ namespace Utility {
 		COORD size;
 		size.X = width;
 		size.Y = height * 10;
-		SetConsoleScreenBufferSize( outputHandle, size );
+		SetConsoleScreenBufferSize( m_outputHandle, size );
 
 		// Resize our console window
 		SMALL_RECT rect;
 		rect.Left = rect.Top = 0;
 		rect.Right = width - 1;
 		rect.Bottom = height - 1;
-		SetConsoleWindowInfo( outputHandle, TRUE, &rect );
+		SetConsoleWindowInfo( m_outputHandle, TRUE, &rect );
 
-		isAllocated = true;
+		m_isAllocated = true;
 	}
 
-	void Console::DeAllocate() {
+	void Console::Deallocate() {
 
-		if ( !isAllocated ) {
+		if ( !m_isAllocated ) {
 			return;
 		}
 
@@ -66,36 +66,36 @@ namespace Utility {
 
 	void Console::SetTextColor( const int color ) {
 
-		if ( !isAllocated ) {
+		if ( !m_isAllocated ) {
 			return;
 		}
 
 		CONSOLE_SCREEN_BUFFER_INFO screenBuffer;
-		GetConsoleScreenBufferInfo( outputHandle, &screenBuffer );
+		GetConsoleScreenBufferInfo( m_outputHandle, &screenBuffer );
 
 		WORD attributes = screenBuffer.wAttributes & ~FOREGROUND_RED & ~FOREGROUND_GREEN & ~FOREGROUND_BLUE & ~FOREGROUND_INTENSITY;
 		attributes |= color;
 
-		SetConsoleTextAttribute( outputHandle, attributes );
+		SetConsoleTextAttribute( m_outputHandle, attributes );
 	}
 
 	void Console::SetBackgroundColor( const int color ) {
 
-		if ( !isAllocated ) {
+		if ( !m_isAllocated ) {
 			return;
 		}
 
 		CONSOLE_SCREEN_BUFFER_INFO screenBuffer;
-		GetConsoleScreenBufferInfo( outputHandle, &screenBuffer );
+		GetConsoleScreenBufferInfo( m_outputHandle, &screenBuffer );
 
 		WORD attributes = screenBuffer.wAttributes & ~BACKGROUND_RED & ~BACKGROUND_GREEN & ~BACKGROUND_BLUE & ~BACKGROUND_INTENSITY;
 		attributes |= color;
 
-		SetConsoleTextAttribute( outputHandle, attributes );
+		SetConsoleTextAttribute( m_outputHandle, attributes );
 	}
 
 	Console * GetConsole() {
 
-		return &g_Console;
+		return &g_console;
 	}
 }

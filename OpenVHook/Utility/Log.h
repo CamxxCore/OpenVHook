@@ -1,17 +1,16 @@
-#ifndef __LOG_H__
-#define __LOG_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
-#define LOG_PRINT( fmt, ...)	GetLog()->Write( eLogType::LogTypePrint,	fmt, ##__VA_ARGS__ )
-#define LOG_DEBUG( fmt, ...)	GetLog()->Write( eLogType::LogTypeDebug,	fmt, ##__VA_ARGS__ )
-#define LOG_WARNING( fmt, ...)	GetLog()->Write( eLogType::LogTypeWarning,	fmt, ##__VA_ARGS__ )
-#define LOG_ERROR( fmt, ...)	GetLog()->Write( eLogType::LogTypeError,	fmt, ##__VA_ARGS__ )
-#define LOG_FILE( fmt, ...)	GetLog()->Write( eLogType::LogTypeFile,	fmt, ##__VA_ARGS__ )
+#define LOG_PRINT( format, ...)	GetLog()->Write( LogType::LogTypePrint,	format, ##__VA_ARGS__ )
+#define LOG_DEBUG( format, ...)	GetLog()->Write( LogType::LogTypeDebug,	format, ##__VA_ARGS__ )
+#define LOG_WARNING( format, ...)	GetLog()->Write( LogType::LogTypeWarning,	format, ##__VA_ARGS__ )
+#define LOG_ERROR( format, ...)	GetLog()->Write( LogType::LogTypeError,	format, ##__VA_ARGS__ )
+#define LOG_FILE( format, ...)	GetLog()->Write( LogType::LogTypeFile,	format, ##__VA_ARGS__ )
 
 namespace Utility {
 
-	enum eLogType {
+	enum LogType {
 		LogTypePrint,
 		LogTypeDebug,
 		LogTypeWarning,
@@ -19,30 +18,25 @@ namespace Utility {
 		LogTypeFile,
 	};
 
-	typedef std::map<int32_t, int32_t> intIntMap;
-	typedef std::map<int32_t, std::string> intStringMap;
-
 	class Log {
 	public:
 
 		Log();
 		~Log();
 
-		void				Write( eLogType logType, const char * fmt, ... );
+		void				Write( LogType logType, const char * format, ... );
 				
 	private:
 
-		void				LogToFile( const char * buff );
+		void				LogToFile( const char * line );
 
 		const std::string	GetTimeFormatted() const;
 
 
-		intIntMap			logTypeToColorMap;
-		intStringMap		logTypeToFormatMap;
-		bool				firstEntry = true;
+		std::map<int32_t, int32_t>		m_colorByType;
+		std::map<int32_t, std::string>	m_labelByType;
+		bool				m_firstEntry = true;
 	};
 
 	Log *					GetLog();
 }
-
-#endif // __LOG_H__

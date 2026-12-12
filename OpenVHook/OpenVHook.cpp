@@ -18,19 +18,19 @@ extern "C" __declspec( dllexport ) BOOL OpenVHook_EnsureASILoaded() {
 		return FALSE;
 	}
 
-	g_ScriptManagerThread.LoadScripts();
+	g_scriptManagerThread.LoadScripts();
 	return TRUE;
 }
 
 static Thread reloadPluginThread = Thread([](ThreadState*) {
 
-	if (GetTickCount64() - keyboardState[VK_CONTROL].lastUpTime < 5000 && !keyboardState[VK_CONTROL].isUpNow &&
-		GetTickCount64() - keyboardState['R'].lastUpTime < 100 && keyboardState['R'].isUpNow)
+	if (GetTickCount64() - g_keyboardState[VK_CONTROL].lastEventTime < 5000 && !g_keyboardState[VK_CONTROL].isUpNow &&
+		GetTickCount64() - g_keyboardState['R'].lastEventTime < 100 && g_keyboardState['R'].isUpNow)
 	{
-		keyboardState[0x52].lastUpTime = 0;
+		g_keyboardState[0x52].lastEventTime = 0;
 
-		const bool unloading = g_ScriptManagerThread.Count() != 0;
-		g_ScriptManagerThread.ReloadScripts();
+		const bool unloading = g_scriptManagerThread.Count() != 0;
+		g_scriptManagerThread.ReloadScripts();
 
 		for (int i = 0; i < ( unloading ? 1 : 3 ); i++) {
 			MessageBeep(0);
@@ -57,7 +57,7 @@ static Thread initThread = Thread([](ThreadState* ts) {
 	// On Grand Theft Auto VI plugins load before anything waits on the game.
 	const bool loadPluginsFirst = image.id == GameId::GTAVI;
 	if ( loadPluginsFirst ) {
-		g_ScriptManagerThread.LoadScripts();
+		g_scriptManagerThread.LoadScripts();
 	}
 
 	if ( !InputHook::Initialize() ) {
@@ -77,7 +77,7 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		return;
 	}
 
-	engine.AttachThread( &g_ScriptManagerThread );
+	engine.AttachThread( &g_scriptManagerThread );
 
 	LOG_PRINT( "Initialization finished" );
 

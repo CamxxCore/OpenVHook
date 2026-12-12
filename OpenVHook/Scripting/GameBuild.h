@@ -1,5 +1,4 @@
-#ifndef __GAME_BUILD_H__
-#define __GAME_BUILD_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -15,5 +14,3 @@ namespace GameBuild {
 	// Column of the native hash map that holds the build's hashes; the newest column for an unrecognised build.
 	int			HashMapDepth( int version );
 }
-
-#endif // __GAME_BUILD_H__

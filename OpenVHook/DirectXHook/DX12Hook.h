@@ -111,4 +111,4 @@ private:
 	int										m_nextTextureId = 0;
 };
 
-extern DX12Hook g_D3D12Hook;
+extern DX12Hook g_d3d12Hook;

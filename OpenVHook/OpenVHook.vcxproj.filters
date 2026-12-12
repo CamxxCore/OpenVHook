@@ -11,10 +11,10 @@
     <ClCompile Include="Scripting\ScriptEngine.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\RageV.cpp">
+    <ClCompile Include="Scripting\ScriptEngine_V.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\RageVI.cpp">
+    <ClCompile Include="Scripting\ScriptEngine_VI.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
     <ClCompile Include="Scripting\GameBuild.cpp">
@@ -121,16 +121,16 @@
     <ClInclude Include="Input\InputHook.h">
       <Filter>Input</Filter>
     </ClInclude>
-    <ClInclude Include="Scripting\pgCollection.h">
+    <ClInclude Include="Scripting\RageTypes.h">
       <Filter>Scripting</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptThread.h">
       <Filter>Scripting\Script Thread</Filter>
     </ClInclude>
-    <ClInclude Include="Scripting\RageV.h">
+    <ClInclude Include="Scripting\ScriptEngine_V.h">
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
-    <ClInclude Include="Scripting\RageVI.h">
+    <ClInclude Include="Scripting\ScriptEngine_VI.h">
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\GameBuild.h">
@@ -193,9 +193,6 @@
     </ClInclude>
     <ClInclude Include="Utility\Thread.h">
       <Filter>Utility\Thread</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\Types.h">
-      <Filter>Scripting</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\Pools.h">
       <Filter>Scripting\Pools</Filter>

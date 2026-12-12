@@ -2,20 +2,20 @@
 
 #include <intrin.h>
 
-static Utility::ThreadLocalStorage::Accessor tlsArrayAccessor;
+static Utility::ThreadLocalStorage::Accessor g_tlsArrayAccessor;
 
 void Utility::ThreadLocalStorage::SetAccessor( Accessor accessor ) {
 
-	tlsArrayAccessor = accessor;
+	g_tlsArrayAccessor = accessor;
 }
 
 bool Utility::ThreadLocalStorage::HasAccessor() {
 
-	return tlsArrayAccessor != nullptr;
+	return g_tlsArrayAccessor != nullptr;
 }
 
 char * Utility::ThreadLocalStorage::GetModuleBlock() {
 
-	char ** tlsArray = tlsArrayAccessor ? tlsArrayAccessor() : reinterpret_cast<char **>( __readgsqword( 0x58 ) );
+	char ** tlsArray = g_tlsArrayAccessor ? g_tlsArrayAccessor() : reinterpret_cast<char **>( __readgsqword( 0x58 ) );
 	return tlsArray[0];
 }

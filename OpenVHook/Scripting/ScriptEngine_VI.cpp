@@ -1,4 +1,5 @@
-#include "RageVI.h"
+#include "ScriptEngine_VI.h"
+#include "ScriptThread.h"
 #include "..\Utility\GameImage.h"
 #include "..\Utility\Hooking.h"
 #include "..\Utility\Log.h"
@@ -7,52 +8,21 @@
 #include "..\DirectXHook\DX12Hook.h"
 
 using namespace Utility;
+using namespace rage::six;
 
-namespace {
+ScriptEngine_VI & ScriptEngine_VI::Instance() {
 
-	// Every handler checks "cmp dword [rcx+10h], 0; js" and on that branch stores its own 64-bit hash with
-	// "mov reg, imm64".
-	bool ReadNativeHash( const uint8_t * check, uintptr_t codeEnd, uint64_t & hash ) {
-
-		const uint8_t * branch = nullptr;
-		for ( int k = 4; k < 20; k++ ) {
-			if ( check[k] == 0x78 ) {
-				branch = check + k + 2 + static_cast<int8_t>( check[k + 1] );
-				break;
-			}
-			if ( check[k] == 0x0F && check[k + 1] == 0x88 ) {
-				branch = check + k + 6 + *reinterpret_cast<const int32_t *>( check + k + 2 );
-				break;
-			}
-		}
-
-		if ( branch == nullptr || reinterpret_cast<uintptr_t>( branch ) + 34 > codeEnd ) {
-			return false;
-		}
-
-		for ( int m = 0; m < 24; m++ ) {
-			if ( ( branch[m] == 0x48 || branch[m] == 0x49 ) && branch[m + 1] >= 0xB8 && branch[m + 1] <= 0xBF ) {
-				hash = *reinterpret_cast<const uint64_t *>( branch + m + 2 );
-				return hash != 0;
-			}
-		}
-		return false;
-	}
-}
-
-RageVI & RageVI::Instance() {
-
-	static RageVI engine;
+	static ScriptEngine_VI engine;
 	return engine;
 }
 
-bool RageVI::Initialize() {
+bool ScriptEngine_VI::Initialize() {
 
-	if ( !g_D3D12Hook.InitializeHooks() ) {
+	if ( !g_d3d12Hook.InitializeHooks() ) {
 		LOG_ERROR( "Failed to initialize Direct3D 12 hooks" );
 	}
 
-	if ( LocateOperand<uint32_t>( "handleEpoch", "8B 0D ? ? ? ? C1 E1 16 8D AC 08", 2 ) == nullptr ) {
+	if ( FindPattern<uint32_t>( "handleEpoch", "8B 0D ? ? ? ? C1 E1 16 8D AC 08", 2 ) == nullptr ) {
 		return false;
 	}
 
@@ -83,7 +53,7 @@ bool RageVI::Initialize() {
 	for ( size_t i = 0; i < tableLoads.size() && m_threadTable == nullptr; i++ ) {
 		pattern_match & load = tableLoads.get( static_cast<int>( i ) );
 		if ( load.get<char>() > tableRef && load.get<char>() < tableRef + 0x80 ) {
-			m_threadTable = load.resolve<ScriptThreadEntry *>( 3 );
+			m_threadTable = load.resolve<ThreadTableEntry *>( 3 );
 		}
 	}
 	if ( m_threadTable == nullptr ) {
@@ -98,7 +68,36 @@ bool RageVI::Initialize() {
 
 // A handler starts at the unwind-described function holding the check (prologues save up to 0x40 bytes of registers
 // first) or, for leaf handlers without unwind data, at the 16-byte aligned check itself.
-size_t RageVI::CollectNativeHandlers() {
+size_t ScriptEngine_VI::CollectNativeHandlers() {
+
+	// Every handler checks "cmp dword [rcx+10h], 0; js" and on that branch stores its own 64-bit hash with
+	// "mov reg, imm64".
+	auto tryReadNativeHash = []( const uint8_t* check, uintptr_t codeEnd, uint64_t& hash ) {
+
+		const uint8_t* branch = nullptr;
+		for ( int k = 4; k < 20; k++ ) {
+			if ( check[k] == 0x78 ) {
+				branch = check + k + 2 + static_cast<int8_t>( check[k + 1] );
+				break;
+			}
+			if ( check[k] == 0x0F && check[k + 1] == 0x88 ) {
+				branch = check + k + 6 + *reinterpret_cast<const int32_t*>( check + k + 2 );
+				break;
+			}
+		}
+
+		if ( branch == nullptr || reinterpret_cast<uintptr_t>( branch ) + 34 > codeEnd ) {
+			return false;
+		}
+
+		for ( int m = 0; m < 24; m++ ) {
+			if ( ( branch[m] == 0x48 || branch[m] == 0x49 ) && branch[m + 1] >= 0xB8 && branch[m + 1] <= 0xBF ) {
+				hash = *reinterpret_cast<const uint64_t*>( branch + m + 2 );
+				return hash != 0;
+			}
+		}
+		return false;
+	};
 
 	const uintptr_t codeEnd = GetGameImage().codeEnd;
 	auto checks = pattern( "83 79 10 00" );
@@ -107,7 +106,7 @@ size_t RageVI::CollectNativeHandlers() {
 
 		uint8_t * check = checks.get( static_cast<int>( i ) ).get<uint8_t>();
 		uint64_t hash = 0;
-		if ( !ReadNativeHash( check, codeEnd, hash ) ) continue;
+		if ( !tryReadNativeHash( check, codeEnd, hash ) ) continue;
 
 		const uintptr_t address = reinterpret_cast<uintptr_t>( check );
 		uintptr_t start = FindFunctionStart( address );
@@ -122,7 +121,7 @@ size_t RageVI::CollectNativeHandlers() {
 	return m_handlers.size();
 }
 
-scrThread * RageVI::FindLiveThread() const {
+scrThread * ScriptEngine_VI::FindLiveThread() const {
 
 	if ( m_threadTableSize == nullptr || m_threadTable == nullptr || *m_threadTable == nullptr ) {
 		return nullptr;
@@ -130,39 +129,39 @@ scrThread * RageVI::FindLiveThread() const {
 
 	const uint32_t size = *m_threadTableSize;
 
-	ScriptThreadData * fallback = nullptr;
+	scrThread * fallback = nullptr;
 	for ( uint32_t i = 0; i < size; i++ ) {
 
-		const ScriptThreadEntry & entry = ( *m_threadTable )[i];
+		const ThreadTableEntry & entry = ( *m_threadTable )[i];
 		if ( entry.threadId == 0 || entry.thread == nullptr || entry.thread->state == 7 || entry.thread->id != entry.threadId ) continue;
 
 		if ( entry.thread->programContext != nullptr ) {
-			return reinterpret_cast<scrThread *>( entry.thread );
+			return entry.thread;
 		}
 		if ( fallback == nullptr ) {
 			fallback = entry.thread;
 		}
 	}
-	return reinterpret_cast<scrThread *>( fallback );
+	return fallback;
 }
 
 // Natives read their command context through the TLS holder's active thread, so a live engine script thread is made
 // active for the plugin tick, through a holder on this frame when none is installed.
-void RageVI::UpdateAllThenPlugins( void * threads ) {
+void ScriptEngine_VI::Update( void * threads ) {
 
-	RageVI & engine = Instance();
+	ScriptEngine_VI & engine = Instance();
 	engine.m_updateAll( threads );
 
-	ScriptThreadHolder *& holderSlot = ThreadLocalStorage::Get<ScriptThreadHolder *>( engine.m_activeThreadTlsOffset );
+	ActiveThreadHolder *& holderSlot = ThreadLocalStorage::Get<ActiveThreadHolder *>( engine.m_activeThreadTlsOffset );
 	scrThread * liveThread = engine.FindLiveThread();
 	if ( liveThread == nullptr ) {
 		engine.m_pluginThread->DoRun();
 		return;
 	}
 
-	ScriptThreadHolder tickHolder = {};
-	ScriptThreadHolder * savedHolder = holderSlot;
-	ScriptThreadHolder * holder = savedHolder ? savedHolder : &tickHolder;
+	ActiveThreadHolder tickHolder = {};
+	ActiveThreadHolder * savedHolder = holderSlot;
+	ActiveThreadHolder * holder = savedHolder ? savedHolder : &tickHolder;
 	scrThread * savedThread = holder->activeThread;
 
 	holderSlot = holder;
@@ -172,29 +171,29 @@ void RageVI::UpdateAllThenPlugins( void * threads ) {
 	holderSlot = savedHolder;
 }
 
-void RageVI::AttachThread( ScriptThread * thread ) {
+void ScriptEngine_VI::AttachThread( ScriptThread * thread ) {
 
 	m_pluginThread = thread;
-	if ( m_updateAll == nullptr || !CreateHook( m_updateAll, &UpdateAllThenPlugins ) || !ApplyHooks() ) {
+	if ( m_updateAll == nullptr || !CreateHook( m_updateAll, &Update ) || !ApplyHooks() ) {
 		LOG_ERROR( "Unable to hook scrThread::UpdateAll" );
 	}
 }
 
-ScriptEngine::NativeHandler RageVI::GetNativeHandler( uint64_t hash ) {
+ScriptEngine::NativeHandler ScriptEngine_VI::GetNativeHandler( uint64_t hash ) {
 
 	auto found = m_handlers.find( hash );
 	return found != m_handlers.end() ? found->second : nullptr;
 }
 
-uint64_t * RageVI::CallNative( NativeHandler handler, NativeContext * context ) {
+uint64_t * ScriptEngine_VI::CallNative( NativeHandler handler, NativeContext * context ) {
 
 	auto args = reinterpret_cast<uint64_t *>( context->GetArgumentPointer() );
 	NativeFrame frame = { args, args + context->GetArgumentCount(), static_cast<uint32_t>( context->GetArgumentCount() ), 0 };
-	reinterpret_cast<void( * )( NativeFrame * )>( handler )( &frame );
+	reinterpret_cast<NativeHandlerFunction>( handler )( &frame );
 	return reinterpret_cast<uint64_t *>( frame.results );
 }
 
-Overlay & RageVI::GetOverlay() {
+Overlay & ScriptEngine_VI::GetOverlay() {
 
-	return g_D3D12Hook;
+	return g_d3d12Hook;
 }

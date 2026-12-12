@@ -1,5 +1,4 @@
-#ifndef __HOOKING_H__
-#define __HOOKING_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -16,5 +15,3 @@ namespace Utility {
 		return CreateHook( reinterpret_cast<void *>( function ), reinterpret_cast<void *>( detour ), reinterpret_cast<void **>( &function ) );
 	}
 }
-
-#endif // __HOOKING_H__

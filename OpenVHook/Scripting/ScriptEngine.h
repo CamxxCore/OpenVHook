@@ -1,5 +1,4 @@
-#ifndef __SCRIPT_ENGINE_H__
-#define __SCRIPT_ENGINE_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 #include "..\DirectXHook\Overlay.h"
@@ -14,7 +13,8 @@ class ScriptThread;
 class ScriptEngine {
 public:
 
-	typedef void( __cdecl * NativeHandler )( scrNativeCallContext * context );
+	// Names a native of the running engine version; only the engine that returned it can call it.
+	typedef void * NativeHandler;
 
 	// The engine version of the running title; waits until the title has been identified.
 	static ScriptEngine &	Get();
@@ -52,5 +52,3 @@ protected:
 
 	~ScriptEngine() = default;
 };
-
-#endif // __SCRIPT_ENGINE_H__

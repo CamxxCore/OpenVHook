@@ -1,5 +1,4 @@
-#ifndef __GENERAL_H__
-#define __GENERAL_H__
+#pragma once
 
 #include "..\OpenVHook.h"
 
@@ -17,8 +16,8 @@ namespace Utility {
 	void		SetOurModuleHandle( const HMODULE module );
 	HMODULE		GetOurModuleHandle();
 
-	std::wstring str_to_wstr(const std::string& string);
-	std::string  wstr_to_str(const std::wstring& wstring);
+	std::wstring Utf8ToWide(const std::string& string);
+	std::string  WideToUtf8(const std::wstring& wstring);
 
 	/* General Misc */
 	template <typename T>
@@ -31,5 +30,3 @@ namespace Utility {
 		}
 	}
 }
-
-#endif // __GENERAL_H__

@@ -16,7 +16,7 @@
 
 using namespace Utility;
 
-DX12Hook g_D3D12Hook;
+DX12Hook g_d3d12Hook;
 
 namespace {
 
@@ -28,8 +28,8 @@ namespace {
 		VT_QUEUE_EXECUTECOMMANDLISTS = 10,
 	};
 
-	const UINT kMaxSprites = 256;
-	const UINT kMaxFrames = 16;
+	const UINT MaxSprites = 256;
+	const UINT MaxFrames = 16;
 
 	struct Vertex
 	{
@@ -38,9 +38,9 @@ namespace {
 		float r, g, b, a;
 	};
 
-	const UINT kFrameVertexBytes = kMaxSprites * 6 * sizeof( Vertex );
+	const UINT FrameVertexBytes = MaxSprites * 6 * sizeof( Vertex );
 
-	const char kVertexShader[] =
+	const char VertexShaderSource[] =
 		"cbuffer vertexBuffer : register(b0) { float4x4 ProjectionMatrix; };"
 		"struct VS_INPUT { float2 pos : POSITION; float2 uv : TEXCOORD0; float4 col : COLOR0; };"
 		"struct PS_INPUT { float4 pos : SV_POSITION; float4 col : COLOR0; float2 uv : TEXCOORD0; };"
@@ -52,66 +52,66 @@ namespace {
 		"  return output;"
 		"}";
 
-	const char kPixelShader[] =
+	const char PixelShaderSource[] =
 		"struct PS_INPUT { float4 pos : SV_POSITION; float4 col : COLOR0; float2 uv : TEXCOORD0; };"
 		"SamplerState sampler0 : register(s0);"
 		"Texture2D texture0 : register(t0);"
 		"float4 main(PS_INPUT input) : SV_Target { return input.col * texture0.Sample(sampler0, input.uv); }";
 
-	typedef HRESULT( STDMETHODCALLTYPE * Fn_Present )( IDXGISwapChain *, UINT, UINT );
-	typedef HRESULT( STDMETHODCALLTYPE * Fn_Present1 )( IDXGISwapChain1 *, UINT, UINT, const DXGI_PRESENT_PARAMETERS * );
-	typedef HRESULT( STDMETHODCALLTYPE * Fn_ResizeBuffers )( IDXGISwapChain *, UINT, UINT, UINT, DXGI_FORMAT, UINT );
-	typedef HRESULT( STDMETHODCALLTYPE * Fn_ResizeBuffers1 )( IDXGISwapChain3 *, UINT, UINT, UINT, DXGI_FORMAT, UINT, const UINT *, IUnknown * const * );
-	typedef void( STDMETHODCALLTYPE * Fn_ExecuteCommandLists )( ID3D12CommandQueue *, UINT, ID3D12CommandList * const * );
+	typedef HRESULT( STDMETHODCALLTYPE * PresentFunction )( IDXGISwapChain *, UINT, UINT );
+	typedef HRESULT( STDMETHODCALLTYPE * Present1Function )( IDXGISwapChain1 *, UINT, UINT, const DXGI_PRESENT_PARAMETERS * );
+	typedef HRESULT( STDMETHODCALLTYPE * ResizeBuffersFunction )( IDXGISwapChain *, UINT, UINT, UINT, DXGI_FORMAT, UINT );
+	typedef HRESULT( STDMETHODCALLTYPE * ResizeBuffers1Function )( IDXGISwapChain3 *, UINT, UINT, UINT, DXGI_FORMAT, UINT, const UINT *, IUnknown * const * );
+	typedef void( STDMETHODCALLTYPE * ExecuteCommandListsFunction )( ID3D12CommandQueue *, UINT, ID3D12CommandList * const * );
 
-	Fn_Present				g_origPresent = nullptr;
-	Fn_Present1				g_origPresent1 = nullptr;
-	Fn_ResizeBuffers		g_origResizeBuffers = nullptr;
-	Fn_ResizeBuffers1		g_origResizeBuffers1 = nullptr;
-	Fn_ExecuteCommandLists	g_origExecuteCommandLists = nullptr;
+	PresentFunction				g_originalPresent = nullptr;
+	Present1Function				g_originalPresent1 = nullptr;
+	ResizeBuffersFunction		g_originalResizeBuffers = nullptr;
+	ResizeBuffers1Function		g_originalResizeBuffers1 = nullptr;
+	ExecuteCommandListsFunction	g_originalExecuteCommandLists = nullptr;
 
 	// Test presents show no frame, so they neither draw the overlay nor run present callbacks.
 	HRESULT STDMETHODCALLTYPE HookPresent( IDXGISwapChain * swapChain, UINT syncInterval, UINT flags ) {
 
 		if ( !( flags & DXGI_PRESENT_TEST ) ) {
-			g_D3D12Hook.OnPresent( swapChain );
+			g_d3d12Hook.OnPresent( swapChain );
 		}
-		return g_origPresent( swapChain, syncInterval, flags );
+		return g_originalPresent( swapChain, syncInterval, flags );
 	}
 
 	HRESULT STDMETHODCALLTYPE HookPresent1( IDXGISwapChain1 * swapChain, UINT syncInterval, UINT flags, const DXGI_PRESENT_PARAMETERS * params ) {
 
 		if ( !( flags & DXGI_PRESENT_TEST ) ) {
-			g_D3D12Hook.OnPresent( swapChain );
+			g_d3d12Hook.OnPresent( swapChain );
 		}
-		return g_origPresent1( swapChain, syncInterval, flags, params );
+		return g_originalPresent1( swapChain, syncInterval, flags, params );
 	}
 
 	// The render lock spans the original call so no Present reacquires back buffers while they are being resized.
 	HRESULT STDMETHODCALLTYPE HookResizeBuffers( IDXGISwapChain * swapChain, UINT count, UINT width, UINT height, DXGI_FORMAT format, UINT flags ) {
 
-		std::lock_guard<std::mutex> lock( g_D3D12Hook.RenderLock() );
-		g_D3D12Hook.OnResizeBuffers( swapChain );
-		return g_origResizeBuffers( swapChain, count, width, height, format, flags );
+		std::lock_guard<std::mutex> lock( g_d3d12Hook.RenderLock() );
+		g_d3d12Hook.OnResizeBuffers( swapChain );
+		return g_originalResizeBuffers( swapChain, count, width, height, format, flags );
 	}
 
 	HRESULT STDMETHODCALLTYPE HookResizeBuffers1( IDXGISwapChain3 * swapChain, UINT count, UINT width, UINT height, DXGI_FORMAT format, UINT flags,
 		const UINT * nodeMasks, IUnknown * const * queues ) {
 
-		std::lock_guard<std::mutex> lock( g_D3D12Hook.RenderLock() );
-		g_D3D12Hook.OnResizeBuffers( swapChain );
+		std::lock_guard<std::mutex> lock( g_d3d12Hook.RenderLock() );
+		g_d3d12Hook.OnResizeBuffers( swapChain );
 
-		const HRESULT hr = g_origResizeBuffers1( swapChain, count, width, height, format, flags, nodeMasks, queues );
+		const HRESULT hr = g_originalResizeBuffers1( swapChain, count, width, height, format, flags, nodeMasks, queues );
 		if ( SUCCEEDED( hr ) && queues != nullptr ) {
-			g_D3D12Hook.OnPresentQueueChanged( swapChain, queues[0] );
+			g_d3d12Hook.OnPresentQueueChanged( swapChain, queues[0] );
 		}
 		return hr;
 	}
 
 	void STDMETHODCALLTYPE HookExecuteCommandLists( ID3D12CommandQueue * queue, UINT count, ID3D12CommandList * const * lists ) {
 
-		g_D3D12Hook.OnExecuteCommandLists( queue );
-		g_origExecuteCommandLists( queue, count, lists );
+		g_d3d12Hook.OnExecuteCommandLists( queue );
+		g_originalExecuteCommandLists( queue, count, lists );
 	}
 
 	void * VtableEntry( IUnknown * object, int index ) {
@@ -163,11 +163,11 @@ namespace {
 
 			if ( SUCCEEDED( hr ) ) {
 
-				g_origPresent = reinterpret_cast<Fn_Present>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN_PRESENT ) );
-				g_origPresent1 = reinterpret_cast<Fn_Present1>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN1_PRESENT1 ) );
-				g_origResizeBuffers = reinterpret_cast<Fn_ResizeBuffers>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN_RESIZEBUFFERS ) );
-				g_origResizeBuffers1 = reinterpret_cast<Fn_ResizeBuffers1>( VtableEntry( swapChain3.Get(), VT_SWAPCHAIN3_RESIZEBUFFERS1 ) );
-				g_origExecuteCommandLists = reinterpret_cast<Fn_ExecuteCommandLists>( VtableEntry( queue.Get(), VT_QUEUE_EXECUTECOMMANDLISTS ) );
+				g_originalPresent = reinterpret_cast<PresentFunction>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN_PRESENT ) );
+				g_originalPresent1 = reinterpret_cast<Present1Function>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN1_PRESENT1 ) );
+				g_originalResizeBuffers = reinterpret_cast<ResizeBuffersFunction>( VtableEntry( swapChain.Get(), VT_SWAPCHAIN_RESIZEBUFFERS ) );
+				g_originalResizeBuffers1 = reinterpret_cast<ResizeBuffers1Function>( VtableEntry( swapChain3.Get(), VT_SWAPCHAIN3_RESIZEBUFFERS1 ) );
+				g_originalExecuteCommandLists = reinterpret_cast<ExecuteCommandListsFunction>( VtableEntry( queue.Get(), VT_QUEUE_EXECUTECOMMANDLISTS ) );
 				found = true;
 			} else {
 				LOG_ERROR( "DX12Hook: probe device/swap chain creation failed (0x%08X)", static_cast<unsigned>( hr ) );
@@ -219,11 +219,11 @@ bool DX12Hook::InitializeHooks() {
 		return false;
 	}
 
-	const bool created = Utility::CreateHook( g_origPresent, HookPresent ) &&
-		Utility::CreateHook( g_origPresent1, HookPresent1 ) &&
-		Utility::CreateHook( g_origResizeBuffers, HookResizeBuffers ) &&
-		Utility::CreateHook( g_origResizeBuffers1, HookResizeBuffers1 ) &&
-		Utility::CreateHook( g_origExecuteCommandLists, HookExecuteCommandLists );
+	const bool created = Utility::CreateHook( g_originalPresent, HookPresent ) &&
+		Utility::CreateHook( g_originalPresent1, HookPresent1 ) &&
+		Utility::CreateHook( g_originalResizeBuffers, HookResizeBuffers ) &&
+		Utility::CreateHook( g_originalResizeBuffers1, HookResizeBuffers1 ) &&
+		Utility::CreateHook( g_originalExecuteCommandLists, HookExecuteCommandLists );
 
 	if ( !created || !Utility::ApplyHooks() ) {
 		LOG_ERROR( "DX12Hook: attaching hooks failed" );
@@ -309,13 +309,13 @@ bool DX12Hook::CreateOverlay( IDXGISwapChain * swapChain ) {
 	m_pSwapChain = swapChain;
 	m_pCommandQueue = queue;
 
-	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = { D3D12_DESCRIPTOR_HEAP_TYPE_RTV, kMaxFrames, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0 };
-	D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = { D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSprites, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0 };
+	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = { D3D12_DESCRIPTOR_HEAP_TYPE_RTV, MaxFrames, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0 };
+	D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = { D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, MaxSprites, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0 };
 
 	D3D12_HEAP_PROPERTIES uploadHeap = { D3D12_HEAP_TYPE_UPLOAD };
 	D3D12_RESOURCE_DESC bufferDesc = {};
 	bufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-	bufferDesc.Width = static_cast<UINT64>( kFrameVertexBytes ) * kMaxFrames;
+	bufferDesc.Width = static_cast<UINT64>( FrameVertexBytes ) * MaxFrames;
 	bufferDesc.Height = 1;
 	bufferDesc.DepthOrArraySize = 1;
 	bufferDesc.MipLevels = 1;
@@ -394,8 +394,8 @@ bool DX12Hook::CreatePipeline( DXGI_FORMAT format ) {
 	}
 
 	ComPtr<ID3DBlob> vertexShader, pixelShader, errors;
-	if ( FAILED( D3DCompile( kVertexShader, sizeof( kVertexShader ) - 1, nullptr, nullptr, nullptr, "main", "vs_5_0", 0, 0, &vertexShader, &errors ) ) ||
-		FAILED( D3DCompile( kPixelShader, sizeof( kPixelShader ) - 1, nullptr, nullptr, nullptr, "main", "ps_5_0", 0, 0, &pixelShader, &errors ) ) ) {
+	if ( FAILED( D3DCompile( VertexShaderSource, sizeof( VertexShaderSource ) - 1, nullptr, nullptr, nullptr, "main", "vs_5_0", 0, 0, &vertexShader, &errors ) ) ||
+		FAILED( D3DCompile( PixelShaderSource, sizeof( PixelShaderSource ) - 1, nullptr, nullptr, nullptr, "main", "ps_5_0", 0, 0, &pixelShader, &errors ) ) ) {
 		LOG_ERROR( "DX12Hook: shader compilation failed: %s", errors ? static_cast<const char *>( errors->GetBufferPointer() ) : "d3dcompiler unavailable" );
 		return false;
 	}
@@ -446,7 +446,7 @@ bool DX12Hook::CreatePipeline( DXGI_FORMAT format ) {
 bool DX12Hook::CreateFrames() {
 
 	DXGI_SWAP_CHAIN_DESC desc;
-	if ( FAILED( m_swapChain3->GetDesc( &desc ) ) || desc.BufferCount > kMaxFrames ) {
+	if ( FAILED( m_swapChain3->GetDesc( &desc ) ) || desc.BufferCount > MaxFrames ) {
 		return false;
 	}
 
@@ -781,7 +781,7 @@ bool DX12Hook::UploadTexture( Sprite & sprite ) {
 
 UINT DX12Hook::FreeSrvIndex() const {
 
-	std::vector<bool> used( kMaxSprites, false );
+	std::vector<bool> used( MaxSprites, false );
 	for ( auto & sprite : m_sprites ) {
 		used[sprite.srvIndex] = true;
 	}
@@ -811,8 +811,8 @@ void DX12Hook::LoadPendingTextures() {
 			sprite.srvIndex = FreeSrvIndex();
 		}
 
-		if ( sprite.srvIndex >= kMaxSprites || !UploadTexture( sprite ) ) {
-			LOG_ERROR( "DX12Hook: unable to load texture %s (id %d)", wstr_to_str( sprite.path ).c_str(), sprite.id );
+		if ( sprite.srvIndex >= MaxSprites || !UploadTexture( sprite ) ) {
+			LOG_ERROR( "DX12Hook: unable to load texture %s (id %d)", WideToUtf8( sprite.path ).c_str(), sprite.id );
 			continue;
 		}
 
@@ -858,12 +858,12 @@ void DX12Hook::DrawOverlay() {
 
 	const float width = static_cast<float>( m_width );
 	const float height = static_cast<float>( m_height );
-	Vertex * vertices = reinterpret_cast<Vertex *>( m_vertexData + static_cast<size_t>( index ) * kFrameVertexBytes );
+	Vertex * vertices = reinterpret_cast<Vertex *>( m_vertexData + static_cast<size_t>( index ) * FrameVertexBytes );
 	std::vector<UINT> drawn;
 
 	for ( auto & sprite : m_sprites ) {
 
-		if ( !sprite.enabled || drawn.size() >= kMaxSprites ) continue;
+		if ( !sprite.enabled || drawn.size() >= MaxSprites ) continue;
 
 		const float texW = static_cast<float>( sprite.width );
 		const float texH = static_cast<float>( sprite.height );
@@ -909,7 +909,7 @@ void DX12Hook::DrawOverlay() {
 
 	D3D12_VIEWPORT viewport = { 0.0f, 0.0f, width, height, 0.0f, 1.0f };
 	D3D12_RECT scissor = { 0, 0, static_cast<LONG>( m_width ), static_cast<LONG>( m_height ) };
-	D3D12_VERTEX_BUFFER_VIEW vbv = { m_vertexBuffer->GetGPUVirtualAddress() + static_cast<UINT64>( index ) * kFrameVertexBytes, kFrameVertexBytes, sizeof( Vertex ) };
+	D3D12_VERTEX_BUFFER_VIEW vbv = { m_vertexBuffer->GetGPUVirtualAddress() + static_cast<UINT64>( index ) * FrameVertexBytes, FrameVertexBytes, sizeof( Vertex ) };
 	ID3D12DescriptorHeap * heaps[] = { m_srvHeap.Get() };
 
 	m_commandList->OMSetRenderTargets( 1, &frame.rtv, FALSE, nullptr );
@@ -940,7 +940,7 @@ void DX12Hook::DrawOverlay() {
 
 int DX12Hook::CreateTexture( const char * texFileName, HMODULE owner ) {
 
-	std::wstring path = str_to_wstr( texFileName );
+	std::wstring path = Utf8ToWide( texFileName );
 	if ( path.size() < 3 || !( path[1] == L':' || path[0] == L'\\' ) || GetFileAttributesW( path.c_str() ) == INVALID_FILE_ATTRIBUTES ) {
 		LOG_ERROR( "DX12Hook: texture file not found %s (an absolute path is required)", texFileName );
 		return -1;

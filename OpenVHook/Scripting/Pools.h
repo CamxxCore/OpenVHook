@@ -1,7 +1,7 @@
 #pragma once
 
 #include "..\OpenVHook.h"
-#include "Types.h"
+#include "RageTypes.h"
 
 enum class EntityKind
 {
@@ -28,11 +28,11 @@ private:
 	template<typename Pool>
 	int Collect(Pool * pool, int * handles, int maxHandles) const;
 
-	fwPool<EntityRef> **	m_pEntityPool = nullptr;
-	VehiclePool ***			m_pVehiclePool = nullptr;
-	GenericPool **			m_pPedPool = nullptr;
-	GenericPool **			m_pObjectPool = nullptr;
-	GenericPool **			m_pPickupsPool = nullptr;
+	rage::five::fwPool<rage::five::fwScriptGuid> **	m_pEntityPool = nullptr;
+	rage::five::sysMemPoolAllocator ***				m_pVehiclePool = nullptr;
+	rage::five::fwBasePool **						m_pPedPool = nullptr;
+	rage::five::fwBasePool **						m_pObjectPool = nullptr;
+	rage::five::fwBasePool **						m_pPickupsPool = nullptr;
 
 	int(*m_AddressToEntity)(int64_t) = nullptr;
 };
@@ -48,10 +48,10 @@ public:
 	int			CollectHandles(EntityKind kind, int * handles, int maxHandles) const;
 
 private:
-	const SlotPool * Get(EntityKind kind) const {
-		SlotPool ** slot = kind < EntityKind::Pickup ? m_pSlotPools[static_cast<int>(kind)] : nullptr;
+	const rage::six::fwSlotPool * Get(EntityKind kind) const {
+		rage::six::fwSlotPool ** slot = kind < EntityKind::Pickup ? m_pSlotPools[static_cast<int>(kind)] : nullptr;
 		return slot ? *slot : nullptr;
 	}
 
-	SlotPool **	m_pSlotPools[static_cast<int>(EntityKind::Pickup)] = {};
+	rage::six::fwSlotPool **	m_pSlotPools[static_cast<int>(EntityKind::Pickup)] = {};
 };

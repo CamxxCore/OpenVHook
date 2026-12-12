@@ -14,18 +14,18 @@ using namespace Utility;
 // Declared by the SDK; named here only for the exported signature of getGameVersion.
 enum eGameVersion : int;
 
-ScriptManagerThread g_ScriptManagerThread;
+ScriptManagerThread g_scriptManagerThread;
 
 // The game can run its script update on more than one thread, so each ticking thread has its own return fiber.
-static thread_local HANDLE	mainFiber;
-static Script *				currentScript;
+static thread_local HANDLE	g_mainFiber;
+static Script *				g_currentScript;
 
 // Guards the script registry.
-static std::mutex registryMutex;
+static std::mutex g_registryMutex;
 
 // Held for a whole tick and for plugin reloads, so a plugin is never unloaded while one of its fibers can run. Scripts
 // never take it, so they can still register and unregister scripts through the registry mutex.
-static std::mutex tickMutex;
+static std::mutex g_tickMutex;
 
 static uint64_t NowMilliseconds() {
 
@@ -38,24 +38,24 @@ static uint64_t NowMilliseconds() {
 
 void Script::Tick() {
 
-	if ( mainFiber == nullptr ) {
-		mainFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber( nullptr );
+	if ( g_mainFiber == nullptr ) {
+		g_mainFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber( nullptr );
 	}
 
-	if ( sleepingForever || NowMilliseconds() < wakedAt ) {
+	if ( m_sleepingForever || NowMilliseconds() < m_wakeTime ) {
 		return;
 	}
 
-	if ( scriptFiber ) {
+	if ( m_fiber ) {
 
-		currentScript = this;
-		SwitchToFiber( scriptFiber );
-		currentScript = nullptr;
+		g_currentScript = this;
+		SwitchToFiber( m_fiber );
+		g_currentScript = nullptr;
 	}
 
 	else if (ScriptEngine::Get().IsPlaying()) {
 
-		scriptFiber = CreateFiber(NULL, [](LPVOID handler) {
+		m_fiber = CreateFiber(NULL, [](LPVOID handler) {
 			Script * script = reinterpret_cast<Script*>( handler );
 			const char* script_name = "";
 			__try {
@@ -78,53 +78,53 @@ void Script::Tick() {
 
 void Script::Run() {
 
-	callbackFunction();
+	m_callback();
 }
 
 void Script::Yield( uint32_t time ) {
 
-	sleepingForever = time == MAXDWORD;
-	wakedAt = NowMilliseconds() + time;
-	SwitchToFiber( mainFiber );
+	m_sleepingForever = time == MAXDWORD;
+	m_wakeTime = NowMilliseconds() + time;
+	SwitchToFiber( g_mainFiber );
 }
 
 void ScriptManagerThread::DoRun() {
 
-	std::unique_lock<std::mutex> tick(tickMutex);
+	std::unique_lock<std::mutex> tick(g_tickMutex);
 
-	scriptMap thisIterScripts;
+	ScriptMap scripts;
 	{
-		std::unique_lock<std::mutex> lock(registryMutex);
-		thisIterScripts = m_scripts;
+		std::unique_lock<std::mutex> lock(g_registryMutex);
+		scripts = m_scripts;
 	}
 
-	for ( auto & pair : thisIterScripts ) {
+	for ( auto & pair : scripts ) {
 		for ( auto & script : pair.second ) {
 			script->Tick();
 		}	
 	}
 }
 
-eThreadState ScriptManagerThread::Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) {
+void ScriptManagerThread::Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) {
 
 	// Collect all scripts
-	scriptMap tempScripts;
+	ScriptMap scripts;
 
 	for ( auto && pair : m_scripts ) {
-		tempScripts[pair.first] = pair.second;
+		scripts[pair.first] = pair.second;
 	}
 
 	// Clear the scripts
 	m_scripts.clear();
 
 	// Start all scripts
-	for ( auto && pair : tempScripts ) {
+	for ( auto && pair : scripts ) {
 		for ( auto & script : pair.second ) {
 			AddScript( pair.first, script->GetCallbackFunction() );
 		}
 	}
 
-	return ScriptThread::Reset( scriptHash, pArgs, argCount );
+	ScriptThread::Reset( scriptHash, pArgs, argCount );
 }
 
 size_t ScriptManagerThread::LoadScripts() {
@@ -204,7 +204,7 @@ size_t ScriptManagerThread::LoadScripts() {
 
 void ScriptManagerThread::ReloadScripts() {
 
-	std::unique_lock<std::mutex> tick(tickMutex);
+	std::unique_lock<std::mutex> tick(g_tickMutex);
 
 	if ( Count() ) {
 		LOG_PRINT( "Unloading .asi plugins..." );
@@ -218,19 +218,19 @@ void ScriptManagerThread::ReloadScripts() {
 void ScriptManagerThread::FreeScripts() {
 	std::unique_lock<std::mutex> loadLock( m_loadMutex );
 
-	scriptMap tempScripts;
+	ScriptMap scripts;
 	{
-		std::unique_lock<std::mutex> lock(registryMutex);
-		tempScripts = m_scripts;
+		std::unique_lock<std::mutex> lock(g_registryMutex);
+		scripts = m_scripts;
 	}
 
 	// Present callbacks and textures are released here, outside the loader lock FreeLibrary holds while the plugin detaches.
-	for (auto && pair : tempScripts) {
+	for (auto && pair : scripts) {
 		ScriptEngine::Get().GetOverlay().ReleaseModule( pair.first );
 		FreeLibrary( pair.first );
 	}
 
-	std::unique_lock<std::mutex> lock(registryMutex);
+	std::unique_lock<std::mutex> lock(g_registryMutex);
 	m_scripts.clear();
 	m_scriptNames.clear();
 	m_pluginsLoaded = false;
@@ -243,7 +243,7 @@ size_t ScriptManagerThread::Count()
 
 void ScriptManagerThread::AddScript( HMODULE module, void( *fn )( ) ) {
 	
-	std::unique_lock<std::mutex> lock(registryMutex); 
+	std::unique_lock<std::mutex> lock(g_registryMutex); 
 
 	const std::string moduleName = GetModuleFullName( module );
 	const std::string shortName = GetFilename(moduleName);
@@ -266,7 +266,7 @@ void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 
 	HMODULE module = NULL;
 	{
-		std::unique_lock<std::mutex> lock(registryMutex);
+		std::unique_lock<std::mutex> lock(g_registryMutex);
 		for (auto & pair : m_scripts) {
 			for (auto & script : pair.second) {
 				if (script->GetCallbackFunction() == fn) {
@@ -283,7 +283,7 @@ void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 
 void ScriptManagerThread::RemoveScript( HMODULE module ) {
 
-	std::unique_lock<std::mutex> lock(registryMutex);
+	std::unique_lock<std::mutex> lock(g_registryMutex);
 
 	auto pair = m_scripts.find( module );
 	if ( pair == m_scripts.end() ) {
@@ -299,32 +299,32 @@ void ScriptManagerThread::RemoveScript( HMODULE module ) {
 void DLL_EXPORT scriptWait( unsigned long waitTime ) {
 
 	// Off a script fiber there is nothing to yield to, so the calling thread waits instead.
-	if ( currentScript == nullptr ) {
+	if ( g_currentScript == nullptr ) {
 		Sleep( waitTime );
 		return;
 	}
 
-	currentScript->Yield( waitTime );
+	g_currentScript->Yield( waitTime );
 }
 
 void DLL_EXPORT scriptRegister( HMODULE module, void( *function )( ) ) {
 
-	g_ScriptManagerThread.AddScript( module, function );
+	g_scriptManagerThread.AddScript( module, function );
 }
 
-void DLL_EXPORT scriptRegisterAdditionalThread(HMODULE module, void(*LP_SCRIPT_MAIN)()) {
+void DLL_EXPORT scriptRegisterAdditionalThread(HMODULE module, void(*function)()) {
 
-	g_ScriptManagerThread.AddScript(module, LP_SCRIPT_MAIN);
+	g_scriptManagerThread.AddScript(module, function);
 }
 
 void DLL_EXPORT scriptUnregister( void( *function )( ) ) {
 
-	g_ScriptManagerThread.RemoveScript( function );
+	g_scriptManagerThread.RemoveScript( function );
 }
 
 void DLL_EXPORT scriptUnregister( HMODULE module ) {
 	
-	g_ScriptManagerThread.RemoveScript( module );
+	g_scriptManagerThread.RemoveScript( module );
 }
 
 eGameVersion DLL_EXPORT getGameVersion() {
@@ -333,64 +333,64 @@ eGameVersion DLL_EXPORT getGameVersion() {
 }
 
 // A native call is nativeInit, any number of nativePush64, then nativeCall.
-static ScriptManagerContext g_context;
-static uint64_t g_hash;
+static ScriptManagerContext g_nativeContext;
+static uint64_t g_nativeHash;
 
 void DLL_EXPORT nativeInit( uint64_t hash ) {
 
-	g_context.Reset();
-	g_hash = hash;
+	g_nativeContext.Reset();
+	g_nativeHash = hash;
 }
 
 void DLL_EXPORT nativePush64( uint64_t value ) {
 
-	g_context.Push( value );
+	g_nativeContext.Push( value );
 }
 
 // A native the running engine version lacks, or one that faults, yields a zeroed result.
 DLL_EXPORT uint64_t * nativeCall() {
 
 	ScriptEngine & engine = ScriptEngine::Get();
-	const ScriptEngine::NativeHandler handler = engine.GetNativeHandler( g_hash );
+	const ScriptEngine::NativeHandler handler = engine.GetNativeHandler( g_nativeHash );
 
 	if ( handler != nullptr ) {
 
 		__try {
 
-			return engine.CallNative( handler, &g_context );
+			return engine.CallNative( handler, &g_nativeContext );
 		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			LOG_ERROR( "Error in nativeCall: hash=>handler(a1, ...): %p=>%p(%x)", g_hash, handler, g_context.GetArgument<uint64_t>(0));
+			LOG_ERROR( "Error in nativeCall: hash=>handler(a1, ...): %p=>%p(%x)", g_nativeHash, handler, g_nativeContext.GetArgument<uint64_t>(0));
 		}
 	}
 
-	g_context.ClearResult();
-	return reinterpret_cast<uint64_t*>( g_context.GetResultPointer() );
+	g_nativeContext.ClearResult();
+	return reinterpret_cast<uint64_t*>( g_nativeContext.GetResultPointer() );
 }
 
-typedef void( *TKeyboardFn )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
+typedef void( *KeyboardHandler )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
 
 // Plugins register and unregister from their own threads while the window thread dispatches.
 static std::mutex g_keyboardLock;
-static std::set<TKeyboardFn> g_keyboardFunctions;
+static std::set<KeyboardHandler> g_keyboardHandlers;
 
-void DLL_EXPORT keyboardHandlerRegister( TKeyboardFn function ) {
+void DLL_EXPORT keyboardHandlerRegister( KeyboardHandler function ) {
 
 	std::lock_guard<std::mutex> lock( g_keyboardLock );
-	g_keyboardFunctions.insert( function );
+	g_keyboardHandlers.insert( function );
 }
 
-void DLL_EXPORT keyboardHandlerUnregister( TKeyboardFn function ) {
+void DLL_EXPORT keyboardHandlerUnregister( KeyboardHandler function ) {
 
 	std::lock_guard<std::mutex> lock( g_keyboardLock );
-	g_keyboardFunctions.erase( function );
+	g_keyboardHandlers.erase( function );
 }
 
 void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow) {
 
-	std::vector<TKeyboardFn> functions;
+	std::vector<KeyboardHandler> functions;
 	{
 		std::lock_guard<std::mutex> lock( g_keyboardLock );
-		functions.assign( g_keyboardFunctions.begin(), g_keyboardFunctions.end() );
+		functions.assign( g_keyboardHandlers.begin(), g_keyboardHandlers.end() );
 	}
 
 	for (auto & function : functions) {

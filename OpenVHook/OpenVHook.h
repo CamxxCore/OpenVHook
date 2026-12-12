@@ -1,5 +1,4 @@
-#ifndef __OPEN_V_HOOK__
-#define __OPEN_V_HOOK__
+#pragma once
 
 #define OPEN_V
 
@@ -19,5 +18,3 @@
 #include <vector>
 #include <map>
 #include <set>
-
-#endif // __OPEN_V_HOOK__
