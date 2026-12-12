@@ -2477,7 +2477,7 @@ namespace WEAPON {
 	static Hash _GET_DEFAULT_UNARMED_WEAPON_HASH( Ped ped ) { return invoke<Hash>( 0x12D191DEF700EF66, ped ); } // 0x12D191DEF700EF66
 	static Hash _GET_PED_CURRENT_HELD_WEAPON( Ped ped ) { return invoke<Hash>( 0xA8FED2547BDA3A0F, ped ); } // 0xA8FED2547BDA3A0F
 	static BOOL _GET_PED_CURRENT_WEAPON_AMMO_GUID( Ped ped, Any* outGuid ) { return invoke<BOOL>( 0xC498B5E24B6DE1D7, ped, outGuid ); } // 0xC498B5E24B6DE1D7 plausible from the handler (scout)
-	static ScrGuid _GET_PED_WEAPON_ATTACHMENT_GUID( Ped ped, int attachmentPoint, BOOL p2 ) { return invoke<ScrGuid>( 0x857FC6ADF8EBF50C, ped, attachmentPoint, p2 ); } // 0x857FC6ADF8EBF50C plausible from the handler (scout)
+	static ScrGuid _GET_PED_WEAPON_ATTACHMENT_GUID( Ped ped, int attachmentPoint, BOOL p2, BOOL p3 ) { return invoke<ScrGuid>( 0x857FC6ADF8EBF50C, ped, attachmentPoint, p2, p3 ); } // 0x857FC6ADF8EBF50C plausible from the handler (scout)
 	static int _GET_VEHICLE_LOOK_1( Vehicle vehicle0, BOOL b1 ) { return invoke<int>( 0x30781299D6C7DCAA, vehicle0, b1 ); } // 0x30781299D6C7DCAA confirmed from the handler (onlymoisties-comment)
 	static int _GET_VEHICLE_LOOK_SET_HASH( Vehicle vehicle0 ) { return invoke<int>( 0xDE8970004F3DF5DE, vehicle0 ); } // 0xDE8970004F3DF5DE confirmed from the handler (onlymoisties-comment)
 	static void _GIVE_WEAPON_COLLECTION_TO_PED( Ped ped, Hash hash1, Hash weaponCollection ) { invoke<Void>( 0x338DA2FB7665FB50, ped, hash1, weaponCollection ); } // 0x338DA2FB7665FB50
