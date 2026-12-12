@@ -35,6 +35,9 @@
     <ClCompile Include="Utility\GameImage.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
+    <ClCompile Include="Utility\GameTitle.cpp">
+      <Filter>Utility\PE Image</Filter>
+    </ClCompile>
     <ClCompile Include="Utility\Hooking.cpp">
       <Filter>Utility</Filter>
     </ClCompile>
@@ -143,6 +146,9 @@
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
     <ClInclude Include="Utility\GameImage.h">
+      <Filter>Utility\PE Image</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\GameTitle.h">
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
     <ClInclude Include="Utility\Hooking.h">

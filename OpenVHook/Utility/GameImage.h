@@ -2,14 +2,9 @@
 #define __GAME_IMAGE_H__
 
 #include "..\OpenVHook.h"
+#include "GameTitle.h"
 
 namespace Utility {
-
-	enum class GameId {
-		Unknown,
-		GTAV,
-		GTAVI,
-	};
 
 	struct GameImage {
 		uintptr_t	base = 0;
@@ -18,12 +13,10 @@ namespace Utility {
 		GameId		id = GameId::Unknown;
 	};
 
-	// Grand Theft Auto VI is found by its GDK build sections anywhere in the address space; Grand Theft Auto V is the
-	// process main module.
+	// A title is found by its marker sections anywhere in the address space, then as one of its named modules.
+	// TryGetGameImage looks once; GetGameImage waits until a title is present and remembers it.
 	GameImage TryGetGameImage();
 	const GameImage & GetGameImage();
-
-	const char * GameIdToString( GameId id );
 
 	// Start of the game function containing an address, from the image's unwind data; 0 when no function covers it.
 	uintptr_t FindFunctionStart( uintptr_t address );

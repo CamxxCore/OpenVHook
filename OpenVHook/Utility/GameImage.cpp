@@ -1,8 +1,9 @@
 #include "GameImage.h"
-
-#include <algorithm>
+#include "PEImage.h"
 
 namespace {
+
+	using namespace Utility;
 
 	bool IsReadable( const MEMORY_BASIC_INFORMATION & mbi ) {
 
@@ -12,63 +13,12 @@ namespace {
 		return mbi.State == MEM_COMMIT && ( mbi.Protect & readable ) != 0 && ( mbi.Protect & PAGE_GUARD ) == 0;
 	}
 
-	const IMAGE_NT_HEADERS64 * GetNtHeaders( uintptr_t base, size_t readableSize ) {
+	// Base of the first mapped image that carries every one of the sections; 0 when there is none.
+	uintptr_t FindImageWithSections( std::span<const char * const> sections ) {
 
-		auto dos = reinterpret_cast<const IMAGE_DOS_HEADER *>( base );
-		if ( readableSize < sizeof( IMAGE_DOS_HEADER ) || dos->e_magic != IMAGE_DOS_SIGNATURE ) {
-			return nullptr;
+		if ( sections.empty() ) {
+			return 0;
 		}
-
-		if ( dos->e_lfanew <= 0 || static_cast<size_t>( dos->e_lfanew ) + sizeof( IMAGE_NT_HEADERS64 ) > readableSize ) {
-			return nullptr;
-		}
-
-		auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>( base + dos->e_lfanew );
-		if ( nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ) {
-			return nullptr;
-		}
-
-		return nt;
-	}
-
-	const IMAGE_SECTION_HEADER * FindSection( const IMAGE_NT_HEADERS64 * nt, const char * name ) {
-
-		auto section = IMAGE_FIRST_SECTION( nt );
-		for ( WORD i = 0; i < nt->FileHeader.NumberOfSections; i++, section++ ) {
-			if ( strncmp( reinterpret_cast<const char *>( section->Name ), name, IMAGE_SIZEOF_SHORT_NAME ) == 0 ) {
-				return section;
-			}
-		}
-
-		return nullptr;
-	}
-
-	bool IsScarlettImage( const IMAGE_NT_HEADERS64 * nt ) {
-
-		return FindSection( nt, ".xbld" ) != nullptr && FindSection( nt, ".retplne" ) != nullptr;
-	}
-
-	Utility::GameImage MakeGameImage( uintptr_t base, Utility::GameId id ) {
-
-		Utility::GameImage image;
-		if ( base == 0 ) {
-			return image;
-		}
-
-		auto nt = GetNtHeaders( base, SIZE_MAX );
-		if ( nt == nullptr ) {
-			return image;
-		}
-
-		auto text = FindSection( nt, ".text" );
-		image.id = id;
-		image.base = base;
-		image.codeBegin = text ? base + text->VirtualAddress : base;
-		image.codeEnd = text ? image.codeBegin + text->Misc.VirtualSize : base + nt->OptionalHeader.SizeOfCode;
-		return image;
-	}
-
-	uintptr_t FindScarlettImage() {
 
 		SYSTEM_INFO systemInfo;
 		GetSystemInfo( &systemInfo );
@@ -81,8 +31,8 @@ namespace {
 
 			const auto regionBase = reinterpret_cast<uintptr_t>( mbi.BaseAddress );
 			if ( mbi.BaseAddress == mbi.AllocationBase && IsReadable( mbi ) ) {
-				auto nt = GetNtHeaders( regionBase, mbi.RegionSize );
-				if ( nt != nullptr && IsScarlettImage( nt ) ) {
+				const PEImage candidate( regionBase, mbi.RegionSize );
+				if ( candidate.IsValid() && candidate.HasSections( sections ) ) {
 					return regionBase;
 				}
 			}
@@ -93,53 +43,50 @@ namespace {
 		return 0;
 	}
 
-	Utility::GameImage DetectGameImage() {
+	uintptr_t FindTitleImage( const GameTitle & title ) {
 
-		Utility::GameImage image;
-
-		const uintptr_t scarlettBase = FindScarlettImage();
-		if ( scarlettBase != 0 ) {
-			return MakeGameImage( scarlettBase, Utility::GameId::GTAVI );
+		const uintptr_t marked = FindImageWithSections( title.markerSections );
+		if ( marked != 0 ) {
+			return marked;
 		}
 
-		const char * gtaVIModules[] = {
-			"GTA6.exe",
-			"GTA6_Enhanced.exe",
-			"game_scarlett_master.exe",
-		};
-		for ( const char * moduleName : gtaVIModules ) {
+		for ( const char * moduleName : title.modules ) {
 			const auto module = reinterpret_cast<uintptr_t>( GetModuleHandleA( moduleName ) );
 			if ( module != 0 ) {
-				return MakeGameImage( module, Utility::GameId::GTAVI );
+				return module;
 			}
 		}
 
-		char executablePath[MAX_PATH] = {};
-		const DWORD executablePathLength = GetModuleFileNameA( nullptr, executablePath, ARRAYSIZE( executablePath ) );
-		if ( executablePathLength == 0 || executablePathLength >= ARRAYSIZE( executablePath ) ) {
+		return 0;
+	}
+
+	GameImage MakeGameImage( uintptr_t base, const GameTitle & title ) {
+
+		GameImage image;
+
+		const PEImage pe( base );
+		if ( !pe.IsValid() ) {
 			return image;
 		}
 
-		const char * executableName = executablePath;
-		for ( const char * cursor = executablePath; *cursor != '\0'; ++cursor ) {
-			if ( *cursor == '\\' || *cursor == '/' ) {
-				executableName = cursor + 1;
-			}
-		}
-
-		if ( _stricmp( executableName, "GTA5.exe" ) != 0 &&
-			_stricmp( executableName, "GTA5_Enhanced.exe" ) != 0 ) {
-			return image;
-		}
-
-		const auto base = reinterpret_cast<uintptr_t>( GetModuleHandle( nullptr ) );
-		auto nt = GetNtHeaders( base, SIZE_MAX );
-
-		image.id = Utility::GameId::GTAV;
+		const IMAGE_SECTION_HEADER * code = title.codeSection ? pe.FindSection( title.codeSection ) : nullptr;
+		image.id = title.id;
 		image.base = base;
-		image.codeBegin = base;
-		image.codeEnd = base + nt->OptionalHeader.SizeOfCode;
+		image.codeBegin = code ? base + code->VirtualAddress : base;
+		image.codeEnd = code ? image.codeBegin + code->Misc.VirtualSize : base + pe.SizeOfCode();
 		return image;
+	}
+
+	GameImage DetectGameImage() {
+
+		for ( const GameTitle & title : GetGameTitles() ) {
+			const uintptr_t base = FindTitleImage( title );
+			if ( base != 0 ) {
+				return MakeGameImage( base, title );
+			}
+		}
+
+		return GameImage();
 	}
 }
 
@@ -165,29 +112,5 @@ const Utility::GameImage & Utility::GetGameImage() {
 
 uintptr_t Utility::FindFunctionStart( uintptr_t address ) {
 
-	const GameImage & image = GetGameImage();
-	auto nt = GetNtHeaders( image.base, SIZE_MAX );
-	const IMAGE_DATA_DIRECTORY & directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
-
-	auto functions = reinterpret_cast<const RUNTIME_FUNCTION *>( image.base + directory.VirtualAddress );
-	auto functionsEnd = functions + directory.Size / sizeof( RUNTIME_FUNCTION );
-
-	const DWORD rva = static_cast<DWORD>( address - image.base );
-	auto next = std::upper_bound( functions, functionsEnd, rva, []( DWORD value, const RUNTIME_FUNCTION & function ) {
-		return value < function.BeginAddress;
-	} );
-
-	if ( next == functions || rva >= ( next - 1 )->EndAddress ) {
-		return 0;
-	}
-	return image.base + ( next - 1 )->BeginAddress;
-}
-
-const char * Utility::GameIdToString( GameId id ) {
-
-	switch ( id ) {
-		case GameId::GTAV:	return "Grand Theft Auto V";
-		case GameId::GTAVI:	return "Grand Theft Auto VI";
-		default:			return "unknown";
-	}
+	return PEImage( GetGameImage().base ).FindFunctionStart( address );
 }

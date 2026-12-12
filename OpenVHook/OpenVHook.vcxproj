@@ -109,6 +109,7 @@
     <ClCompile Include="Utility\Pattern.cpp" />
     <ClCompile Include="Utility\PEImage.cpp" />
     <ClCompile Include="Utility\GameImage.cpp" />
+    <ClCompile Include="Utility\GameTitle.cpp" />
     <ClCompile Include="Utility\Hooking.cpp" />
     <ClCompile Include="Utility\ThreadLocalStorage.cpp" />
     <ClCompile Include="DirectXHook\DX12Hook.cpp" />
@@ -135,6 +136,7 @@
     <ClInclude Include="Utility\Pattern.h" />
     <ClInclude Include="Utility\PEImage.h" />
     <ClInclude Include="Utility\GameImage.h" />
+    <ClInclude Include="Utility\GameTitle.h" />
     <ClInclude Include="Utility\Hooking.h" />
     <ClInclude Include="Utility\ThreadLocalStorage.h" />
     <ClInclude Include="DirectXHook\DX12Hook.h" />

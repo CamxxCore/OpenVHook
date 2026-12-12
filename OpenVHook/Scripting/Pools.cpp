@@ -103,7 +103,7 @@ static SlotPool ** FindSlotPoolByNameHash(uint32_t nameHash)
 	return nullptr;
 }
 
-bool CPools::InitializeScarlett()
+bool CPools::InitializeSlotPools()
 {
 	static const struct { SlotPoolId id; uint32_t nameHash; const char * label; } kPools[] = {
 		{ SlotPoolId::Vehicles,	0x23A26452, "vehicleSlotPool" },
