@@ -10,18 +10,10 @@ public:
 
 	static ScriptEngine_V &		Instance();
 
-	bool						Initialize() override;
-	void						AttachThread( ScriptThread * thread ) override;
 	bool						IsPlaying() const override;
 	int							GetGameVersion() const override { return m_version; }
-
-	NativeHandler				GetNativeHandler( uint64_t oldHash ) override;
-	uint64_t *					CallNative( NativeHandler handler, NativeContext * context ) override;
-
 	uint64_t *					GetGlobal( int index ) override;
-	uint8_t *					GetEntityAddress( int handle ) override { return m_pools.FindObject( handle ); }
 	int							GetEntities( EntityKind kind, int * handles, int maxHandles ) override { return m_pools.CollectHandles( kind, handles, maxHandles ); }
-
 	Overlay &					GetOverlay() override;
 
 	// For a ScriptThread while the engine runs it.
@@ -31,6 +23,14 @@ public:
 #if _DEBUG
 	int							DumpNativeHandlers();
 #endif
+
+protected:
+
+	bool						Locate() override;
+	bool						InstallThread( ScriptThread * thread ) override;
+	NativeHandler				FindNative( uint64_t oldHash ) override;
+	uint64_t *					InvokeNative( NativeHandler handler, NativeContext & context ) override;
+	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
 
 private:
 
@@ -50,7 +50,6 @@ private:
 
 	rage::five::scrCommandHash<rage::five::NativeHandlerFunction> *	m_registrations = nullptr;
 	rage::five::NativeHandlerFunction				m_setVectorResults = nullptr;
-	std::unordered_map<uint64_t, NativeHandler>		m_handlers;
 
 	rage::five::GameState *							m_gameState = nullptr;
 	__int64 **										m_globals = nullptr;

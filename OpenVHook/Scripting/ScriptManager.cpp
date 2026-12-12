@@ -347,24 +347,9 @@ void DLL_EXPORT nativePush64( uint64_t value ) {
 	g_nativeContext.Push( value );
 }
 
-// A native the running engine version lacks, or one that faults, yields a zeroed result.
 DLL_EXPORT uint64_t * nativeCall() {
 
-	ScriptEngine & engine = ScriptEngine::Get();
-	const ScriptEngine::NativeHandler handler = engine.GetNativeHandler( g_nativeHash );
-
-	if ( handler != nullptr ) {
-
-		__try {
-
-			return engine.CallNative( handler, &g_nativeContext );
-		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			LOG_ERROR( "Error in nativeCall: hash=>handler(a1, ...): %p=>%p(%x)", g_nativeHash, handler, g_nativeContext.GetArgument<uint64_t>(0));
-		}
-	}
-
-	g_nativeContext.ClearResult();
-	return reinterpret_cast<uint64_t*>( g_nativeContext.GetResultPointer() );
+	return ScriptEngine::Get().CallNative( g_nativeHash, g_nativeContext );
 }
 
 typedef void( *KeyboardHandler )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
