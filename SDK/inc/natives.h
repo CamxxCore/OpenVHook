@@ -5,7 +5,7 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
-// Grand Theft Auto VI natives: 1636 named natives and 669 pseudo-named ones (leading underscore) with their
+// Grand Theft Auto VI natives: 1635 named natives and 670 pseudo-named ones (leading underscore) with their
 // Grand Theft Auto VI hashes. Entities and vectors take two argument slots.
 
 #include <ctype.h>
@@ -2103,7 +2103,6 @@ namespace VEHICLE {
 	static void BRING_VEHICLE_TO_HALT( Vehicle vehicle, float distance, int duration, BOOL b3, BOOL p3 ) { invoke<Void>( 0x61CD95DFD9F4170F, vehicle, distance, duration, b3, p3 ); } // 0x61CD95DFD9F4170F
 	static void CONTROL_LANDING_GEAR( Vehicle vehicle0, int i1 ) { invoke<Void>( 0xEA900015AEBAFFA7, vehicle0, i1 ); } // 0xEA900015AEBAFFA7 Grand Theft Auto V _SET_VEHICLE_LANDING_GEAR, by hash
 	static void CREATE_PICK_UP_ROPE_FOR_CARGOBOB( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0x47C77FC1BD0B5A74, vehicle0, b1 ); } // 0x47C77FC1BD0B5A74 Grand Theft Auto V _ENABLE_CARGOBOB_HOOK, by hash
-	static Any CREATE_VEHICLE( Any any0, Any any1, Any* ref2, Any any3, Any any4, Any any5, Any any6, int i7 ) { return invoke<Any>( 0xD726B338CE1546BF, any0, any1, ref2, any3, any4, any5, any6, i7 ); } // 0xD726B338CE1546BF handler just before VI_CREATE_VEHICLE_ASYNC; packs a smaller argument set into the same vehicle creation core (vehicle audio callbacks, task registration)
 	static void DELETE_ALL_TRAINS() { invoke<Void>( 0x7A0E80085CEDF5EC ); } // 0x7A0E80085CEDF5EC
 	static void DELETE_MISSION_TRAIN( Any* train ) { invoke<Void>( 0xF8174A8FF2C9CF04, train ); } // 0xF8174A8FF2C9CF04
 	static void DELETE_VEHICLE( Any* vehicle ) { invoke<Void>( 0x73B58F071DF56F62, vehicle ); } // 0x73B58F071DF56F62
@@ -2354,6 +2353,7 @@ namespace VEHICLE {
 	static void SUPPRESS_NEONS_ON_VEHICLE( Vehicle vehicle, BOOL toggle ) { invoke<Void>( 0x2D3301DFFC5A2B99, vehicle, toggle ); } // 0x2D3301DFFC5A2B99
 	static void TRACK_VEHICLE_VISIBILITY( Vehicle vehicle ) { invoke<Void>( 0x868063AAEC38E430, vehicle ); } // 0x868063AAEC38E430
 	static Any VI_CREATE_VEHICLE_ASYNC( Any any0, Any any1, Any any2, Any any3, Any* ref4, Any any5, Any any6, Any any7, Any* ref8, Any any9, Any any10, Any any11, Any any12, int i13 ) { return invoke<Any>( 0xE964952958DEF7B3, any0, any1, any2, any3, ref4, any5, any6, any7, ref8, any9, any10, any11, any12, i13 ); } // 0xE964952958DEF7B3
+	static Any _CREATE_TRAIN_ASYNC( Hash32 trainConfig, Vector3 coords, float heading, int i3, int flags, Any cancellation, int taskType ) { return invoke<Any>( 0xD726B338CE1546BF, nativeStruct( trainConfig, coords, heading, i3, flags ), cancellation, taskType ); } // 0xD726B338CE1546BF takes a struct; name from the handler, not checked
 	static int _GET_DISPLAY_NAME_FROM_VEHICLE_MODEL( Any any0 ) { return invoke<int>( 0x18E48FD30685E9FA, any0 ); } // 0x18E48FD30685E9FA PS5 database guess
 	static Hash _GET_NUM_CARS_FROM_TRAIN_CONFIG( Hash trainConfig ) { return invoke<Hash>( 0xA357B0379CABDC2A, trainConfig ); } // 0xA357B0379CABDC2A
 	static Entity _GET_TRAIN_CAR( Vehicle train ) { return invoke<Entity>( 0x5E32AF5A98E5F836, train ); } // 0x5E32AF5A98E5F836
