@@ -216,6 +216,15 @@ def match_result(v_type, vi_type):
     return RESULT_RAW
 
 
+def lay_out(vi_params, steps):
+    """The steps slot by slot, from one step for each VI argument."""
+    flat = []
+    for (vi_type, _), step in zip(vi_params, steps):
+        wide = vi_type in VI_GUID or vi_type == "Vector3"
+        flat += [step] * (2 if wide and step[0] == ZERO else 1)
+    return flat
+
+
 def slot_count(steps):
     return sum(2 if kind in (ENTITY, VECTOR, PLAYER_PED) else 1 for kind, _ in steps)
 
@@ -286,6 +295,7 @@ def main():
             continue
 
         steps, zero_filled, dropped = aligned
+        steps = lay_out(target["params"], steps)
         references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH) for kind, _ in steps)
         if slot_count(steps) > MAX_SLOTS_VI or references > MAX_REFERENCES or len(steps) > 255:
             classes["unmapped: arguments do not fit"] += 1
