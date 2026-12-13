@@ -147,6 +147,11 @@ DLL_EXPORT void drawTexture(int id, int index, int level, int time,
 		r, g, b, a);
 }
 
+DLL_EXPORT bool showNotification(const char* text, float seconds)
+{
+	return ScriptEngine::Get().ShowNotification(text, seconds);
+}
+
 DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function)
 {
 	InputHook::RegisterWndProcHandler(function);
