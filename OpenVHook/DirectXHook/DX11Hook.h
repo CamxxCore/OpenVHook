@@ -9,14 +9,7 @@
 #include <d3d11_1.h>
 #include <memory>
 #include <wrl/client.h>
-#include <directxtk/CommonStates.h>
-#include <directxtk/PrimitiveBatch.h>
-#include <directxtk/SimpleMath.h>
-#include <directxtk/SpriteBatch.h>
-#include <directxtk/VertexTypes.h>
-#include <directxtk/WICTextureLoader.h>
 
-using namespace DirectX;
 using namespace Microsoft::WRL;
 
 typedef HRESULT(WINAPI* SwapChainPresentFunction)(IDXGISwapChain* chain, UINT syncInterval, UINT flags);
@@ -98,6 +91,8 @@ private:
 	StateSaver(const StateSaver&);
 };
 
+class OverlayTexture;
+
 class DX11Hook : public Overlay
 {
 public:
@@ -119,6 +114,9 @@ public:
 	void ReleaseModule(HMODULE module) override;
 	void CreateTextures();
 	void ReloadTextures();
+	bool LoadTexture(const std::wstring& path, OverlayTexture& texture);
+	bool CreateSpriteResources();
+	void DrawSprites();
 
 	IDXGISwapChain*				m_pSwapchain = nullptr;
     ID3D11Device*				m_pDevice = nullptr;
@@ -127,9 +125,15 @@ public:
 	ID3D11Texture2D*			m_pRenderTargetTexture = nullptr;
     Utility::CallbackList<PresentCallback>	m_presentCallbacks;
 
-    std::unique_ptr<PrimitiveBatch<VertexPositionColor>> m_pBatch;
-	std::unique_ptr<SpriteBatch> m_pSpriteBatch;
-	std::unique_ptr<CommonStates> m_pCommonState;
+	ComPtr<ID3D11VertexShader>		m_spriteVertexShader;
+	ComPtr<ID3D11PixelShader>		m_spritePixelShader;
+	ComPtr<ID3D11InputLayout>		m_spriteLayout;
+	ComPtr<ID3D11Buffer>			m_spriteVertices;
+	ComPtr<ID3D11Buffer>			m_spriteProjection;
+	ComPtr<ID3D11BlendState>		m_spriteBlend;
+	ComPtr<ID3D11SamplerState>		m_spriteSampler;
+	ComPtr<ID3D11RasterizerState>	m_spriteRasterizer;
+	ComPtr<ID3D11DepthStencilState>	m_spriteDepth;
 	std::unique_ptr<StateSaver> m_stateSaver;
 	BOOL m_fullscreenState = -1;
 	bool m_restoreState = false;
@@ -138,64 +142,20 @@ public:
 
 extern DX11Hook g_dx11Hook;
 
-class OverlayTexture
+class OverlayTexture : public SpritePlacement
 {
 private:
 	int id;
 	int index;
 	int level;
 	int time;
-	float sizeX, sizeY;
-	float centerX, centerY;
-	float posX, posY;
-	float rotation;
 	float screenHeightScaleFactor; // Not used
-	float r, g, b, a;
 public:
-	bool bEnabled;
-	DWORD64 disableTime;
+	bool bEnabled = false;
+	DWORD64 disableTime = 0;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>	view;
-	Microsoft::WRL::ComPtr<ID3D11Resource>				resource;
-	Microsoft::WRL::ComPtr<ID3D11Texture2D>				texture;
-	CD3D11_TEXTURE2D_DESC								desc;
-
-	OverlayTexture() : bEnabled(false), disableTime(0)
-	{
-		desc.Width = 256;
-		desc.Height = 256;
-		desc.MipLevels = 0;
-		desc.ArraySize = 1;
-		desc.Format = DXGI_FORMAT_UNKNOWN;
-		desc.SampleDesc.Count = 1;
-		desc.SampleDesc.Quality = 0;
-		desc.Usage = D3D11_USAGE_DEFAULT;
-		desc.BindFlags = (D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
-		desc.CPUAccessFlags = 0;
-		desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
-	}
-	float ScaleImage(const float width, const float height, const float scalex, const float scaley)
-	{
-		float ret = 1.0f;
-		if (width > height)
-			ret = width * scalex;
-		if (height > width)
-			ret = height * scaley;
-		return ret;
-	}
-	void Draw(DirectX::SpriteBatch& pSpriteBatch, const Vector2& resolution)
-	{
-		DirectX::XMVECTOR colour = { r,g,b,a };
-		pSpriteBatch.Draw(view.Get(),
-			DirectX::XMFLOAT2(posX * resolution.x, posY * resolution.y),
-			nullptr,
-			colour,
-			(rotation * 2 * float(PI)),
-			DirectX::XMFLOAT2(centerX * desc.Width, centerY * desc.Height),
-			ScaleImage(resolution.x / desc.Width, resolution.y / desc.Height, sizeX * 2, sizeY * 2),
-			DirectX::SpriteEffects::SpriteEffects_None);
-			//float(9 - (std::abs(index) % 10)) / 10);
-		if (GetTickCount64() > disableTime) bEnabled = false;
-	}
+	UINT												width = 0;
+	UINT												height = 0;
 
 	void SetProperties(int id_, int index_, int level_, int time_, float sizeX_, float sizeY_, float centerX_, float centerY_, float posX_, float posY_, float rotation_, float screenHeightScaleFactor_, float r_, float g_, float b_, float a_)
 	{

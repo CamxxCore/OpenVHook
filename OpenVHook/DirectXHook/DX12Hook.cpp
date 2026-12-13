@@ -4,16 +4,10 @@
 #include "..\Utility\Hooking.h"
 #include "..\Utility\Log.h"
 
-#include <d3dcompiler.h>
-#include <wincodec.h>
-
 #include <algorithm>
-#include <cmath>
 
 #pragma comment(lib, "d3d12.lib")
-#pragma comment(lib, "d3dcompiler.lib")
 #pragma comment(lib, "dxgi.lib")
-#pragma comment(lib, "windowscodecs.lib")
 
 using namespace Utility;
 
@@ -29,35 +23,8 @@ namespace {
 		VT_QUEUE_EXECUTECOMMANDLISTS = 10,
 	};
 
-	const UINT MaxSprites = 256;
 	const UINT MaxFrames = 16;
-
-	struct Vertex
-	{
-		float x, y;
-		float u, v;
-		float r, g, b, a;
-	};
-
-	const UINT FrameVertexBytes = MaxSprites * 6 * sizeof( Vertex );
-
-	const char VertexShaderSource[] =
-		"cbuffer vertexBuffer : register(b0) { float4x4 ProjectionMatrix; };"
-		"struct VS_INPUT { float2 pos : POSITION; float2 uv : TEXCOORD0; float4 col : COLOR0; };"
-		"struct PS_INPUT { float4 pos : SV_POSITION; float4 col : COLOR0; float2 uv : TEXCOORD0; };"
-		"PS_INPUT main(VS_INPUT input) {"
-		"  PS_INPUT output;"
-		"  output.pos = mul(ProjectionMatrix, float4(input.pos.xy, 0.f, 1.f));"
-		"  output.col = input.col;"
-		"  output.uv = input.uv;"
-		"  return output;"
-		"}";
-
-	const char PixelShaderSource[] =
-		"struct PS_INPUT { float4 pos : SV_POSITION; float4 col : COLOR0; float2 uv : TEXCOORD0; };"
-		"SamplerState sampler0 : register(s0);"
-		"Texture2D texture0 : register(t0);"
-		"float4 main(PS_INPUT input) : SV_Target { return input.col * texture0.Sample(sampler0, input.uv); }";
+	const UINT FrameVertexBytes = MaxSprites * 6 * sizeof( SpriteVertex );
 
 	typedef HRESULT( STDMETHODCALLTYPE * PresentFunction )( IDXGISwapChain *, UINT, UINT );
 	typedef HRESULT( STDMETHODCALLTYPE * Present1Function )( IDXGISwapChain1 *, UINT, UINT, const DXGI_PRESENT_PARAMETERS * );
@@ -185,28 +152,6 @@ namespace {
 		ComPtr<ID3D12Device> device;
 		queue->GetDevice( IID_PPV_ARGS( &device ) );
 		return device;
-	}
-
-	// Decodes any WIC-supported image to tightly packed RGBA8.
-	bool DecodeImage( const std::wstring & path, std::vector<uint8_t> & pixels, UINT & width, UINT & height ) {
-
-		ComPtr<IWICImagingFactory> factory;
-		ComPtr<IWICBitmapDecoder> decoder;
-		ComPtr<IWICBitmapFrameDecode> frame;
-		ComPtr<IWICFormatConverter> converter;
-
-		HRESULT hr = CoCreateInstance( CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS( &factory ) );
-		if ( SUCCEEDED( hr ) ) hr = factory->CreateDecoderFromFilename( path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder );
-		if ( SUCCEEDED( hr ) ) hr = decoder->GetFrame( 0, &frame );
-		if ( SUCCEEDED( hr ) ) hr = factory->CreateFormatConverter( &converter );
-		if ( SUCCEEDED( hr ) ) hr = converter->Initialize( frame.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom );
-		if ( SUCCEEDED( hr ) ) hr = converter->GetSize( &width, &height );
-		if ( FAILED( hr ) || width == 0 || height == 0 ) {
-			return false;
-		}
-
-		pixels.resize( static_cast<size_t>( width ) * height * 4 );
-		return SUCCEEDED( converter->CopyPixels( nullptr, width * 4, static_cast<UINT>( pixels.size() ), pixels.data() ) );
 	}
 }
 
@@ -394,17 +339,15 @@ bool DX12Hook::CreatePipeline( DXGI_FORMAT format ) {
 		}
 	}
 
-	ComPtr<ID3DBlob> vertexShader, pixelShader, errors;
-	if ( FAILED( D3DCompile( VertexShaderSource, sizeof( VertexShaderSource ) - 1, nullptr, nullptr, nullptr, "main", "vs_5_0", 0, 0, &vertexShader, &errors ) ) ||
-		FAILED( D3DCompile( PixelShaderSource, sizeof( PixelShaderSource ) - 1, nullptr, nullptr, nullptr, "main", "ps_5_0", 0, 0, &pixelShader, &errors ) ) ) {
-		LOG_ERROR( "DX12Hook: shader compilation failed: %s", errors ? static_cast<const char *>( errors->GetBufferPointer() ) : "d3dcompiler unavailable" );
+	ComPtr<ID3DBlob> vertexShader, pixelShader;
+	if ( !CompileSpriteShaders( &vertexShader, &pixelShader ) ) {
 		return false;
 	}
 
 	static const D3D12_INPUT_ELEMENT_DESC layout[] = {
-		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof( Vertex, x ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof( Vertex, u ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof( Vertex, r ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof( SpriteVertex, x ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof( SpriteVertex, u ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof( SpriteVertex, r ), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 	};
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = {};
@@ -806,7 +749,6 @@ void DX12Hook::LoadPendingTextures() {
 	}
 }
 
-// Sprite placement matches the Direct3D 11 drawTexture: normalized position and origin, uniform scale, rotation in turns.
 void DX12Hook::DrawOverlay() {
 
 	std::lock_guard<std::mutex> lock( m_textureLock );
@@ -838,33 +780,14 @@ void DX12Hook::DrawOverlay() {
 
 	const float width = static_cast<float>( m_width );
 	const float height = static_cast<float>( m_height );
-	Vertex * vertices = reinterpret_cast<Vertex *>( m_vertexData + static_cast<size_t>( index ) * FrameVertexBytes );
+	SpriteVertex * vertices = reinterpret_cast<SpriteVertex *>( m_vertexData + static_cast<size_t>( index ) * FrameVertexBytes );
 	std::vector<UINT> drawn;
 
 	for ( auto & sprite : m_sprites ) {
 
 		if ( !sprite.enabled || drawn.size() >= MaxSprites ) continue;
 
-		const float texW = static_cast<float>( sprite.width );
-		const float texH = static_cast<float>( sprite.height );
-		const float ratioX = width / texW, ratioY = height / texH;
-		const float scale = ratioX > ratioY ? ratioX * sprite.sizeX * 2.0f : ( ratioY > ratioX ? ratioY * sprite.sizeY * 2.0f : 1.0f );
-		const float angle = sprite.rotation * 2.0f * 3.14159265f;
-		const float c = std::cos( angle ), s = std::sin( angle );
-		const float originX = sprite.centerX * texW, originY = sprite.centerY * texH;
-		const float px = sprite.posX * width, py = sprite.posY * height;
-
-		const float corners[4][4] = { { 0, 0, 0, 0 }, { texW, 0, 1, 0 }, { 0, texH, 0, 1 }, { texW, texH, 1, 1 } };
-		Vertex quad[4];
-		for ( int i = 0; i < 4; i++ ) {
-			const float lx = ( corners[i][0] - originX ) * scale;
-			const float ly = ( corners[i][1] - originY ) * scale;
-			quad[i] = { px + lx * c - ly * s, py + lx * s + ly * c, corners[i][2], corners[i][3], sprite.r, sprite.g, sprite.b, sprite.a };
-		}
-
-		Vertex * out = vertices + drawn.size() * 6;
-		out[0] = quad[0]; out[1] = quad[1]; out[2] = quad[2];
-		out[3] = quad[2]; out[4] = quad[1]; out[5] = quad[3];
+		BuildSpriteQuad( sprite, width, height, static_cast<float>( sprite.width ), static_cast<float>( sprite.height ), vertices + drawn.size() * 6 );
 		drawn.push_back( sprite.srvIndex );
 	}
 
@@ -879,17 +802,12 @@ void DX12Hook::DrawOverlay() {
 	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
 	m_commandList->ResourceBarrier( 1, &barrier );
 
-	const float L = 0.0f, R = width, T = 0.0f, B = height;
-	const float projection[4][4] = {
-		{ 2.0f / ( R - L ), 0.0f, 0.0f, 0.0f },
-		{ 0.0f, 2.0f / ( T - B ), 0.0f, 0.0f },
-		{ 0.0f, 0.0f, 0.5f, 0.0f },
-		{ ( R + L ) / ( L - R ), ( T + B ) / ( B - T ), 0.5f, 1.0f },
-	};
+	float projection[4][4];
+	BuildSpriteProjection( width, height, projection );
 
 	D3D12_VIEWPORT viewport = { 0.0f, 0.0f, width, height, 0.0f, 1.0f };
 	D3D12_RECT scissor = { 0, 0, static_cast<LONG>( m_width ), static_cast<LONG>( m_height ) };
-	D3D12_VERTEX_BUFFER_VIEW vbv = { m_vertexBuffer->GetGPUVirtualAddress() + static_cast<UINT64>( index ) * FrameVertexBytes, FrameVertexBytes, sizeof( Vertex ) };
+	D3D12_VERTEX_BUFFER_VIEW vbv = { m_vertexBuffer->GetGPUVirtualAddress() + static_cast<UINT64>( index ) * FrameVertexBytes, FrameVertexBytes, sizeof( SpriteVertex ) };
 	ID3D12DescriptorHeap * heaps[] = { m_srvHeap.Get() };
 
 	m_commandList->OMSetRenderTargets( 1, &frame.rtv, FALSE, nullptr );

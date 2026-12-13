@@ -121,9 +121,8 @@ void DX11Hook::InitializeDevices()
 			m_pSwapchain->GetDevice(__uuidof(m_pDevice), (void**)&m_pDevice);
 			m_pDevice->GetImmediateContext(&m_pContext);
 
-			m_pCommonState.reset(new CommonStates(m_pDevice));
-			m_pSpriteBatch.reset(new SpriteBatch(m_pContext));
-			m_pBatch.reset(new PrimitiveBatch<VertexPositionColor>(m_pContext));
+			if (!CreateSpriteResources())
+				LOG_ERROR("DX11Hook: sprite resources could not be created; textures will not be drawn");
 			m_stateSaver.reset(new StateSaver());
 		}
 
@@ -175,18 +174,8 @@ void DX11Hook::Draw()
 		std::unique_lock<std::mutex> textures(g_textureLock);
 		if (!g_textures.empty())
 		{
-			m_pSpriteBatch->Begin(SpriteSortMode::SpriteSortMode_BackToFront, m_pCommonState->NonPremultiplied());
 			m_restoreState = m_stateSaver->SaveCurrentState(m_pContext);
-			m_pBatch->Begin();
-
-			const Vector2 resolution = GetResolution();
-			for (auto& t : g_textures) 
-			{
-                if (t.tex.bEnabled) t.tex.Draw(*m_pSpriteBatch, resolution);
-            }
-
-			m_pBatch->End();
-			m_pSpriteBatch->End();
+			DrawSprites();
 
 			if (m_restoreState)
                 m_stateSaver->RestoreSavedState();
@@ -205,14 +194,127 @@ void DX11Hook::Draw()
 
 Vector2 DX11Hook::GetResolution()
 {
-	D3D11_VIEWPORT vp;
+	D3D11_VIEWPORT vp = {};
 	UINT nvp = 1;
 	m_pContext->RSGetViewports(&nvp, &vp);
 	return Vector2(vp.Width, vp.Height);
 }
 
+bool DX11Hook::CreateSpriteResources()
+{
+	m_spriteVertices.Reset();
+
+	ComPtr<ID3DBlob> vertexShader, pixelShader;
+	if (!CompileSpriteShaders(&vertexShader, &pixelShader))
+		return false;
+
+	static const D3D11_INPUT_ELEMENT_DESC layout[] = {
+		{ "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(SpriteVertex, x), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(SpriteVertex, u), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(SpriteVertex, r), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+	};
+
+	D3D11_BLEND_DESC blend = {};
+	blend.RenderTarget[0].BlendEnable = TRUE;
+	blend.RenderTarget[0].SrcBlend = blend.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_SRC_ALPHA;
+	blend.RenderTarget[0].DestBlend = blend.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+	blend.RenderTarget[0].BlendOp = blend.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+	blend.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+
+	D3D11_SAMPLER_DESC sampler = {};
+	sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sampler.ComparisonFunc = D3D11_COMPARISON_NEVER;
+	sampler.MaxLOD = D3D11_FLOAT32_MAX;
+
+	D3D11_RASTERIZER_DESC rasterizer = {};
+	rasterizer.FillMode = D3D11_FILL_SOLID;
+	rasterizer.CullMode = D3D11_CULL_NONE;
+	rasterizer.DepthClipEnable = TRUE;
+
+	const D3D11_DEPTH_STENCIL_DESC depth = {};
+	const CD3D11_BUFFER_DESC projectionDesc(sizeof(float[4][4]), D3D11_BIND_CONSTANT_BUFFER);
+	const CD3D11_BUFFER_DESC verticesDesc(MaxSprites * 6 * sizeof(SpriteVertex), D3D11_BIND_VERTEX_BUFFER, D3D11_USAGE_DYNAMIC, D3D11_CPU_ACCESS_WRITE);
+
+	HRESULT hr = m_pDevice->CreateVertexShader(vertexShader->GetBufferPointer(), vertexShader->GetBufferSize(), nullptr, &m_spriteVertexShader);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreatePixelShader(pixelShader->GetBufferPointer(), pixelShader->GetBufferSize(), nullptr, &m_spritePixelShader);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateInputLayout(layout, _countof(layout), vertexShader->GetBufferPointer(), vertexShader->GetBufferSize(), &m_spriteLayout);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateBlendState(&blend, &m_spriteBlend);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateSamplerState(&sampler, &m_spriteSampler);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateRasterizerState(&rasterizer, &m_spriteRasterizer);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateDepthStencilState(&depth, &m_spriteDepth);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateBuffer(&projectionDesc, nullptr, &m_spriteProjection);
+	if (SUCCEEDED(hr)) hr = m_pDevice->CreateBuffer(&verticesDesc, nullptr, &m_spriteVertices);
+	return SUCCEEDED(hr);
+}
+
+// Draws the enabled textures over the bound render target in the bound viewport. The vertex buffer is created last, so
+// it stands for the whole set of sprite resources.
+void DX11Hook::DrawSprites()
+{
+	const Vector2 resolution = GetResolution();
+	D3D11_MAPPED_SUBRESOURCE mapped;
+	if (!m_spriteVertices || resolution.x <= 0 || resolution.y <= 0 ||
+		FAILED(m_pContext->Map(m_spriteVertices.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+		return;
+
+	const ULONGLONG now = GetTickCount64();
+	std::vector<ID3D11ShaderResourceView*> drawn;
+	for (auto& t : g_textures)
+	{
+		OverlayTexture& texture = t.tex;
+		if (!texture.bEnabled || drawn.size() >= MaxSprites) continue;
+
+		BuildSpriteQuad(texture, resolution.x, resolution.y, float(texture.width), float(texture.height), static_cast<SpriteVertex*>(mapped.pData) + drawn.size() * 6);
+		drawn.push_back(texture.view.Get());
+		if (now > texture.disableTime) texture.bEnabled = false;
+	}
+	m_pContext->Unmap(m_spriteVertices.Get(), 0);
+
+	if (drawn.empty())
+		return;
+
+	float projection[4][4];
+	BuildSpriteProjection(resolution.x, resolution.y, projection);
+	m_pContext->UpdateSubresource(m_spriteProjection.Get(), 0, nullptr, projection, 0, 0);
+
+	const UINT stride = sizeof(SpriteVertex), offset = 0;
+	m_pContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	m_pContext->IASetInputLayout(m_spriteLayout.Get());
+	m_pContext->IASetVertexBuffers(0, 1, m_spriteVertices.GetAddressOf(), &stride, &offset);
+	m_pContext->VSSetShader(m_spriteVertexShader.Get(), nullptr, 0);
+	m_pContext->VSSetConstantBuffers(0, 1, m_spriteProjection.GetAddressOf());
+	m_pContext->PSSetShader(m_spritePixelShader.Get(), nullptr, 0);
+	m_pContext->PSSetSamplers(0, 1, m_spriteSampler.GetAddressOf());
+	m_pContext->GSSetShader(nullptr, nullptr, 0);
+	m_pContext->HSSetShader(nullptr, nullptr, 0);
+	m_pContext->DSSetShader(nullptr, nullptr, 0);
+	m_pContext->OMSetBlendState(m_spriteBlend.Get(), nullptr, 0xFFFFFFFF);
+	m_pContext->OMSetDepthStencilState(m_spriteDepth.Get(), 0);
+	m_pContext->RSSetState(m_spriteRasterizer.Get());
+
+	for (UINT i = 0; i < drawn.size(); i++)
+	{
+		m_pContext->PSSetShaderResources(0, 1, &drawn[i]);
+		m_pContext->Draw(6, i * 6);
+	}
+}
+
 //====================================================================================================================================================================
 //Custom Texture loading via WIC
+
+bool DX11Hook::LoadTexture(const std::wstring& path, OverlayTexture& texture)
+{
+	std::vector<uint8_t> pixels;
+	if (!DecodeImage(path, pixels, texture.width, texture.height))
+		return false;
+
+	const CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_R8G8B8A8_UNORM, texture.width, texture.height, 1, 1, D3D11_BIND_SHADER_RESOURCE, D3D11_USAGE_IMMUTABLE);
+	const D3D11_SUBRESOURCE_DATA data = { pixels.data(), texture.width * 4, 0 };
+	ComPtr<ID3D11Texture2D> resource;
+	return SUCCEEDED(m_pDevice->CreateTexture2D(&desc, &data, &resource)) &&
+		SUCCEEDED(m_pDevice->CreateShaderResourceView(resource.Get(), nullptr, &texture.view));
+}
 
 void DX11Hook::CreateTextures()
 {
@@ -221,10 +323,8 @@ void DX11Hook::CreateTextures()
 	for (const TextureSource& source : g_pendingTextures)
 	{
 		OverlayTexture t;
-		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, source.name.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
+		if (LoadTexture(source.name, t))
 		{
-			t.resource.As(&t.texture);
-			t.texture->GetDesc(&t.desc);
 			RegisteredTexture registered;
 			registered.id = source.id;
 			registered.tex = t;
@@ -249,10 +349,8 @@ void DX11Hook::ReloadTextures()
 	for (auto it : g_textureSources)
 	{
 		OverlayTexture t;
-		if (SUCCEEDED(CreateWICTextureFromFile(m_pDevice, it.name.c_str(), t.resource.GetAddressOf(), t.view.GetAddressOf(), 0)))
+		if (LoadTexture(it.name, t))
 		{
-			t.resource.As(&t.texture);
-			t.texture->GetDesc(&t.desc);
 			RegisteredTexture registered;
 			registered.id = it.id;
 			registered.tex = t;

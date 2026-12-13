@@ -57,7 +57,7 @@ is a complete example.
 - Visual Studio 2026 (v145 toolset) with the bundled vcpkg integrated (`vcpkg integrate install`)
 - Windows SDK 10.0.26100.0
 
-MinHook and DirectXTK are restored from `vcpkg.json` on the first build.
+MinHook is restored from `vcpkg.json` on the first build.
 
 Open `OpenVHook.sln` and build the `x64` platform. The files land in `Build\<Configuration>`.
 

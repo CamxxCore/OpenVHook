@@ -2,7 +2,41 @@
 
 #include "..\OpenVHook.h"
 
+#include <d3dcommon.h>
+
 typedef void(*PresentCallback)(void *);
+
+// One corner of a sprite as the overlay shaders take it: position in pixels, texture coordinate, colour.
+struct SpriteVertex
+{
+	float x, y;
+	float u, v;
+	float r, g, b, a;
+};
+
+// Where drawTexture last put a texture: position normalized to the screen, origin normalized to the texture, rotation in
+// turns.
+struct SpritePlacement
+{
+	float sizeX = 0, sizeY = 0, centerX = 0, centerY = 0, posX = 0, posY = 0, rotation = 0;
+	float r = 1, g = 1, b = 1, a = 1;
+};
+
+inline constexpr UINT MaxSprites = 256;
+
+// Decodes any WIC-supported image to tightly packed RGBA8.
+bool DecodeImage( const std::wstring & path, std::vector<uint8_t> & pixels, UINT & width, UINT & height );
+
+// The shaders every overlay draws sprites with: SpriteVertex in, the matrix of BuildSpriteProjection at b0, one texture at
+// t0 and its sampler at s0.
+bool CompileSpriteShaders( ID3DBlob ** vertexShader, ID3DBlob ** pixelShader );
+
+// Writes the six vertices of a sprite on a screen of the given size.
+void BuildSpriteQuad( const SpritePlacement & placement, float screenWidth, float screenHeight, float textureWidth, float textureHeight,
+	SpriteVertex * out );
+
+// Maps pixels, origin at the top left, to clip space.
+void BuildSpriteProjection( float screenWidth, float screenHeight, float projection[4][4] );
 
 // What plugins can do to the title's frame, whichever Direct3D version presents it.
 class Overlay

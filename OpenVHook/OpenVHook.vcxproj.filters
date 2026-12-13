@@ -39,6 +39,9 @@
     <ClCompile Include="DirectXHook\DX12Hook.cpp">
       <Filter>DirectXHook</Filter>
     </ClCompile>
+    <ClCompile Include="DirectXHook\Overlay.cpp">
+      <Filter>DirectXHook</Filter>
+    </ClCompile>
     <ClCompile Include="Scripting\Pools.cpp">
       <Filter>Pools</Filter>
     </ClCompile>
@@ -137,7 +140,9 @@
     <ClInclude Include="Utility\Hooking.h">
       <Filter>Utility</Filter>
     </ClInclude>
-    <ClInclude Include="DirectXHook\Overlay.h" />
+    <ClInclude Include="DirectXHook\Overlay.h">
+      <Filter>DirectXHook</Filter>
+    </ClInclude>
     <ClInclude Include="DirectXHook\DX12Hook.h">
       <Filter>DirectXHook</Filter>
     </ClInclude>

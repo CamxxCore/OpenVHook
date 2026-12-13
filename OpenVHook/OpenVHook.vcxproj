@@ -112,6 +112,7 @@
     <ClCompile Include="Utility\Game.cpp" />
     <ClCompile Include="Utility\Hooking.cpp" />
     <ClCompile Include="DirectXHook\DX12Hook.cpp" />
+    <ClCompile Include="DirectXHook\Overlay.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\SDK\inc\main.h" />

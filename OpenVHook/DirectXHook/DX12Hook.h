@@ -44,7 +44,7 @@ public:
 
 private:
 
-	struct Sprite
+	struct Sprite : SpritePlacement
 	{
 		int								id = 0;
 		std::wstring					path;
@@ -56,8 +56,6 @@ private:
 		UINT							srvIndex = 0;
 		bool							enabled = false;
 		ULONGLONG						disableTime = 0;
-		float							sizeX = 0, sizeY = 0, centerX = 0, centerY = 0, posX = 0, posY = 0, rotation = 0;
-		float							r = 1, g = 1, b = 1, a = 1;
 	};
 
 	struct Frame
