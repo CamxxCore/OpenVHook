@@ -593,7 +593,7 @@ namespace GRAPHICS {
 	static void REMOVE_PARTICLE_FX_IN_RANGE( Vector3 coords, float radius ) { invoke<Void>( 0x359DC497784A6FA1, coords, radius ); } // 0x359DC497784A6FA1
 	static void REMOVE_VEG_MODIFIER_SPHERE( int vegModifierHandle, BOOL p1 ) { invoke<Void>( 0xFC04985D630E7C93, vegModifierHandle, p1 ); } // 0xFC04985D630E7C93
 	static void REMOVE_VEHICLE_CREW_EMBLEM( Vehicle vehicle, int p1 ) { invoke<Void>( 0x80843699C4B400F2, vehicle, p1 ); } // 0x80843699C4B400F2
-	static void REQUEST_STREAMED_TEXTURE_DICT( const char* textureDict, BOOL p1 ) { invoke<Void>( 0x7564A64B94C1FF5E, textureDict, p1 ); } // 0x7564A64B94C1FF5E
+	static void _0x7564A64B94C1FF5E( Any p0, BOOL p1 ) { invoke<Void>( 0x7564A64B94C1FF5E, p0, p1 ); } // 0x7564A64B94C1FF5E
 	static void RESET_PARTICLE_FX_OVERRIDE( int name ) { invoke<Void>( 0x0818D210D8B4C254, name ); } // 0x0818D210D8B4C254
 	static BOOL SAVE_HIGH_QUALITY_PHOTO( BOOL unused ) { return invoke<BOOL>( 0x8949756EA89C6027, unused ); } // 0x8949756EA89C6027
 	static void SET_NIGHTVISION( BOOL b0 ) { invoke<Void>( 0x2F40D851A5AE175E, b0 ); } // 0x2F40D851A5AE175E Grand Theft Auto V native, by hash
