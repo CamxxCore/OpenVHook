@@ -5,9 +5,7 @@
       <Filter>Input</Filter>
     </ClCompile>
     <ClCompile Include="OpenVHook.cpp" />
-    <ClCompile Include="Scripting\ScriptThread.cpp">
-      <Filter>Scripting\Script Thread</Filter>
-    </ClCompile>
+    <ClCompile Include="Exports.cpp" />
     <ClCompile Include="Scripting\ScriptEngine.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
@@ -17,17 +15,11 @@
     <ClCompile Include="Scripting\ScriptEngine_VI.cpp">
       <Filter>Scripting\Script Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\GameBuild.cpp">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClCompile>
     <ClCompile Include="Scripting\ScriptManager.cpp">
       <Filter>Scripting\Script Manager</Filter>
     </ClCompile>
     <ClCompile Include="Utility\Pattern.cpp">
       <Filter>Utility\Pattern</Filter>
-    </ClCompile>
-    <ClCompile Include="Utility\Console.cpp">
-      <Filter>Utility\Console</Filter>
     </ClCompile>
     <ClCompile Include="Utility\Log.cpp">
       <Filter>Utility\Log</Filter>
@@ -38,40 +30,28 @@
     <ClCompile Include="Utility\PEImage.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
-    <ClCompile Include="Utility\GameImage.cpp">
-      <Filter>Utility\PE Image</Filter>
-    </ClCompile>
-    <ClCompile Include="Utility\GameTitle.cpp">
+    <ClCompile Include="Utility\Game.cpp">
       <Filter>Utility\PE Image</Filter>
     </ClCompile>
     <ClCompile Include="Utility\Hooking.cpp">
       <Filter>Utility</Filter>
     </ClCompile>
-    <ClCompile Include="Utility\ThreadLocalStorage.cpp">
-      <Filter>Utility\Thread</Filter>
-    </ClCompile>
     <ClCompile Include="DirectXHook\DX12Hook.cpp">
       <Filter>DirectXHook</Filter>
     </ClCompile>
-    <ClCompile Include="Utility\Thread.cpp">
-      <Filter>Utility\Thread</Filter>
-    </ClCompile>
     <ClCompile Include="Scripting\Pools.cpp">
-      <Filter>Scripting\Pools</Filter>
+      <Filter>Pools</Filter>
     </ClCompile>
-    <ClCompile Include="DirectXHook\DirectXHook.cpp">
+    <ClCompile Include="DirectXHook\DX11Hook.cpp">
       <Filter>DirectXHook</Filter>
     </ClCompile>
     <ClCompile Include="Scripting\NativeInvoker.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\NativeHashMap.cpp">
+    <ClCompile Include="Scripting\NativeRevisions.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\LegacyNativeMap.cpp">
-      <Filter>Scripting\Native Invoker</Filter>
-    </ClCompile>
-    <ClCompile Include="Scripting\LegacyNatives_VI.cpp">
+    <ClCompile Include="Scripting\NativeMappings.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
   </ItemGroup>
@@ -88,9 +68,6 @@
     <Filter Include="Scripting\Script Engine">
       <UniqueIdentifier>{17b4c110-786b-43b7-835e-21b7a4fabcd5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Scripting\Script Thread">
-      <UniqueIdentifier>{6360a881-c580-47b5-a2e5-6b1bb6557823}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Scripting\Native Invoker">
       <UniqueIdentifier>{3acbee36-5502-4cd0-9387-da2eda461d1d}</UniqueIdentifier>
     </Filter>
@@ -99,9 +76,6 @@
     </Filter>
     <Filter Include="Utility\Pattern">
       <UniqueIdentifier>{153181a6-98f5-47fd-bab2-a7ea18ed9f0e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Utility\Console">
-      <UniqueIdentifier>{65aa2044-23be-4fe1-99d3-e3affce2b487}</UniqueIdentifier>
     </Filter>
     <Filter Include="Utility\Log">
       <UniqueIdentifier>{a94a9565-5380-4098-b7a9-299f228e3ccb}</UniqueIdentifier>
@@ -115,14 +89,14 @@
     <Filter Include="SDK">
       <UniqueIdentifier>{ffd36cce-41fd-43b5-b289-9c6253165e81}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Utility\Thread">
-      <UniqueIdentifier>{fa7afa1b-3204-4b35-9f15-1b879591e07e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Scripting\Pools">
-      <UniqueIdentifier>{35981836-3de3-4b64-82c5-daa0cc5cfd2d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="DirectXHook">
       <UniqueIdentifier>{8572bffb-790e-4b6e-9ab0-a5469b1e4a01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine">
+      <UniqueIdentifier>{c739bbb0-98da-4d1f-bcd1-4829992ed132}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Pools">
+      <UniqueIdentifier>{35981836-3de3-4b64-82c5-daa0cc5cfd2d}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -130,29 +104,8 @@
     <ClInclude Include="Input\InputHook.h">
       <Filter>Input</Filter>
     </ClInclude>
-    <ClInclude Include="Scripting\RageTypes.h">
-      <Filter>Scripting</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\ScriptThread.h">
-      <Filter>Scripting\Script Thread</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\ScriptEngine_V.h">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\ScriptEngine_VI.h">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\GameBuild.h">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\NativeHashMap.h">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\LegacyNativeMap.h">
-      <Filter>Scripting\Script Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Scripting\LegacyNatives_VI.h">
-      <Filter>Scripting\Script Engine</Filter>
+    <ClInclude Include="Scripting\NativeTables.h">
+      <Filter>Scripting\Native Invoker</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptEngine.h">
       <Filter>Scripting\Script Engine</Filter>
@@ -166,9 +119,6 @@
     <ClInclude Include="Utility\Pattern.h">
       <Filter>Utility\Pattern</Filter>
     </ClInclude>
-    <ClInclude Include="Utility\Console.h">
-      <Filter>Utility\Console</Filter>
-    </ClInclude>
     <ClInclude Include="Utility\Log.h">
       <Filter>Utility\Log</Filter>
     </ClInclude>
@@ -181,17 +131,11 @@
     <ClInclude Include="Utility\PEImage.h">
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
-    <ClInclude Include="Utility\GameImage.h">
-      <Filter>Utility\PE Image</Filter>
-    </ClInclude>
-    <ClInclude Include="Utility\GameTitle.h">
+    <ClInclude Include="Utility\Game.h">
       <Filter>Utility\PE Image</Filter>
     </ClInclude>
     <ClInclude Include="Utility\Hooking.h">
       <Filter>Utility</Filter>
-    </ClInclude>
-    <ClInclude Include="Utility\ThreadLocalStorage.h">
-      <Filter>Utility\Thread</Filter>
     </ClInclude>
     <ClInclude Include="DirectXHook\Overlay.h" />
     <ClInclude Include="DirectXHook\DX12Hook.h">
@@ -209,14 +153,14 @@
     <ClInclude Include="..\SDK\inc\types.h">
       <Filter>SDK</Filter>
     </ClInclude>
-    <ClInclude Include="Utility\Thread.h">
-      <Filter>Utility\Thread</Filter>
-    </ClInclude>
     <ClInclude Include="Scripting\Pools.h">
-      <Filter>Scripting\Pools</Filter>
+      <Filter>Pools</Filter>
     </ClInclude>
-    <ClInclude Include="DirectXHook\DirectXHook.h">
+    <ClInclude Include="DirectXHook\DX11Hook.h">
       <Filter>DirectXHook</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\RageTypes.h">
+      <Filter>Engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

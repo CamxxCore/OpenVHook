@@ -93,30 +93,24 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="DirectXHook\DirectXHook.cpp" />
+    <ClCompile Include="DirectXHook\DX11Hook.cpp" />
     <ClCompile Include="OpenVHook.cpp" />
+    <ClCompile Include="Exports.cpp" />
     <ClCompile Include="Input\InputHook.cpp" />
-    <ClCompile Include="Scripting\LegacyNativeMap.cpp" />
-    <ClCompile Include="Scripting\LegacyNatives_VI.cpp" />
-    <ClCompile Include="Scripting\NativeHashMap.cpp" />
+    <ClCompile Include="Scripting\NativeMappings.cpp" />
+    <ClCompile Include="Scripting\NativeRevisions.cpp" />
     <ClCompile Include="Scripting\NativeInvoker.cpp" />
-    <ClCompile Include="Scripting\GameBuild.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_V.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_VI.cpp" />
     <ClCompile Include="Scripting\Pools.cpp" />
     <ClCompile Include="Scripting\ScriptEngine.cpp" />
     <ClCompile Include="Scripting\ScriptManager.cpp" />
-    <ClCompile Include="Scripting\ScriptThread.cpp" />
-    <ClCompile Include="Utility\Thread.cpp" />
-    <ClCompile Include="Utility\Console.cpp" />
     <ClCompile Include="Utility\General.cpp" />
     <ClCompile Include="Utility\Log.cpp" />
     <ClCompile Include="Utility\Pattern.cpp" />
     <ClCompile Include="Utility\PEImage.cpp" />
-    <ClCompile Include="Utility\GameImage.cpp" />
-    <ClCompile Include="Utility\GameTitle.cpp" />
+    <ClCompile Include="Utility\Game.cpp" />
     <ClCompile Include="Utility\Hooking.cpp" />
-    <ClCompile Include="Utility\ThreadLocalStorage.cpp" />
     <ClCompile Include="DirectXHook\DX12Hook.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -125,33 +119,23 @@
     <ClInclude Include="..\SDK\inc\nativeCaller.h" />
     <ClInclude Include="..\SDK\inc\natives.h" />
     <ClInclude Include="..\SDK\inc\types.h" />
-    <ClInclude Include="DirectXHook\DirectXHook.h" />
+    <ClInclude Include="DirectXHook\DX11Hook.h" />
     <ClInclude Include="Scripting\Pools.h" />
     <ClInclude Include="Input\InputHook.h" />
     <ClInclude Include="OpenVHook.h" />
     <ClInclude Include="DirectXHook\Overlay.h" />
-    <ClInclude Include="Scripting\GameBuild.h" />
-    <ClInclude Include="Scripting\LegacyNativeMap.h" />
-    <ClInclude Include="Scripting\LegacyNatives_VI.h" />
-    <ClInclude Include="Scripting\NativeHashMap.h" />
+    <ClInclude Include="Scripting\NativeTables.h" />
     <ClInclude Include="Scripting\NativeInvoker.h" />
     <ClInclude Include="Scripting\RageTypes.h" />
-    <ClInclude Include="Scripting\ScriptEngine_V.h" />
-    <ClInclude Include="Scripting\ScriptEngine_VI.h" />
     <ClInclude Include="Scripting\ScriptEngine.h" />
     <ClInclude Include="Scripting\ScriptManager.h" />
-    <ClInclude Include="Scripting\ScriptThread.h" />
-    <ClInclude Include="Utility\Thread.h" />
-    <ClInclude Include="Utility\Console.h" />
     <ClInclude Include="Utility\CallbackList.h" />
     <ClInclude Include="Utility\General.h" />
     <ClInclude Include="Utility\Log.h" />
     <ClInclude Include="Utility\Pattern.h" />
     <ClInclude Include="Utility\PEImage.h" />
-    <ClInclude Include="Utility\GameImage.h" />
-    <ClInclude Include="Utility\GameTitle.h" />
+    <ClInclude Include="Utility\Game.h" />
     <ClInclude Include="Utility\Hooking.h" />
-    <ClInclude Include="Utility\ThreadLocalStorage.h" />
     <ClInclude Include="DirectXHook\DX12Hook.h" />
   </ItemGroup>
   <ItemGroup>

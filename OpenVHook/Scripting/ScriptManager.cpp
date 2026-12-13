@@ -2,29 +2,19 @@
 #include "ScriptEngine.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\General.h"
-#include "..\Utility\CallbackList.h"
-#include "..\Utility\GameImage.h"
+#include "..\Utility\Game.h"
 #include "..\..\ASILoader\Core\LoadFailure.h"
 #include "..\Input\InputHook.h"
 
-#include <intrin.h>
+#include <algorithm>
 
 using namespace Utility;
 
-#define DLL_EXPORT __declspec( dllexport )
-
-// Declared by the SDK; named here only for the exported signature of getGameVersion.
-enum eGameVersion : int;
-
-ScriptManagerThread g_scriptManagerThread;
+ScriptManager g_scriptManager;
 
 // The game can run its script update on more than one thread, so each ticking thread has its own return fiber.
 static thread_local HANDLE	g_mainFiber;
 static thread_local Script *	g_currentScript;
-
-typedef void( *KeyboardHandler )( DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow );
-
-static CallbackList<KeyboardHandler> g_keyboardHandlers;
 
 // Guards the script registry.
 static std::mutex g_registryMutex;
@@ -94,7 +84,7 @@ void Script::Yield( uint32_t time ) {
 	SwitchToFiber( g_mainFiber );
 }
 
-void ScriptManagerThread::DoRun() {
+void ScriptManager::Tick() {
 
 	std::unique_lock<std::mutex> tick(g_tickMutex);
 
@@ -107,33 +97,43 @@ void ScriptManagerThread::DoRun() {
 	for ( auto & pair : scripts ) {
 		for ( auto & script : pair.second ) {
 			script->Tick();
-		}	
-	}
-}
-
-void ScriptManagerThread::Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) {
-
-	// Collect all scripts
-	ScriptMap scripts;
-
-	for ( auto && pair : m_scripts ) {
-		scripts[pair.first] = pair.second;
-	}
-
-	// Clear the scripts
-	m_scripts.clear();
-
-	// Start all scripts
-	for ( auto && pair : scripts ) {
-		for ( auto & script : pair.second ) {
-			AddScript( pair.first, script->GetCallbackFunction() );
 		}
 	}
-
-	ScriptThread::Reset( scriptHash, pArgs, argCount );
 }
 
-size_t ScriptManagerThread::LoadScripts() {
+void ScriptManager::Restart() {
+
+	std::unique_lock<std::mutex> lock(g_registryMutex);
+
+	for ( auto & pair : m_scripts ) {
+		for ( auto & script : pair.second ) {
+			script = std::make_shared<Script>( script->GetCallbackFunction(), script->name );
+		}
+	}
+}
+
+void ScriptManager::Update() {
+
+	const ULONGLONG now = GetTickCount64();
+	const KeyState & control = g_keyboardState[VK_CONTROL];
+	KeyState & reloadKey = g_keyboardState['R'];
+
+	if ( now - control.lastEventTime >= 5000 || control.isUpNow || now - reloadKey.lastEventTime >= 100 || !reloadKey.isUpNow ) {
+		return;
+	}
+	reloadKey.lastEventTime = 0;
+
+	const bool unloading = Count() != 0;
+	ReloadScripts();
+
+	// One beep for unloaded, three for loaded.
+	for ( int i = 0; i < ( unloading ? 1 : 3 ); i++ ) {
+		MessageBeep( 0 );
+		Sleep( 200 );
+	}
+}
+
+size_t ScriptManager::LoadScripts() {
 	// A plugin's DllMain can come back here through the ASI loader; the flag is set first so that call returns at once.
 	std::unique_lock<std::recursive_mutex> loadLock( m_loadMutex );
 	if ( m_pluginsLoaded ) {
@@ -192,7 +192,7 @@ size_t ScriptManagerThread::LoadScripts() {
 	return m_scripts.size();
 }
 
-void ScriptManagerThread::ReloadScripts() {
+void ScriptManager::ReloadScripts() {
 
 	std::unique_lock<std::mutex> tick(g_tickMutex);
 
@@ -207,7 +207,7 @@ void ScriptManagerThread::ReloadScripts() {
 	}
 }
 
-void ScriptManagerThread::FreeScripts() {
+void ScriptManager::FreeScripts() {
 	std::unique_lock<std::recursive_mutex> loadLock( m_loadMutex );
 
 	ScriptMap scripts;
@@ -220,7 +220,6 @@ void ScriptManagerThread::FreeScripts() {
 	for (auto && pair : scripts) {
 		ScriptEngine::Get().GetOverlay().ReleaseModule( pair.first );
 		InputHook::ReleaseModule( pair.first );
-		g_keyboardHandlers.ReleaseModule( pair.first );
 		FreeLibrary( pair.first );
 	}
 
@@ -230,12 +229,12 @@ void ScriptManagerThread::FreeScripts() {
 	m_pluginsLoaded = false;
 }
 
-size_t ScriptManagerThread::Count()
+size_t ScriptManager::Count()
 {
 	return m_scriptNames.size();
 }
 
-void ScriptManagerThread::AddScript( HMODULE module, void( *fn )( ) ) {
+void ScriptManager::AddScript( HMODULE module, void( *fn )( ) ) {
 	
 	std::unique_lock<std::mutex> lock(g_registryMutex); 
 
@@ -256,7 +255,7 @@ void ScriptManagerThread::AddScript( HMODULE module, void( *fn )( ) ) {
 	m_scripts[module].push_back(std::make_shared<Script>( fn, shortName ));
 }
 
-void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
+void ScriptManager::RemoveScript( void( *fn )( ) ) {
 
 	HMODULE module = NULL;
 	{
@@ -275,7 +274,7 @@ void ScriptManagerThread::RemoveScript( void( *fn )( ) ) {
 	}
 }
 
-void ScriptManagerThread::RemoveScript( HMODULE module ) {
+void ScriptManager::RemoveScript( HMODULE module ) {
 
 	std::unique_lock<std::mutex> lock(g_registryMutex);
 
@@ -290,159 +289,13 @@ void ScriptManagerThread::RemoveScript( HMODULE module ) {
 	m_scripts.erase( pair );
 }
 
-void DLL_EXPORT scriptWait( unsigned long waitTime ) {
+void ScriptManager::Wait( uint32_t time ) {
 
 	// Off a script fiber there is nothing to yield to, so the calling thread waits instead.
 	if ( g_currentScript == nullptr ) {
-		Sleep( waitTime );
+		Sleep( time );
 		return;
 	}
 
-	g_currentScript->Yield( waitTime );
-}
-
-void DLL_EXPORT scriptRegister( HMODULE module, void( *function )( ) ) {
-
-	g_scriptManagerThread.AddScript( module, function );
-}
-
-void DLL_EXPORT scriptRegisterAdditionalThread(HMODULE module, void(*function)()) {
-
-	g_scriptManagerThread.AddScript(module, function);
-}
-
-void DLL_EXPORT scriptUnregister( void( *function )( ) ) {
-
-	g_scriptManagerThread.RemoveScript( function );
-}
-
-void DLL_EXPORT scriptUnregister( HMODULE module ) {
-	
-	g_scriptManagerThread.RemoveScript( module );
-}
-
-eGameVersion DLL_EXPORT getGameVersion() {
-
-	return static_cast<eGameVersion>( ScriptEngine::Get().GetGameVersion() );
-}
-
-// A native call is nativeInit, any number of nativePush64, then nativeCall.
-static ScriptManagerContext g_nativeContext;
-static uint64_t g_nativeHash;
-
-void DLL_EXPORT nativeInit( uint64_t hash ) {
-
-	g_nativeContext.Reset();
-	g_nativeHash = hash;
-}
-
-void DLL_EXPORT nativePush64( uint64_t value ) {
-
-	g_nativeContext.Push( value );
-}
-
-DLL_EXPORT uint64_t * nativeCall() {
-
-	return ScriptEngine::Get().CallNative( g_nativeHash, g_nativeContext );
-}
-
-void DLL_EXPORT keyboardHandlerRegister( KeyboardHandler function ) {
-
-	g_keyboardHandlers.Add( function );
-}
-
-void DLL_EXPORT keyboardHandlerUnregister( KeyboardHandler function ) {
-
-	g_keyboardHandlers.Remove( function );
-}
-
-void ScriptManager::HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow) {
-
-	g_keyboardHandlers.Dispatch( [&]( KeyboardHandler handler ) {
-		handler( key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow );
-	} );
-}
-
-DLL_EXPORT uint64_t* getGlobalPtr(int index)
-{
-	return ScriptEngine::Get().GetGlobal(index);
-}
-
-BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
-
-	return ScriptEngine::Get().GetEntityAddress(handle);
-}
-
-int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
-
-	return ScriptEngine::Get().GetEntities(EntityKind::Vehicle, array, arraySize);
-}
-
-int DLL_EXPORT worldGetAllPeds(int* array, int arraySize) {
-
-	return ScriptEngine::Get().GetEntities(EntityKind::Ped, array, arraySize);
-}
-
-int DLL_EXPORT worldGetAllObjects(int* array, int arraySize) {
-
-	return ScriptEngine::Get().GetEntities(EntityKind::Object, array, arraySize);
-}
-
-int DLL_EXPORT worldGetAllPickups(int* array, int arraySize) {
-
-	return ScriptEngine::Get().GetEntities(EntityKind::Pickup, array, arraySize);
-}
-
-static HMODULE CallerModule(void* returnAddress) {
-
-	HMODULE caller = NULL;
-	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(returnAddress), &caller);
-	return caller;
-}
-
-// A texture belongs to the module that created it and is released with it.
-DLL_EXPORT int createTexture(const char* fileName)
-{
-	return ScriptEngine::Get().GetOverlay().CreateTexture(fileName, CallerModule(_ReturnAddress()));
-}
-
-DLL_EXPORT int createTextureFromMemory(const void* rgba, int width, int height)
-{
-	return ScriptEngine::Get().GetOverlay().CreateTexture(rgba, width, height, CallerModule(_ReturnAddress()));
-}
-
-DLL_EXPORT bool updateTexture(int id, const void* rgba, int width, int height)
-{
-	return ScriptEngine::Get().GetOverlay().UpdateTexture(id, rgba, width, height, CallerModule(_ReturnAddress()));
-}
-
-DLL_EXPORT void drawTexture(int id, int index, int level, int time,
-	float sizeX, float sizeY, float centerX, float centerY,
-	float posX, float posY, float rotation, float screenHeightScaleFactor,
-	float r, float g, float b, float a)
-{
-	ScriptEngine::Get().GetOverlay().DrawTexture(id, index, level, time,
-		sizeX, sizeY, centerX, centerY,
-		posX, posY, rotation, screenHeightScaleFactor,
-		r, g, b, a);
-}
-
-DLL_EXPORT void WndProcHandlerRegister(TWndProcFn function)
-{
-	InputHook::RegisterWndProcHandler(function);
-}
-
-DLL_EXPORT void WndProcHandlerUnregister(TWndProcFn function)
-{
-	InputHook::UnregisterWndProcHandler(function);
-}
-
-DLL_EXPORT void presentCallbackRegister(PresentCallback cb)
-{
-	ScriptEngine::Get().GetOverlay().AddCallback(cb);
-}
-
-DLL_EXPORT void presentCallbackUnregister(PresentCallback cb)
-{
-	ScriptEngine::Get().GetOverlay().RemoveCallback(cb);
+	g_currentScript->Yield( time );
 }

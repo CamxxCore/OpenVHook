@@ -1,10 +1,10 @@
 #pragma once
 
-#include <windows.h>
+#include "..\OpenVHook.h"
+
 #include <atomic>
 #include <mutex>
 #include <set>
-#include <vector>
 
 namespace Utility {
 

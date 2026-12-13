@@ -1,24 +1,14 @@
 #pragma once
 
-#include "ScriptThread.h"
-#include "NativeInvoker.h"
+#include "..\OpenVHook.h"
 
-class ScriptManagerContext : public NativeContext {
-public:
-
-	ScriptManagerContext()
-		: NativeContext() {
-	}
-
-	void Reset() {
-
-		ParamCount = 0;
-		BufferCount = 0;
-	}
-};
+#include <map>
+#include <memory>
+#include <mutex>
 
 #undef Yield
 
+// One script a plugin registered, running on its own fiber.
 class Script {
 public:
 
@@ -60,7 +50,9 @@ private:
 
 typedef std::map<HMODULE,std::vector<std::shared_ptr<Script>>> ScriptMap;
 
-class ScriptManagerThread : public ScriptThread {
+// The plugins and the scripts they register. It loads and unloads the plugins, answers the SDK's exports, and runs the
+// scripts whenever the engine says the title is updating its own.
+class ScriptManager {
 
 	ScriptMap					m_scripts;
 	std::vector<std::string>	m_scriptNames;
@@ -69,8 +61,15 @@ class ScriptManagerThread : public ScriptThread {
 
 public:
 
-	void			DoRun() override;
-	void					Reset( uint32_t scriptHash, void * pArgs, uint32_t argCount ) override;
+	// Runs every script that is due. ScriptEngine has the title call this on its script update.
+	void					Tick();
+
+	// Starts every script from its entry again.
+	void					Restart();
+
+	// Unloads or reloads the plugins when Ctrl+R has been pressed; called on the update thread.
+	void					Update();
+
 	size_t					LoadScripts();
 	void					FreeScripts();
 	void					ReloadScripts();
@@ -78,12 +77,9 @@ public:
 	void					AddScript( HMODULE module, void( *fn )( ) );
 	void					RemoveScript( void( *fn )( ) );
 	void					RemoveScript( HMODULE module );
+
+	// Puts the calling script to sleep for that long; MAXDWORD for good.
+	static void				Wait( uint32_t time );
 };
 
-namespace ScriptManager {
-
-	void					HandleKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);
-}
-
-extern ScriptManagerThread	g_scriptManagerThread;
-
+extern ScriptManager	g_scriptManager;

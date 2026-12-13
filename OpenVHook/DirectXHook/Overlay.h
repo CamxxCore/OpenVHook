@@ -1,6 +1,6 @@
 #pragma once
 
-#include <windows.h>
+#include "..\OpenVHook.h"
 
 typedef void(*PresentCallback)(void *);
 
@@ -9,7 +9,8 @@ class Overlay
 {
 public:
 
-	virtual bool InitializeHooks() = 0;
+	// Hooks the title's presentation; Pending while the title has nothing to hook yet.
+	virtual StartupStatus Hook() = 0;
 
 	virtual bool AddCallback( PresentCallback callback ) = 0;
 	virtual bool RemoveCallback( PresentCallback callback ) = 0;

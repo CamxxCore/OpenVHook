@@ -1,13 +1,13 @@
 #include "InputHook.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\CallbackList.h"
-#include "..\Scripting\ScriptManager.h"
 
 using namespace Utility;
 
 WNDPROC	g_originalWndProc;
 
 static CallbackList<TWndProcFn> g_wndProcHandlers;
+static CallbackList<KeyboardHandler> g_keyboardHandlers;
 
 static HWND g_hookedWindow = NULL;
 
@@ -72,23 +72,23 @@ void InputHook::WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExten
 		g_keyboardState[key].isUpNow = isUpNow;
 	}
 
-	ScriptManager::HandleKeyEvent(key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow);
+	g_keyboardHandlers.Dispatch( [&]( KeyboardHandler handler ) {
+		handler( key, repeats, scanCode, isExtended, isWithAlt, wasDownBefore, isUpNow );
+	} );
 }
 
-bool InputHook::Initialize() {
+StartupStatus InputHook::Attach() {
 
-	HWND windowHandle = NULL;
-	while ( windowHandle == NULL ) {
-
-		windowHandle = FindGameWindow();
-		Sleep( 100 );
+	const HWND windowHandle = FindGameWindow();
+	if ( windowHandle == NULL ) {
+		return StartupStatus::Pending;
 	}
 
 	g_originalWndProc = (WNDPROC)SetWindowLongPtr( windowHandle, GWLP_WNDPROC, (LONG_PTR)WndProc );
 	if ( g_originalWndProc == NULL ) {
 
 		LOG_ERROR( "Failed to attach input hook" );
-		return false;
+		return StartupStatus::Failed;
 	}
 
 	g_hookedWindow = windowHandle;
@@ -97,7 +97,7 @@ bool InputHook::Initialize() {
 	GetClassNameA( windowHandle, className, sizeof( className ) );
 	GetWindowTextA( windowHandle, title, sizeof( title ) );
 	LOG_PRINT( "Input hook attached: window 0x%p class \"%s\" title \"%s\", WndProc 0x%p", windowHandle, className, title, (DWORD_PTR)g_originalWndProc );
-	return true;
+	return StartupStatus::Done;
 }
 
 void InputHook::RegisterWndProcHandler( TWndProcFn function ) {
@@ -110,9 +110,20 @@ void InputHook::UnregisterWndProcHandler( TWndProcFn function ) {
 	g_wndProcHandlers.Remove( function );
 }
 
+void InputHook::RegisterKeyboardHandler( KeyboardHandler function ) {
+
+	g_keyboardHandlers.Add( function );
+}
+
+void InputHook::UnregisterKeyboardHandler( KeyboardHandler function ) {
+
+	g_keyboardHandlers.Remove( function );
+}
+
 void InputHook::ReleaseModule( HMODULE module ) {
 
 	g_wndProcHandlers.ReleaseModule( module );
+	g_keyboardHandlers.ReleaseModule( module );
 }
 
 void InputHook::Remove() {

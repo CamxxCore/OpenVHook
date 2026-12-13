@@ -1,20 +1,23 @@
 #pragma once
 
-#include "DirectXHook.h"
+#include "Overlay.h"
+#include "..\Utility\CallbackList.h"
 
 #include <d3d12.h>
 #include <dxgi1_4.h>
+#include <wrl/client.h>
 
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
-#include <vector>
+
+using Microsoft::WRL::ComPtr;
 
 class DX12Hook : public Overlay
 {
 public:
 
-	bool InitializeHooks() override;
+	StartupStatus Hook() override;
 
 	bool AddCallback( PresentCallback callback ) override;
 	bool RemoveCallback( PresentCallback callback ) override;
@@ -112,4 +115,4 @@ private:
 	int										m_nextTextureId = 0;
 };
 
-extern DX12Hook g_d3d12Hook;
+extern DX12Hook g_dx12Hook;

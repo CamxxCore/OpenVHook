@@ -1,8 +1,5 @@
 #include "ScriptEngine.h"
-#include "ScriptEngine_V.h"
-#include "ScriptEngine_VI.h"
 #include "..\Input\InputHook.h"
-#include "..\Utility\GameImage.h"
 #include "..\Utility\Log.h"
 
 using namespace Utility;
@@ -10,8 +7,8 @@ using namespace Utility;
 ScriptEngine & ScriptEngine::For( GameId game ) {
 
 	switch ( game ) {
-		case GameId::GTAVI:	return ScriptEngine_VI::Instance();
-		default:			return ScriptEngine_V::Instance();
+		case GameId::GTAVI:	return GetVersionVI();
+		default:			return GetVersionV();
 	}
 }
 
@@ -21,56 +18,58 @@ ScriptEngine & ScriptEngine::Get() {
 	return engine;
 }
 
-bool ScriptEngine::Initialize() {
+StartupStatus ScriptEngine::Run( Step step ) {
 
-	if ( !InputHook::Initialize() ) {
-		return false;
+	switch ( step ) {
+		case Step::AttachInput:		return InputHook::Attach();
+		// Plugins run without an overlay, so a failure here does not end startup.
+		case Step::HookOverlay:		return GetOverlay().Hook() == StartupStatus::Pending ? StartupStatus::Pending : StartupStatus::Done;
+		case Step::Initialize:		return Initialize() ? StartupStatus::Done : StartupStatus::Failed;
+		case Step::AwaitRuntime:	return IsRuntimeReady() ? StartupStatus::Done : StartupStatus::Pending;
+		case Step::Attach:			return Attach() ? StartupStatus::Done : StartupStatus::Failed;
+		default:					return StartupStatus::Done;
 	}
-
-	if ( !GetOverlay().InitializeHooks() ) {
-		LOG_ERROR( "Failed to initialize the overlay hooks" );
-	}
-
-	m_located = Locate();
-	return m_located;
 }
 
-bool ScriptEngine::AttachThread( ScriptThread * thread ) {
+void ScriptEngine::Update() {
 
-	if ( !m_located || !InstallThread( thread ) ) {
-		LOG_ERROR( "Unable to attach the plugin script thread" );
-		return false;
-	}
-	return true;
-}
+	static const char * const stepNames[] = { "", "attach to the title's window", "hook the overlay", "find the script runtime", "wait for the script runtime", "attach to the script runtime" };
 
-ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t hash ) {
-
-	if ( !m_located ) {
-		return nullptr;
+	const Step step = m_step;
+	if ( step == Step::Failed || step == Step::Running ) {
+		return;
 	}
 
-	auto known = m_natives.find( hash );
-	if ( known != m_natives.end() ) {
-		return known->second;
-	}
+	switch ( Run( step ) ) {
 
-	const NativeHandler handler = FindNative( hash );
-	m_natives.emplace( hash, handler );
-	return handler;
+		case StartupStatus::Pending:
+			break;
+
+		case StartupStatus::Failed:
+			LOG_ERROR( "Startup stopped: unable to %s", stepNames[static_cast<int>( step )] );
+			m_step = Step::Failed;
+			break;
+
+		case StartupStatus::Done:
+			m_step = static_cast<Step>( static_cast<int>( step ) + 1 );
+			if ( m_step == Step::Running ) {
+				LOG_PRINT( "Initialization finished" );
+			}
+			break;
+	}
 }
 
 uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 
-	const NativeHandler handler = GetNativeHandler( hash );
+	const NativeInvoker::Native * native = m_natives.Find( hash );
 
-	if ( handler != nullptr ) {
+	if ( native != nullptr ) {
 
 		__try {
 
-			return InvokeNative( handler, context );
+			return m_natives.Invoke( *native, context );
 		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			LOG_ERROR( "Native %p faulted in handler %p (first argument %x)", hash, handler, context.GetArgument<uint64_t>( 0 ) );
+			LOG_ERROR( "Native %p faulted in handler %p (first argument %x)", hash, native->handler, context.GetArgument<uint64_t>( 0 ) );
 		}
 	}
 

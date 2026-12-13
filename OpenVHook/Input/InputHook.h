@@ -11,17 +11,21 @@ struct KeyState
 };
 
 typedef void(*TWndProcFn)(UINT, WPARAM, LPARAM);
+typedef void(*KeyboardHandler)(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);
 
 extern KeyState				g_keyboardState[];
 
 namespace InputHook {
 
-	bool					Initialize();
+	// Subclasses the title's window; Pending until the title has made one.
+	StartupStatus			Attach();
 
 	void					Remove();
 
 	void					RegisterWndProcHandler( TWndProcFn function );
 	void					UnregisterWndProcHandler( TWndProcFn function );
+	void					RegisterKeyboardHandler( KeyboardHandler function );
+	void					UnregisterKeyboardHandler( KeyboardHandler function );
 
 	// Drops the handlers that live in the module; call before unloading it.
 	void					ReleaseModule( HMODULE module );

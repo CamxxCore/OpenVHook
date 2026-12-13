@@ -1,9 +1,19 @@
 #include "NativeInvoker.h"
-#include "NativeHashMap.h"
+#include "..\Utility\Log.h"
 
-using namespace rage::five;
+#include <algorithm>
+
+using namespace Utility;
+using namespace rage;
 
 namespace {
+
+	using five::scrCommandHash;
+
+	// The generator keeps every mapping within these.
+	constexpr uint32_t MaxSlots = 64;
+	constexpr uint32_t MaxResultSlots = 4;
+	constexpr int MaxPointers = 8;
 
 	// The low 32 bits of the field address and key mask both halves of a value.
 	uint64_t Decode( const uint64_t & value, uint32_t key ) {
@@ -20,7 +30,7 @@ namespace {
 	}
 
 	template<typename Bucket>
-	NativeHandlerFunction Lookup( const Bucket * bucket, uint64_t hash ) {
+	five::NativeHandlerFunction Lookup( const Bucket * bucket, uint64_t hash ) {
 
 		for ( ; bucket; bucket = bucket->Next() ) {
 			const uint32_t count = bucket->Count();
@@ -35,6 +45,34 @@ namespace {
 		}
 		return nullptr;
 	}
+
+	// The row of the native a hash names in any revision up to lastRevision; null when there is none.
+	const uint64_t * FindRevisionRow( uint64_t hash, int lastRevision ) {
+
+		if ( !hash ) {
+			return nullptr;
+		}
+
+		for ( const auto & row : g_nativeRevisions ) {
+			const auto end = row + lastRevision + 1;
+			if ( std::find( row, end, hash ) != end ) {
+				return row;
+			}
+		}
+		return nullptr;
+	}
+
+	const NativeMapping * FindBySdkHash( uint64_t hash ) {
+
+		const NativeMapping * const end = g_nativeMappings + g_nativeMappingCount;
+		const NativeMapping * found = std::lower_bound( g_nativeMappings, end, hash, []( const NativeMapping & mapping, uint64_t value ) { return mapping.hashV < value; } );
+		return found != end && found->hashV == hash ? found : nullptr;
+	}
+
+	uint64_t PackVectorXY( uint64_t x, uint64_t y ) {
+
+		return ( x & 0xFFFFFFFF ) | ( y << 32 );
+	}
 }
 
 int NativeInvoker::RevisionForBuild( int build ) {
@@ -44,10 +82,10 @@ int NativeInvoker::RevisionForBuild( int build ) {
 		335, 350, 372, 393, 463, 505, 573, 617, 678, 757, 791, 877, 944, 1011,
 		1103, 1180, 1290, 1365, 1493, 1604, 1737, 1868, 2060, 2189, 2372, 2545, 2802, 2944,
 	};
-	static_assert( std::size( firstBuild ) == NativeHashMapDepth );
+	static_assert( std::size( firstBuild ) == NativeRevisionCount );
 
 	const auto next = std::ranges::upper_bound( firstBuild, build );
-	return next == firstBuild ? NativeHashMapDepth - 1 : static_cast<int>( next - firstBuild ) - 1;
+	return next == firstBuild ? NativeRevisionCount - 1 : static_cast<int>( next - firstBuild ) - 1;
 }
 
 const scrCommandHash::EncodedBucket * scrCommandHash::EncodedBucket::Next() const {
@@ -67,7 +105,7 @@ uint64_t scrCommandHash::EncodedBucket::Hash( uint32_t index ) const {
 
 uint64_t NativeInvoker::TranslateHash( uint64_t hash, int revision ) {
 
-	if ( !hash || revision < 0 || revision >= NativeHashMapDepth ) {
+	if ( !hash || revision < 0 || revision >= NativeRevisionCount ) {
 		return 0;
 	}
 	if ( revision == 0 ) {
@@ -76,13 +114,26 @@ uint64_t NativeInvoker::TranslateHash( uint64_t hash, int revision ) {
 
 	// An SDK can name a native by any earlier alias. Zero in the target column
 	// means the native is absent in that revision.
-	for ( const auto & row : g_nativeHashMap ) {
-		const auto end = row + revision + 1;
-		if ( std::find( row, end, hash ) != end ) {
-			return row[revision];
+	const uint64_t * row = FindRevisionRow( hash, revision );
+	return row ? row[revision] : 0;
+}
+
+const NativeMapping * NativeInvoker::FindMapping( uint64_t hash ) {
+
+	if ( const NativeMapping * mapping = FindBySdkHash( hash ) ) {
+		return mapping;
+	}
+
+	// A script built against a later SDK names the native by another hash of the same row.
+	if ( const uint64_t * row = FindRevisionRow( hash, NativeRevisionCount - 1 ) ) {
+		for ( int i = 0; i < NativeRevisionCount; i++ ) {
+			if ( const NativeMapping * mapping = row[i] ? FindBySdkHash( row[i] ) : nullptr ) {
+				return mapping;
+			}
 		}
 	}
-	return 0;
+
+	return nullptr;
 }
 
 NativeInvoker::Layout NativeInvoker::DetectLayout( const scrCommandHash & table ) {
@@ -103,19 +154,42 @@ NativeInvoker::Layout NativeInvoker::DetectLayout( const scrCommandHash & table 
 	return plain ? Layout::Plain : Layout::Encoded;
 }
 
-bool NativeInvoker::Initialize( const scrCommandHash & table, int revision, NativeHandlerFunction setVectorResults ) {
+bool NativeInvoker::Bind( const scrCommandHash & table, int revision, five::NativeHandlerFunction setVectorResults ) {
 
+	m_bound = false;
+	m_natives.clear();
+	m_handlers.clear();
 	m_layout = DetectLayout( table );
 	m_table = &table;
 	m_setVectorResults = setVectorResults;
 	m_revision = revision;
-	return m_layout != Layout::Unknown;
+	m_bound = m_layout != Layout::Unknown;
+	return m_bound;
 }
 
-NativeHandlerFunction NativeInvoker::Find( uint64_t hash ) const {
+void NativeInvoker::Bind( HandlerMap handlers ) {
+
+	m_bound = false;
+	m_natives.clear();
+	m_table = nullptr;
+	m_layout = Layout::Unknown;
+	m_handlers = std::move( handlers );
+	m_bound = true;
+}
+
+void * NativeInvoker::FindHandler( uint64_t hash ) const {
+
+	if ( !m_bound ) {
+		return nullptr;
+	}
+
+	if ( m_table == nullptr ) {
+		const auto known = m_handlers.find( hash );
+		return known != m_handlers.end() ? known->second : nullptr;
+	}
 
 	hash = TranslateHash( hash, m_revision );
-	if ( !hash || m_layout == Layout::Unknown ) {
+	if ( !hash ) {
 		return nullptr;
 	}
 
@@ -126,11 +200,260 @@ NativeHandlerFunction NativeInvoker::Find( uint64_t hash ) const {
 	return Lookup( static_cast<const scrCommandHash::EncodedBucket *>( head ), hash );
 }
 
-uint64_t * NativeInvoker::Invoke( NativeHandlerFunction handler, NativeContext & context ) const {
+// A hash that is none of Grand Theft Auto VI's is taken for a Grand Theft Auto V native.
+NativeInvoker::Native NativeInvoker::Resolve( uint64_t hash ) const {
 
-	handler( &context );
-	if ( m_setVectorResults ) {
-		m_setVectorResults( &context );
+	if ( void * handler = FindHandler( hash ) ) {
+		return { handler, nullptr };
 	}
-	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	if ( m_table != nullptr ) {
+		return {};
+	}
+
+	const NativeMapping * mapping = FindMapping( hash );
+	if ( mapping == nullptr ) {
+		LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
+		return {};
+	}
+
+	void * handler = FindHandler( mapping->hashVI );
+	if ( handler == nullptr ) {
+		LOG_WARNING( "Native %llX maps to %llX, which this build lacks; calls return zero", hash, mapping->hashVI );
+		return {};
+	}
+
+	LOG_DEBUG( "Grand Theft Auto V native %llX is called as %llX", hash, mapping->hashVI );
+	return { handler, mapping };
+}
+
+const NativeInvoker::Native * NativeInvoker::Find( uint64_t hash ) {
+
+	if ( !m_bound ) {
+		return nullptr;
+	}
+
+	auto known = m_natives.find( hash );
+	if ( known == m_natives.end() ) {
+		known = m_natives.emplace( hash, Resolve( hash ) ).first;
+	}
+	return known->second.handler ? &known->second : nullptr;
+}
+
+uint64_t * NativeInvoker::Invoke( const Native & native, NativeContext & context ) {
+
+	if ( m_table != nullptr ) {
+		reinterpret_cast<five::NativeHandlerFunction>( native.handler )( &context );
+		if ( m_setVectorResults ) {
+			m_setVectorResults( &context );
+		}
+		return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	}
+
+	const auto handler = reinterpret_cast<six::NativeHandlerFunction>( native.handler );
+	if ( native.mapping != nullptr ) {
+		return InvokeMapped( *native.mapping, handler, context );
+	}
+
+	auto args = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
+	six::NativeFrame frame = { args, args + context.GetArgumentCount(), static_cast<uint32_t>( context.GetArgumentCount() ), 0 };
+	handler( &frame );
+	return reinterpret_cast<uint64_t *>( frame.results );
+}
+
+int NativeInvoker::GetHandle( const EntityReference & reference ) {
+
+	if ( reference.lo == 0 && reference.hi == 0 ) {
+		return 0;
+	}
+
+	auto known = m_handles.find( { reference.lo, reference.hi } );
+	if ( known != m_handles.end() ) {
+		return known->second;
+	}
+
+	m_references.push_back( reference );
+	const int handle = static_cast<int>( m_references.size() );
+	m_handles.emplace( std::make_pair( reference.lo, reference.hi ), handle );
+	return handle;
+}
+
+NativeInvoker::EntityReference NativeInvoker::GetReference( int handle ) const {
+
+	if ( handle <= 0 || static_cast<size_t>( handle ) > m_references.size() ) {
+		return {};
+	}
+	return m_references[handle - 1];
+}
+
+NativeInvoker::EntityReference NativeInvoker::GetPlayerPed( uint64_t player ) const {
+
+	const auto playerPed = reinterpret_cast<six::NativeHandlerFunction>( FindHandler( g_playerPedNative ) );
+	if ( playerPed == nullptr ) {
+		return {};
+	}
+
+	uint64_t slots[1 + MaxResultSlots] = { player };
+	six::NativeFrame frame = { slots, slots + 1, 1, 0 };
+	playerPed( &frame );
+	return { slots[1], slots[2] };
+}
+
+uint32_t NativeInvoker::NarrowHash( uint64_t hash ) {
+
+	const uint32_t narrow = static_cast<uint32_t>( hash );
+	if ( hash >> 32 ) {
+		m_wideHashes[narrow] = hash;
+	}
+	return narrow;
+}
+
+uint64_t NativeInvoker::WidenHash( uint32_t hash ) const {
+
+	auto known = m_wideHashes.find( hash );
+	return known != m_wideHashes.end() ? known->second : hash;
+}
+
+uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::NativeHandlerFunction handler, NativeContext & context ) {
+
+	uint64_t * const pushed = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
+	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
+	const auto argument = [=]( uint32_t index ) { return index < pushedCount ? pushed[index] : 0; };
+
+	// A pointer argument points the native at a converted copy, which is converted back after the call.
+	struct Pointer {
+		ArgumentKind	kind;
+		void *			target;
+		uint64_t		value[2];
+	};
+
+	uint64_t slots[MaxSlots + MaxResultSlots] = {};
+	uint32_t slotCount = 0;
+	Pointer pointers[MaxPointers] = {};
+	int pointerCount = 0;
+
+	for ( uint32_t i = 0; i < mapping.stepCount; i++ ) {
+
+		const uint16_t step = g_nativeMappingSteps[mapping.firstStep + i];
+		const ArgumentKind kind = static_cast<ArgumentKind>( step >> 8 );
+		const uint32_t index = step & 0xFF;
+
+		switch ( kind ) {
+
+			case ArgumentKind::Slot:
+				slots[slotCount++] = argument( index );
+				break;
+
+			case ArgumentKind::Zero:
+				slotCount++;
+				break;
+
+			case ArgumentKind::LowHalf:
+				slots[slotCount++] = argument( index ) & 0xFFFFFFFF;
+				break;
+
+			case ArgumentKind::HighHalf:
+				slots[slotCount - 1] |= argument( index ) << 32;
+				break;
+
+			case ArgumentKind::Entity: {
+				const EntityReference reference = GetReference( static_cast<int>( argument( index ) ) );
+				slots[slotCount++] = reference.lo;
+				slots[slotCount++] = reference.hi;
+				break;
+			}
+
+			case ArgumentKind::PlayerPed: {
+				const EntityReference reference = GetPlayerPed( argument( index ) );
+				slots[slotCount++] = reference.lo;
+				slots[slotCount++] = reference.hi;
+				break;
+			}
+
+			case ArgumentKind::Vector:
+				slots[slotCount++] = PackVectorXY( argument( index ), argument( index + 1 ) );
+				slots[slotCount++] = argument( index + 2 ) & 0xFFFFFFFF;
+				break;
+
+			case ArgumentKind::Hash:
+				slots[slotCount++] = WidenHash( static_cast<uint32_t>( argument( index ) ) );
+				break;
+
+			case ArgumentKind::EntityPointer:
+			case ArgumentKind::VectorPointer:
+			case ArgumentKind::HashPointer: {
+
+				void * const target = reinterpret_cast<void *>( argument( index ) );
+				if ( target == nullptr ) {
+					slotCount++;
+					break;
+				}
+
+				Pointer & pointer = pointers[pointerCount++];
+				pointer.kind = kind;
+				pointer.target = target;
+
+				if ( kind == ArgumentKind::EntityPointer ) {
+					const EntityReference reference = GetReference( *static_cast<int *>( target ) );
+					pointer.value[0] = reference.lo;
+					pointer.value[1] = reference.hi;
+				} else if ( kind == ArgumentKind::VectorPointer ) {
+					const uint64_t * vector = static_cast<uint64_t *>( target );
+					pointer.value[0] = PackVectorXY( vector[0], vector[1] );
+					pointer.value[1] = vector[2] & 0xFFFFFFFF;
+				} else {
+					pointer.value[0] = WidenHash( *static_cast<uint32_t *>( target ) );
+				}
+
+				slots[slotCount++] = reinterpret_cast<uint64_t>( pointer.value );
+				break;
+			}
+		}
+	}
+
+	six::NativeFrame frame = { slots, slots + slotCount, slotCount, 0 };
+	handler( &frame );
+
+	for ( int i = 0; i < pointerCount; i++ ) {
+
+		const Pointer & pointer = pointers[i];
+
+		if ( pointer.kind == ArgumentKind::EntityPointer ) {
+			*static_cast<int *>( pointer.target ) = GetHandle( { pointer.value[0], pointer.value[1] } );
+		} else if ( pointer.kind == ArgumentKind::VectorPointer ) {
+			uint64_t * vector = static_cast<uint64_t *>( pointer.target );
+			vector[0] = pointer.value[0] & 0xFFFFFFFF;
+			vector[1] = pointer.value[0] >> 32;
+			vector[2] = pointer.value[1] & 0xFFFFFFFF;
+		} else {
+			*static_cast<uint32_t *>( pointer.target ) = NarrowHash( pointer.value[0] );
+		}
+	}
+
+	const uint64_t * const produced = slots + slotCount;
+	uint64_t * const results = reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	results[1] = 0;
+	results[2] = 0;
+
+	switch ( mapping.result ) {
+
+		case ResultKind::Raw:
+			results[0] = produced[0];
+			break;
+
+		case ResultKind::Entity:
+			results[0] = static_cast<uint32_t>( GetHandle( { produced[0], produced[1] } ) );
+			break;
+
+		case ResultKind::Vector:
+			results[0] = produced[0] & 0xFFFFFFFF;
+			results[1] = produced[0] >> 32;
+			results[2] = produced[1] & 0xFFFFFFFF;
+			break;
+
+		case ResultKind::Hash:
+			results[0] = NarrowHash( produced[0] );
+			break;
+	}
+
+	return results;
 }

@@ -2,19 +2,11 @@
 
 #define OPEN_V
 
+// What every part of OpenVHook builds on. A header that only some of the code needs is included where it is used.
 #include <windows.h>
-#include <stdio.h>
 #include <stdint.h>
 #include <string>
-#include <assert.h>
-#include <sstream>
-#include <algorithm>
-#include <memory>
-#include <fstream>
-#include <mutex>
-
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-#include <map>
-#include <set>
+
+// How far a piece of startup has come; one that is Pending is tried again on the next update.
+enum class StartupStatus { Pending, Done, Failed };

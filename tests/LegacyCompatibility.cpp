@@ -1,10 +1,9 @@
-#include "../OpenVHook/Scripting/GameBuild.h"
-#include "../OpenVHook/Scripting/NativeHashMap.h"
 #include "../OpenVHook/Scripting/NativeInvoker.h"
-#include "../OpenVHook/Scripting/ScriptThread.h"
+#include "../OpenVHook/Utility/Game.h"
 #include "../SDK/inc/main.h"
 #include "../SDK/inc/types.h"
 
+namespace GameBuild = Utility::GameBuild;
 using Registrations = rage::five::scrCommandHash;
 using Bucket = Registrations::EncodedBucket;
 using PlainBucket = Registrations::PlainBucket;
@@ -15,7 +14,6 @@ static_assert( sizeof( Vector3 ) == 24 && offsetof( Vector3, z ) == 16 );
 static_assert( sizeof( Entity ) == 4 && sizeof( Hash ) == 4 );
 static_assert( sizeof( rage::five::scrThread::Serialized ) == 0xA8 );
 static_assert( sizeof( rage::five::scrThread::Info ) == 0xE0 );
-static_assert( sizeof( rage::five::scrThread ) == 0xD0 && sizeof( ScriptThread ) == 0x160 );
 static_assert( sizeof( Bucket ) == 0xC0 && sizeof( Bucket::HashEntry ) == 16 );
 static_assert( offsetof( Bucket, hashes ) + offsetof( Bucket::HashEntry, value ) == 0x54 );
 static_assert( VER_UNK == -1 && VER_1_0_617_1_NOSTEAM == 17 && VER_1_0_1868_4_EGS == 58 );
@@ -27,7 +25,7 @@ static void CheckVersions() {
 
 	const int last[] = { 1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27, 29, 33, 35, 37, 39,
 		41, 45, 49, 53, 58, 62, 68, 70, 79, 82, 103 };
-	static_assert( std::size( last ) == NativeHashMapDepth && VER_SIZE == 104 );
+	static_assert( std::size( last ) == NativeRevisionCount && VER_SIZE == 104 );
 	for ( int i = 0; i < VER_SIZE; ++i ) {
 		CHECK( NativeInvoker::RevisionForBuild( GameBuild::FromId( i ).build ) == std::lower_bound( std::begin( last ), std::end( last ), i ) - last );
 	}
@@ -47,7 +45,7 @@ static void CheckVersions() {
 
 static void CheckTranslation() {
 
-	constexpr int latest = NativeHashMapDepth - 1;
+	constexpr int latest = NativeRevisionCount - 1;
 	CHECK( NativeInvoker::TranslateHash( 0, latest ) == 0 );
 	CHECK( NativeInvoker::TranslateHash( 1, latest ) == 0 );
 	CHECK( NativeInvoker::TranslateHash( 1, 0 ) == 1 );
@@ -55,21 +53,26 @@ static void CheckTranslation() {
 	CHECK( NativeInvoker::TranslateHash( 0x9CD27B0045628463, latest ) == 0x1DD05E817C89C737 );
 	CHECK( NativeInvoker::TranslateHash( 0xFC8202EFC642E6F2, latest ) == 0x8034325BF6D6E41F );
 	int absent = 0;
-	for ( const auto & row : g_nativeHashMap ) {
+	for ( const auto & row : g_nativeRevisions ) {
 		const auto first = std::find_if( std::begin( row ), std::end( row ), []( uint64_t h ) { return h != 0; } );
 		CHECK( first != std::end( row ) );
 		CHECK( NativeInvoker::TranslateHash( *first, latest ) == row[latest] );
 		if ( !row[latest] ) ++absent;
 	}
 	CHECK( absent > 0 );
-	printf( "PASS: %d version IDs, %d native rows (%d absent)\n", VER_SIZE, NativeHashMapCount, absent );
+	printf( "PASS: %d version IDs, %d native rows (%d absent)\n", VER_SIZE, NativeRowCount, absent );
+}
+
+static bool Is( void * found, rage::five::NativeHandlerFunction handler ) {
+
+	return found == reinterpret_cast<void *>( handler );
 }
 
 static void CheckRegistration() {
 
 	NativeInvoker invoker;
 	Registrations registry{};
-	CHECK( !invoker.Initialize( registry, 0 ) );
+	CHECK( !invoker.Bind( registry, 0 ) );
 	const auto handler = +[]( rage::five::scrThread::Info * ) {};
 
 	PlainBucket plain{}, next{};
@@ -79,12 +82,12 @@ static void CheckRegistration() {
 	next.hashes[0] = 0x101;
 	next.handlers[0] = handler;
 	registry.buckets[1] = &plain;
-	CHECK( invoker.Initialize( registry, 0 ) );
-	CHECK( invoker.Find( 0x101 ) == handler );
-	CHECK( !invoker.Find( 0x201 ) );
+	CHECK( invoker.Bind( registry, 0 ) );
+	CHECK( Is( invoker.FindHandler( 0x101 ), handler ) );
+	CHECK( !invoker.FindHandler( 0x201 ) );
 	plain.count = 8;
-	CHECK( !invoker.Find( 0x101 ) );
-	CHECK( !invoker.Initialize( registry, 0 ) );
+	CHECK( !invoker.FindHandler( 0x101 ) );
+	CHECK( !invoker.Bind( registry, 0 ) );
 	plain.count = 1;
 
 	Bucket bucket{};
@@ -98,13 +101,13 @@ static void CheckRegistration() {
 		entry.value = ( ( i + 1ULL ) << 8 ) ^ ( key * 0x100000001ULL );
 		bucket.handlers[i] = handler;
 	}
-	CHECK( !invoker.Initialize( registry, 0 ) );
+	CHECK( !invoker.Bind( registry, 0 ) );
 	registry.buckets[1] = nullptr;
-	CHECK( invoker.Initialize( registry, 0 ) );
+	CHECK( invoker.Bind( registry, 0 ) );
 	for ( uint32_t i = 1; i <= 7; ++i ) {
-		CHECK( invoker.Find( i << 8 ) == handler );
+		CHECK( Is( invoker.FindHandler( i << 8 ), handler ) );
 	}
-	CHECK( !invoker.Find( 0x800 ) );
+	CHECK( !invoker.FindHandler( 0x800 ) );
 
 	// Resolve the SDK timer hash through the real revision map and its new bucket.
 	constexpr uint64_t timer = 0x1DD05E817C89C737;
@@ -113,8 +116,8 @@ static void CheckRegistration() {
 	plain.handlers[0] = handler;
 	plain.next = nullptr;
 	registry.buckets[timer & 0xFF] = &plain;
-	CHECK( invoker.Initialize( registry, NativeInvoker::RevisionForBuild( 3889 ) ) );
-	CHECK( invoker.Find( 0x9CD27B0045628463 ) == handler );
+	CHECK( invoker.Bind( registry, NativeInvoker::RevisionForBuild( 3889 ) ) );
+	CHECK( Is( invoker.FindHandler( 0x9CD27B0045628463 ), handler ) );
 	puts( "PASS: plain and encoded native lookup" );
 }
 
@@ -131,7 +134,10 @@ static void CheckInvocation() {
 		info->SetResult( 0, info->GetArgument<uint64_t>( 0 ) + info->GetArgument<uint64_t>( 1 ) );
 	};
 	table.buckets[1] = &bucket;
-	CHECK( invoker.Initialize( table, 0, []( Info * info ) {
+
+	// A lookup before the natives are bound finds nothing and must not be remembered.
+	CHECK( !invoker.Find( 1 ) );
+	CHECK( invoker.Bind( table, 0, []( Info * info ) {
 		CHECK( info->GetResult<uint64_t>( 0 ) == 42 );
 		info->SetResult<uint64_t>( 1, 7 );
 	} ) );
@@ -139,11 +145,57 @@ static void CheckInvocation() {
 	NativeContext context;
 	context.Push<uint64_t>( 40 );
 	context.Push<uint64_t>( 2 );
-	const auto function = invoker.Find( 1 );
-	CHECK( function == bucket.handlers[0] );
-	const auto result = invoker.Invoke( function, context );
+	const auto native = invoker.Find( 1 );
+	CHECK( native && Is( native->handler, bucket.handlers[0] ) && !native->mapping );
+	CHECK( invoker.Find( 1 ) == native && !invoker.Find( 2 ) );
+	const auto result = invoker.Invoke( *native, context );
 	CHECK( result[0] == 42 && result[1] == 7 );
 	puts( "PASS: native arguments, result and post-call order" );
+}
+
+static uint32_t g_frameArgCount;
+static uint64_t g_frameArgs[2];
+
+// Calls Grand Theft Auto VI handlers by their own hash and by the hash of the Grand Theft Auto V native mapped to them.
+static void CheckMapping() {
+
+	using Frame = rage::six::NativeFrame;
+	const auto handler = +[]( Frame * frame ) {
+		const auto args = static_cast<const uint64_t *>( frame->args );
+		g_frameArgCount = frame->argCount;
+		g_frameArgs[0] = frame->argCount > 0 ? args[0] : 0;
+		g_frameArgs[1] = frame->argCount > 1 ? args[1] : 0;
+		static_cast<uint64_t *>( frame->results )[0] = 42;
+	};
+
+	// The first mapping that passes one slot through unchanged and returns its result as it is.
+	const NativeMapping * mapped = nullptr;
+	for ( int i = 0; i < g_nativeMappingCount && !mapped; ++i ) {
+		const NativeMapping & candidate = g_nativeMappings[i];
+		if ( candidate.stepCount == 1 && candidate.result == ResultKind::Raw && g_nativeMappingSteps[candidate.firstStep] == 0 ) {
+			mapped = &candidate;
+		}
+	}
+	CHECK( mapped != nullptr );
+	CHECK( NativeInvoker::FindMapping( mapped->hashV ) == mapped );
+	CHECK( !NativeInvoker::FindMapping( 0 ) && !NativeInvoker::FindMapping( 1 ) );
+
+	NativeInvoker invoker;
+	CHECK( !invoker.Find( mapped->hashVI ) );
+	invoker.Bind( NativeInvoker::HandlerMap{ { mapped->hashVI, handler } } );
+	CHECK( invoker.GetHandlerCount() == 1 && invoker.FindHandler( mapped->hashVI ) && !invoker.FindHandler( mapped->hashV ) );
+
+	NativeContext context;
+	context.Push<uint64_t>( 5 );
+	context.Push<uint64_t>( 6 );
+	const auto direct = invoker.Find( mapped->hashVI );
+	CHECK( direct && !direct->mapping );
+	CHECK( invoker.Invoke( *direct, context )[0] == 42 && g_frameArgCount == 2 && g_frameArgs[0] == 5 && g_frameArgs[1] == 6 );
+
+	const auto viaV = invoker.Find( mapped->hashV );
+	CHECK( viaV && viaV->mapping == mapped && viaV->handler == direct->handler );
+	CHECK( invoker.Invoke( *viaV, context )[0] == 42 && g_frameArgCount == 1 && g_frameArgs[0] == 5 );
+	puts( "PASS: direct and mapped Grand Theft Auto VI native calls" );
 }
 
 int main( int argc, char ** argv ) {
@@ -152,6 +204,7 @@ int main( int argc, char ** argv ) {
 	CheckTranslation();
 	CheckRegistration();
 	CheckInvocation();
+	CheckMapping();
 
 	// Optional import and registration check in a game-free host. ScriptMain cannot tick here.
 	if ( argc == 2 && strcmp( argv[1], "--load-smoke" ) == 0 ) {

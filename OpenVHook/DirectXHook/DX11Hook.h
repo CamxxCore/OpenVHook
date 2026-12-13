@@ -7,6 +7,7 @@
 
 #include <d3d11.h>
 #include <d3d11_1.h>
+#include <memory>
 #include <wrl/client.h>
 #include <directxtk/CommonStates.h>
 #include <directxtk/PrimitiveBatch.h>
@@ -104,7 +105,7 @@ public:
     { }
 
 	void Draw();
-	bool InitializeHooks() override;
+	StartupStatus Hook() override;
 	void InitializeDevices();
 	void ReleaseDevices(bool unhook);
 
@@ -135,7 +136,7 @@ public:
 	bool m_isResizing = false;
 };
 
-extern DX11Hook g_d3d11Hook;
+extern DX11Hook g_dx11Hook;
 
 class OverlayTexture
 {

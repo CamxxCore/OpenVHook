@@ -2,9 +2,15 @@
 
 #include <stdint.h>
 
-// One Grand Theft Auto VI argument, built from the arguments a Grand Theft Auto V script pushed. A step is the kind in
-// the high byte and the index of the script's first argument slot it reads in the low byte.
-enum class LegacyStep : uint8_t {
+inline constexpr int NativeRowCount = 6565;
+inline constexpr int NativeRevisionCount = 28;
+
+// Each row is one Grand Theft Auto V native, oldest revision first. Zero means absent in that revision.
+extern const uint64_t g_nativeRevisions[NativeRowCount][NativeRevisionCount];
+
+// How one Grand Theft Auto VI argument is built from the arguments a Grand Theft Auto V script pushed. A step is the
+// kind in the high byte and the index of the script's first argument slot it reads in the low byte.
+enum class ArgumentKind : uint8_t {
 	Slot,			// one slot, unchanged
 	Entity,			// an entity handle, as the two slots of its reference
 	Vector,			// three float slots, as a two-slot vector
@@ -18,7 +24,7 @@ enum class LegacyStep : uint8_t {
 	HighHalf,		// the low four bytes of one slot, as the high four bytes of the slot before
 };
 
-enum class LegacyResult : uint8_t {
+enum class ResultKind : uint8_t {
 	Raw,
 	Entity,
 	Vector,
@@ -27,18 +33,18 @@ enum class LegacyResult : uint8_t {
 
 // A Grand Theft Auto V native and the Grand Theft Auto VI native that took its place. Arguments no step reads are
 // not passed on.
-struct LegacyNative {
+struct NativeMapping {
 	uint64_t		hashV;
 	uint64_t		hashVI;
 	uint16_t		firstStep;
 	uint8_t			stepCount;
-	LegacyResult	result;
+	ResultKind		result;
 };
 
 // Sorted by hashV, which is the hash SDK/inc/natives.h gives the native.
-extern const LegacyNative	g_legacyNatives[];
-extern const int			g_legacyNativeCount;
-extern const uint16_t		g_legacyNativeSteps[];
+extern const NativeMapping	g_nativeMappings[];
+extern const int			g_nativeMappingCount;
+extern const uint16_t		g_nativeMappingSteps[];
 
 // The Grand Theft Auto VI native that gives the ped of a player index.
-extern const uint64_t		g_legacyPlayerPedNative;
+extern const uint64_t		g_playerPedNative;

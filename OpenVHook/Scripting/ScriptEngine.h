@@ -1,13 +1,12 @@
 #pragma once
 
-#include "..\OpenVHook.h"
 #include "..\DirectXHook\Overlay.h"
-#include "..\Utility\GameTitle.h"
+#include "..\Utility\Game.h"
 
 #include "NativeInvoker.h"
 #include "Pools.h"
 
-class ScriptThread;
+#include <atomic>
 
 // RAGE's script runtime as a plugin script sees it. The behaviour is here and is the same for every supported version
 // of the engine; a version supplies only the instrumentation below it. Where a version has nothing to give, a call
@@ -21,14 +20,13 @@ public:
 	// The engine version a game runs on.
 	static ScriptEngine &	For( Utility::GameId game );
 
-	// Called on the startup worker. Sets up input, the overlay and the script runtime.
-	virtual bool			Initialize();
-
-	// Has the title run the thread's DoRun once per script update, after its own scripts.
-	bool					AttachThread( ScriptThread * thread );
+	// Takes startup one step further. A step that still waits on the title is tried again on the next call, so nothing
+	// here blocks; once the last step is done the title runs ScriptManager::Tick on every script update.
+	void					Update();
 
 	// Calls the native with that hash on the context's arguments and returns a pointer to its results. A native the
-	// running version lacks, or one that faults, yields a zeroed result.
+	// running version lacks, or one that faults, yields a zeroed result, as does every native until the version has
+	// bound the title's natives.
 	uint64_t *				CallNative( uint64_t hash, NativeContext & context );
 
 	// Null for a handle that names no live entity.
@@ -50,35 +48,33 @@ public:
 
 protected:
 
-	// Names a native of the running engine version; only the version that produced it can invoke it.
-	typedef void * NativeHandler;
-
 	~ScriptEngine() = default;
 
-	// Finds the runtime's structures and functions in the title.
-	virtual bool			Locate() = 0;
+	// The version's lookup table: every address it needs from the title, each found by its signature. False when a
+	// required one is missing.
+	virtual bool			Initialize() = 0;
 
-	// Arranges for the title to run the thread; false when it cannot.
-	virtual bool			InstallThread( ScriptThread * thread ) = 0;
+	// Whether the title has brought its script runtime far enough up to attach to.
+	virtual bool			IsRuntimeReady() { return true; }
 
-	// Null when the version has no native with that hash. Asked once per hash.
-	virtual NativeHandler	FindNative( uint64_t hash ) = 0;
-
-	virtual uint64_t *		InvokeNative( NativeHandler handler, NativeContext & context ) = 0;
+	// Binds to what Initialize found, m_natives included, and has the title run ScriptManager::Tick on every script
+	// update.
+	virtual bool			Attach() = 0;
 
 	virtual uint8_t *		FindEntity( int handle ) = 0;
 
-	// For a version that learns all of its natives while locating.
-	void					AddNative( uint64_t hash, NativeHandler handler ) { m_natives.emplace( hash, handler ); }
-	size_t					GetNativeCount() const { return m_natives.size(); }
-
-	// Null for a hash no native has been added or found under.
-	NativeHandler			GetKnownNative( uint64_t hash ) const { auto known = m_natives.find( hash ); return known != m_natives.end() ? known->second : nullptr; }
+	NativeInvoker			m_natives;
 
 private:
 
-	NativeHandler			GetNativeHandler( uint64_t hash );
+	// Each engine version defines its own.
+	static ScriptEngine &	GetVersionV();
+	static ScriptEngine &	GetVersionVI();
 
-	bool											m_located = false;
-	std::unordered_map<uint64_t, NativeHandler>		m_natives;
+	// Startup in the order it runs.
+	enum class Step { Failed, AttachInput, HookOverlay, Initialize, AwaitRuntime, Attach, Running };
+
+	StartupStatus			Run( Step step );
+
+	std::atomic<Step>		m_step{ Step::AttachInput };
 };

@@ -16,10 +16,10 @@ The last column is used for later builds in this dataset. A zero in a target
 column means absent. Reusing an earlier nonzero value would give a stale hash.
 
 To verify against a local copy of the reference, run
-`python tools/UpdateNativeHashes.py CrossMapping_Universal.h --check`.
+`python tools/GenerateNativeRevisions.py CrossMapping_Universal.h --check`.
 Omitting `--check` regenerates the table. The generator reads numeric cells
 only and checks for ambiguous aliases and missing SDK hashes. The table is
-also used by the GTA VI legacy adapter. Review changes to its alias targets
+also used by the GTA VI native mappings. Review changes to its alias targets
 before accepting a new dataset.
 
 ## Offline check
@@ -30,14 +30,16 @@ library. The commands below assume both are in Build\LegacyStartup.
 
 ```bat
 rc /fo Build\LegacyStartup\LegacyVersion.res tests\LegacyVersion.rc
-cl /O2 /std:c++20 /EHsc /Fo:Build\LegacyStartup\ tests\LegacyCompatibility.cpp OpenVHook\Scripting\GameBuild.cpp OpenVHook\Scripting\NativeHashMap.cpp OpenVHook\Scripting\NativeInvoker.cpp OpenVHook\Utility\General.cpp Build\LegacyStartup\LegacyVersion.res /Fe:Build\LegacyStartup\LegacyCompatibility.exe
+cl /O2 /std:c++20 /EHsc /Fo:Build\LegacyStartup\ tests\LegacyCompatibility.cpp OpenVHook\Scripting\NativeInvoker.cpp OpenVHook\Scripting\NativeRevisions.cpp OpenVHook\Scripting\NativeMappings.cpp OpenVHook\Utility\Game.cpp OpenVHook\Utility\PEImage.cpp OpenVHook\Utility\Log.cpp OpenVHook\Utility\General.cpp Build\LegacyStartup\LegacyVersion.res /Fe:Build\LegacyStartup\LegacyCompatibility.exe
 cl /O2 /std:c++20 /EHsc /MD /LD /Fo:Build\LegacyStartup\ tests\LegacySmoke.cpp Build\LegacyStartup\ScriptHookV.lib /Fe:Build\LegacyStartup\LegacySmoke.asi
 Build\LegacyStartup\LegacyCompatibility.exe --load-smoke
 ```
 
 The host embeds a synthetic file version. It checks SDK ordinals, native
 translation, and OVH's local x64 layouts. The tests cover plain and encoded
-native buckets, missing hashes, invalid counts and inconsistent thread fields.
+native buckets, missing hashes, invalid counts, lookups before the natives are
+bound, and GTA VI handlers called directly and through a native mapping.
+Inconsistent thread fields are checked at compile time in ScriptEngine_V.cpp.
 Check OpenVHook.log for registration and unregistration. The host has no game
 scheduler and cannot tick the ASI.
 
@@ -60,13 +62,15 @@ SDK version ID.
 
 ## Startup order
 
-The Legacy worker finds the script thread collection first. It checks for
-a nonzero count and a non-null array once per second. Once both are set,
-it waits five seconds and checks again. A cleared collection goes back
-to polling. Only then does OVH initialize input and the overlay, locate
-the other runtime objects and attach its script thread.
+The update thread takes startup one step per pass, in this order: attach
+to the game window, hook the overlay, locate the script runtime by its
+signatures, wait for the script thread collection, attach the script
+thread. A step that is still waiting on the game is tried again on the
+next pass. An overlay that cannot be hooked does not stop startup.
 
-This follows the initialization worker in ScriptHookV 3889.0 / 1158.13.
+The collection has to hold a nonzero count and a non-null array for five
+seconds. A cleared collection starts the five seconds over. This wait
+follows the initialization worker in ScriptHookV 3889.0 / 1158.13.
 OVH owns its script thread and attaches it once. The stock worker also
 maintains existing threads on later passes.
 

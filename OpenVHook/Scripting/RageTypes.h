@@ -2,6 +2,8 @@
 
 #include "..\OpenVHook.h"
 
+#include <assert.h>
+
 // RAGE structures mirrored from the game, one namespace per engine version; both are compiled in because the engine
 // version is chosen at run time. A type the engine is known to name keeps that name and its casing; the rest are
 // named for what they hold.

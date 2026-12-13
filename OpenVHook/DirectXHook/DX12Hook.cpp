@@ -2,6 +2,7 @@
 
 #include "..\Utility\General.h"
 #include "..\Utility\Hooking.h"
+#include "..\Utility\Log.h"
 
 #include <d3dcompiler.h>
 #include <wincodec.h>
@@ -16,7 +17,7 @@
 
 using namespace Utility;
 
-DX12Hook g_d3d12Hook;
+DX12Hook g_dx12Hook;
 
 namespace {
 
@@ -74,7 +75,7 @@ namespace {
 	HRESULT STDMETHODCALLTYPE HookPresent( IDXGISwapChain * swapChain, UINT syncInterval, UINT flags ) {
 
 		if ( !( flags & DXGI_PRESENT_TEST ) ) {
-			g_d3d12Hook.OnPresent( swapChain );
+			g_dx12Hook.OnPresent( swapChain );
 		}
 		return g_originalPresent( swapChain, syncInterval, flags );
 	}
@@ -82,7 +83,7 @@ namespace {
 	HRESULT STDMETHODCALLTYPE HookPresent1( IDXGISwapChain1 * swapChain, UINT syncInterval, UINT flags, const DXGI_PRESENT_PARAMETERS * params ) {
 
 		if ( !( flags & DXGI_PRESENT_TEST ) ) {
-			g_d3d12Hook.OnPresent( swapChain );
+			g_dx12Hook.OnPresent( swapChain );
 		}
 		return g_originalPresent1( swapChain, syncInterval, flags, params );
 	}
@@ -90,27 +91,27 @@ namespace {
 	// The render lock spans the original call so no Present reacquires back buffers while they are being resized.
 	HRESULT STDMETHODCALLTYPE HookResizeBuffers( IDXGISwapChain * swapChain, UINT count, UINT width, UINT height, DXGI_FORMAT format, UINT flags ) {
 
-		std::lock_guard<std::mutex> lock( g_d3d12Hook.RenderLock() );
-		g_d3d12Hook.OnResizeBuffers( swapChain );
+		std::lock_guard<std::mutex> lock( g_dx12Hook.RenderLock() );
+		g_dx12Hook.OnResizeBuffers( swapChain );
 		return g_originalResizeBuffers( swapChain, count, width, height, format, flags );
 	}
 
 	HRESULT STDMETHODCALLTYPE HookResizeBuffers1( IDXGISwapChain3 * swapChain, UINT count, UINT width, UINT height, DXGI_FORMAT format, UINT flags,
 		const UINT * nodeMasks, IUnknown * const * queues ) {
 
-		std::lock_guard<std::mutex> lock( g_d3d12Hook.RenderLock() );
-		g_d3d12Hook.OnResizeBuffers( swapChain );
+		std::lock_guard<std::mutex> lock( g_dx12Hook.RenderLock() );
+		g_dx12Hook.OnResizeBuffers( swapChain );
 
 		const HRESULT hr = g_originalResizeBuffers1( swapChain, count, width, height, format, flags, nodeMasks, queues );
 		if ( SUCCEEDED( hr ) && queues != nullptr ) {
-			g_d3d12Hook.OnPresentQueueChanged( swapChain, queues[0] );
+			g_dx12Hook.OnPresentQueueChanged( swapChain, queues[0] );
 		}
 		return hr;
 	}
 
 	void STDMETHODCALLTYPE HookExecuteCommandLists( ID3D12CommandQueue * queue, UINT count, ID3D12CommandList * const * lists ) {
 
-		g_d3d12Hook.OnExecuteCommandLists( queue );
+		g_dx12Hook.OnExecuteCommandLists( queue );
 		g_originalExecuteCommandLists( queue, count, lists );
 	}
 
@@ -209,14 +210,14 @@ namespace {
 	}
 }
 
-bool DX12Hook::InitializeHooks() {
+StartupStatus DX12Hook::Hook() {
 
 	if ( m_hooked ) {
-		return true;
+		return StartupStatus::Done;
 	}
 
 	if ( !ReadEntryPoints() ) {
-		return false;
+		return StartupStatus::Failed;
 	}
 
 	const bool created = Utility::CreateHook( g_originalPresent, HookPresent ) &&
@@ -227,12 +228,12 @@ bool DX12Hook::InitializeHooks() {
 
 	if ( !created || !Utility::ApplyHooks() ) {
 		LOG_ERROR( "DX12Hook: attaching hooks failed" );
-		return false;
+		return StartupStatus::Failed;
 	}
 
 	m_hooked = true;
 	LOG_PRINT( "DX12Hook: hooked Present, Present1, ResizeBuffers, ResizeBuffers1 and ExecuteCommandLists" );
-	return true;
+	return StartupStatus::Done;
 }
 
 // The last direct queue each thread submitted to; the presenting thread normally submits to the present queue last.

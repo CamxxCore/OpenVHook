@@ -1,15 +1,14 @@
-#include "DirectXHook.h"
+#include "DX11Hook.h"
 
-#include <Windows.h>
-#include <stdio.h>
 
 #include "..\Utility\Pattern.h"
 #include "..\Utility\General.h"
-#include "..\Scripting\ScriptEngine.h"
+
+#include <mutex>
 
 using namespace Utility;
 
-DX11Hook g_d3d11Hook;
+DX11Hook g_dx11Hook;
 uint64_t* g_originalSwapChainVtable = nullptr;
 uint64_t g_swapChainVtableCopy[0x40]{ };
 uint64_t** g_swapChainSlot = nullptr;
@@ -30,34 +29,34 @@ int g_lastTextureId = 0;
 SwapChainPresentFunction g_originalSwapChainPresent = nullptr;
 HRESULT WINAPI HookSwapChainPresent(IDXGISwapChain* chain, UINT syncInterval, UINT flags)
 {
-	if (!g_d3d11Hook.m_isResizing)
+	if (!g_dx11Hook.m_isResizing)
 	{
-		if (g_d3d11Hook.m_pSwapchain == nullptr)
+		if (g_dx11Hook.m_pSwapchain == nullptr)
 		{
-			g_d3d11Hook.m_pSwapchain = chain;
-			g_d3d11Hook.InitializeDevices();
+			g_dx11Hook.m_pSwapchain = chain;
+			g_dx11Hook.InitializeDevices();
 		}
 		else
 		{
 			BOOL fullscreenState;
 			if (SUCCEEDED(chain->GetFullscreenState(&fullscreenState, nullptr)))
 			{
-				if (fullscreenState != g_d3d11Hook.m_fullscreenState)
+				if (fullscreenState != g_dx11Hook.m_fullscreenState)
 				{
-					g_d3d11Hook.m_isResizing = true;
+					g_dx11Hook.m_isResizing = true;
 
-					g_d3d11Hook.ReleaseDevices(false);
+					g_dx11Hook.ReleaseDevices(false);
 					
-					g_d3d11Hook.m_fullscreenState = fullscreenState;
+					g_dx11Hook.m_fullscreenState = fullscreenState;
 					
 					g_originalSwapChainPresent(chain, syncInterval, flags);
 					
-					g_d3d11Hook.m_isResizing = false;
+					g_dx11Hook.m_isResizing = false;
 				}
 				
 			}
 			
-			g_d3d11Hook.Draw();
+			g_dx11Hook.Draw();
 		}
 	}
 
@@ -68,13 +67,13 @@ HRESULT WINAPI HookSwapChainPresent(IDXGISwapChain* chain, UINT syncInterval, UI
 SwapChainResizeBuffersFunction g_originalSwapChainResizeBuffers = nullptr;
 HRESULT WINAPI HookSwapChainResizeBuffers(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags)
 {
-	g_d3d11Hook.m_isResizing = true;
+	g_dx11Hook.m_isResizing = true;
 
-	g_d3d11Hook.ReleaseDevices(false);
+	g_dx11Hook.ReleaseDevices(false);
 
 	g_originalSwapChainResizeBuffers(chain, BufferCount, Width, Height, NewFormat, SwapChainFlags);
 
-	g_d3d11Hook.m_isResizing = false;
+	g_dx11Hook.m_isResizing = false;
 
 	return HRESULT();
 
@@ -84,40 +83,29 @@ HRESULT WINAPI HookSwapChainResizeBuffers(IDXGISwapChain* chain, UINT BufferCoun
 //====================================================================================================================================================================
 //Ensure SwapChain Vtable and perform function hooks
 
-bool DX11Hook::InitializeHooks()
+StartupStatus DX11Hook::Hook()
 {
-	static bool swapChainHooked = false;
-	uint64_t** (*getSwapChain)() = nullptr;
+	// The title's accessor returns the slot that holds its swap chain; the slot is empty until the device exists.
+	static const auto getSwapChain = FindPattern<uint64_t**()>("getSwapChain", "48 8B 05 ? ? ? ? C3 48 8B C1 8D 4A 0E");
+	if (!getSwapChain)
+		return StartupStatus::Failed;
 
-	while (!swapChainHooked) {
-		if (!getSwapChain) {
-			getSwapChain = (uint64_t**(*)())pattern("48 8B 05 ? ? ? ? C3 48 8B C1 8D 4A 0E").count(1).get(0).get<void*>(0);
-		}
-		if (getSwapChain) {
-			g_swapChainSlot = getSwapChain();
-			if (g_swapChainSlot && *g_swapChainSlot) {
-				g_originalSwapChainVtable = *g_swapChainSlot;
-				LOG_DEBUG("INIT: IDXGISwapChain 0x%016llX	Present:(0x%016llX)", g_originalSwapChainVtable, g_originalSwapChainVtable[SC_PRESENT]);
-				g_originalSwapChainPresent = (SwapChainPresentFunction)g_originalSwapChainVtable[SC_PRESENT];
-				g_originalSwapChainResizeBuffers = (SwapChainResizeBuffersFunction)g_originalSwapChainVtable[SC_RESIZEBUFFERS];
-				
-				// detected
-				// swapChainVT[SC_PRESENT] = (uint64_t)HookSwapChainPresent;
-				// swapChainVT[SC_RESIZEBUFFERS] = (uint64_t)HookSwapChainResizeBuffers;
+	g_swapChainSlot = getSwapChain();
+	if (!g_swapChainSlot || !*g_swapChainSlot)
+		return StartupStatus::Pending;
 
-				// bypass: copy VT, replace VT
-				memcpy(g_swapChainVtableCopy, g_originalSwapChainVtable, sizeof(g_swapChainVtableCopy));
-				*g_swapChainSlot = g_swapChainVtableCopy;
-				g_swapChainVtableCopy[SC_PRESENT] = (uint64_t)HookSwapChainPresent;
-				g_swapChainVtableCopy[SC_RESIZEBUFFERS] = (uint64_t)HookSwapChainResizeBuffers;
-				LOG_DEBUG("INIT: IDXGISwapChain set");
-				swapChainHooked = true;
-				break;
-			}
-		}
-		Sleep(1000);
-	}
-	return true;
+	g_originalSwapChainVtable = *g_swapChainSlot;
+	LOG_DEBUG("INIT: IDXGISwapChain 0x%016llX	Present:(0x%016llX)", g_originalSwapChainVtable, g_originalSwapChainVtable[SC_PRESENT]);
+	g_originalSwapChainPresent = (SwapChainPresentFunction)g_originalSwapChainVtable[SC_PRESENT];
+	g_originalSwapChainResizeBuffers = (SwapChainResizeBuffersFunction)g_originalSwapChainVtable[SC_RESIZEBUFFERS];
+
+	// The swap chain is given a copy of its vtable with the two entries replaced; the title's own table stays as it is.
+	memcpy(g_swapChainVtableCopy, g_originalSwapChainVtable, sizeof(g_swapChainVtableCopy));
+	g_swapChainVtableCopy[SC_PRESENT] = (uint64_t)HookSwapChainPresent;
+	g_swapChainVtableCopy[SC_RESIZEBUFFERS] = (uint64_t)HookSwapChainResizeBuffers;
+	*g_swapChainSlot = g_swapChainVtableCopy;
+	LOG_DEBUG("INIT: IDXGISwapChain set");
+	return StartupStatus::Done;
 }
 
 //====================================================================================================================================================================
@@ -157,15 +145,15 @@ void DX11Hook::InitializeDevices()
 
 void DX11Hook::ReleaseDevices(bool unhook)
 {
-	g_d3d11Hook.m_pRenderTargetTexture->Release();		
+	g_dx11Hook.m_pRenderTargetTexture->Release();		
 	Utility::SafeRelease(m_pRenderTargetTexture);
-	g_d3d11Hook.m_pRenderTargetView->Release();			
+	g_dx11Hook.m_pRenderTargetView->Release();			
 	Utility::SafeRelease(m_pRenderTargetView);
-	g_d3d11Hook.m_pContext->Release();					
+	g_dx11Hook.m_pContext->Release();					
 	Utility::SafeRelease(m_pContext);
-	g_d3d11Hook.m_pDevice->Release();						
+	g_dx11Hook.m_pDevice->Release();						
 	Utility::SafeRelease(m_pDevice);
-	g_d3d11Hook.m_pSwapchain->Release();					
+	g_dx11Hook.m_pSwapchain->Release();					
 	Utility::SafeRelease(m_pSwapchain);
 	m_stateSaver.release();
 	LOG_DEBUG("Unloaded D3DX11 Devices");

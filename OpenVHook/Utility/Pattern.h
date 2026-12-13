@@ -1,7 +1,7 @@
 #pragma once
 
 #include "..\OpenVHook.h"
-#include "GameImage.h"
+#include "Game.h"
 #include "Log.h"
 
 // FNV-1
@@ -57,18 +57,6 @@ namespace Utility {
 		T * get() {
 
 			return get<T>( 0 );
-		}
-
-		// Target of the rel32 operand at offset, for instructions that end with that operand (call, jmp, rip-relative loads).
-		template<typename T>
-		T * resolve( int offset ) {
-
-			int32_t * relative = get<int32_t>( offset );
-			if ( relative == nullptr ) {
-				return nullptr;
-			}
-
-			return reinterpret_cast<T *>( reinterpret_cast<char *>( relative + 1 ) + *relative );
 		}
 	};
 
@@ -147,19 +135,49 @@ namespace Utility {
 		static void hint( uint64_t hash, uintptr_t address );
 	};
 
-	// Target of the rel32 operand at operandOffset in the only match of a signature, moved on by trailingBytes when the
-	// instruction continues past the operand. Logs and returns null when the title lacks the signature.
-	template<typename T>
-	T * FindPattern( const char * name, const std::string & signature, int operandOffset, int trailingBytes = 0 ) {
+	// Every lookup into the title's code goes through the functions below.
 
-		char * target = pattern( signature ).count( 1 ).get( 0 ).resolve<char>( operandOffset );
-		if ( target == nullptr ) {
+	// Target of the rel32 operand at this address, for instructions that end with that operand (call, jmp,
+	// rip-relative loads).
+	template<typename T>
+	T * FollowOperand( const void * operand ) {
+
+		const int32_t * relative = static_cast<const int32_t *>( operand );
+		return reinterpret_cast<T *>( reinterpret_cast<uintptr_t>( relative + 1 ) + *relative );
+	}
+
+	// Address offset bytes into the only match of a signature. Logs and returns null when the title lacks the signature.
+	template<typename T>
+	T * FindPattern( const char * name, const std::string & signature, int offset = 0 ) {
+
+		char * match = pattern( signature ).count( 1 ).get( 0 ).get<char>( offset );
+		if ( match == nullptr ) {
 			LOG_ERROR( "Unable to find %s", name );
 			return nullptr;
 		}
 
-		target += trailingBytes;
-		LOG_DEBUG( "%s\t 0x%p (0x%.8X)", name, target, static_cast<uint32_t>( reinterpret_cast<uintptr_t>( target ) - GetGameImage().base ) );
-		return reinterpret_cast<T *>( target );
+		LOG_DEBUG( "%s\t 0x%p (0x%.8X)", name, match, static_cast<uint32_t>( reinterpret_cast<uintptr_t>( match ) - GetGameImage().base ) );
+		return reinterpret_cast<T *>( match );
+	}
+
+	// What the rel32 operand at operandOffset in the only match of a signature refers to, moved on by trailingBytes when
+	// the instruction continues past the operand. Logs and returns null when the title lacks the signature.
+	template<typename T>
+	T * FindPatternDispl( const char * name, const std::string & signature, int operandOffset, int trailingBytes = 0 ) {
+
+		const char * operand = FindPattern<char>( name, signature, operandOffset );
+		return operand ? reinterpret_cast<T *>( FollowOperand<char>( operand ) + trailingBytes ) : nullptr;
+	}
+
+	// Every match of a signature, in address order.
+	inline std::vector<uint8_t *> FindAllPatterns( const std::string & signature ) {
+
+		pattern matches( signature );
+
+		std::vector<uint8_t *> addresses( matches.size() );
+		for ( size_t i = 0; i < addresses.size(); i++ ) {
+			addresses[i] = matches.get( static_cast<int>( i ) ).get<uint8_t>();
+		}
+		return addresses;
 	}
 }

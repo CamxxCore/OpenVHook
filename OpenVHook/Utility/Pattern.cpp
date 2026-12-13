@@ -1,6 +1,8 @@
 #include "Pattern.h"
-#include "GameImage.h"
-#include <future>
+
+#include <algorithm>
+#include <map>
+#include <sstream>
 
 static std::multimap<uint64_t, uintptr_t> g_hints;
 

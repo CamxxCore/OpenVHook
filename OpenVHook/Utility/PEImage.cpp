@@ -84,4 +84,31 @@ namespace Utility {
 		}
 		return m_base + ( next - 1 )->BeginAddress;
 	}
+
+	FileVersion PEImage::GetFileVersion() const {
+
+		if ( !IsValid() ) {
+			return {};
+		}
+
+		// Resource 1 of type 16 is VS_VERSION_INFO of RT_VERSION.
+		const HMODULE module = reinterpret_cast<HMODULE>( m_base );
+		const HRSRC resource = FindResourceW( module, MAKEINTRESOURCEW( 1 ), MAKEINTRESOURCEW( 16 ) );
+		const HGLOBAL loaded = resource ? LoadResource( module, resource ) : nullptr;
+		const void * data = loaded ? LockResource( loaded ) : nullptr;
+
+		// The fixed file info follows three words, the key "VS_VERSION_INFO" and padding to a 32-bit boundary.
+		constexpr size_t fixedInfoOffset = 40;
+		if ( data == nullptr || SizeofResource( module, resource ) < fixedInfoOffset + sizeof( VS_FIXEDFILEINFO ) ) {
+			return {};
+		}
+
+		VS_FIXEDFILEINFO version;
+		memcpy( &version, static_cast<const uint8_t *>( data ) + fixedInfoOffset, sizeof( version ) );
+		if ( version.dwSignature != VS_FFI_SIGNATURE ) {
+			return {};
+		}
+		return { HIWORD( version.dwFileVersionMS ), LOWORD( version.dwFileVersionMS ),
+				 HIWORD( version.dwFileVersionLS ), LOWORD( version.dwFileVersionLS ) };
+	}
 }

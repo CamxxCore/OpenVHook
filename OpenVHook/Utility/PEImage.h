@@ -6,6 +6,10 @@
 
 namespace Utility {
 
+	struct FileVersion {
+		uint16_t major, minor, build, patch;
+	};
+
 	// Read-only view of a PE32+ image mapped into this process. A view of anything else is invalid and finds nothing.
 	class PEImage {
 	public:
@@ -24,6 +28,10 @@ namespace Utility {
 
 		// Start of the function containing an address, from the unwind data; 0 when no function covers it.
 		uintptr_t						FindFunctionStart( uintptr_t address ) const;
+
+		// Read from the version resource of the mapped image, so nothing is loaded from disk; all zero when the
+		// image has none.
+		FileVersion						GetFileVersion() const;
 
 	private:
 

@@ -1,14 +1,121 @@
-#include "ScriptEngine_VI.h"
-#include "ScriptThread.h"
-#include "..\Utility\GameImage.h"
+#include "ScriptEngine.h"
+#include "ScriptManager.h"
+#include "..\Utility\Game.h"
 #include "..\Utility\Hooking.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\Pattern.h"
-#include "..\Utility\ThreadLocalStorage.h"
 #include "..\DirectXHook\DX12Hook.h"
+
+#include <atomic>
 
 using namespace Utility;
 using namespace rage::six;
+
+// RAGE as Grand Theft Auto VI ships it: plugin scripts tick from a hook on the engine's per-frame thread sweep, and every
+// native handler is found in the code by the hash it carries, so the SDK's hash is the engine's own.
+class ScriptEngine_VI final : public ScriptEngine {
+public:
+
+	static ScriptEngine_VI &	Instance();
+
+	bool						IsPlaying() const override { return true; }
+	int							GetGameVersion() const override { return -1; }
+	uint64_t *					GetGlobal( int ) override { return nullptr; }
+	int							GetEntities( EntityKind kind, int * handles, int maxHandles ) override { return m_pools.CollectHandles( kind, handles, maxHandles ); }
+	Overlay &					GetOverlay() override;
+
+protected:
+
+	bool						Initialize() override;
+	bool						Attach() override;
+	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
+
+private:
+
+	ScriptEngine_VI() = default;
+
+	// Reads the thread table and the active thread slot out of the code Initialize found.
+	bool						ResolveThreadAccess();
+	NativeInvoker::HandlerMap	CollectNativeHandlers();
+	rage::six::scrThread *		FindLiveThread() const;
+
+	typedef int64_t( *CallScriptFunction )( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount );
+
+	static int64_t				OnCallScriptFunction( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, const void * args, void * results, uint32_t resultCount );
+
+	// Reports the first call the engine makes into each script program, and keeps the program the test calls into.
+	void						ObserveScriptCall( void * vmThread, const rage::six::ScriptFunctionRef * function, uint32_t argCount, uint32_t resultCount );
+
+	typedef uint32_t *( *EnterScriptHeap )( uint32_t * scope, uint32_t heap );
+	typedef int64_t( *LeaveScriptHeap )( uint32_t * scope );
+	typedef int64_t( *PinScriptObject )( uint32_t * holder, void * object );
+	typedef int64_t( *UnpinScriptObject )( uint32_t * holder );
+	typedef char( *GetOwningScript )( uint32_t * script );
+
+	// OPENVHOOK_VI_PED_TEST turns this on: F9 creates a ped and F10 a vehicle beside the player through a script
+	// function, which is how a native that returns a task can be called. The plugin tick asks; a script VM thread answers.
+	struct CreationTest {
+		enum Stage { Idle, Requested, Waiting };
+		static constexpr uint32_t ArgCount = 13;
+
+		bool					enabled = false;
+		bool					pedKeyDown = false;
+		bool					vehicleKeyDown = false;
+		std::atomic<int>		stage{ Idle };
+		std::atomic_flag		busy = ATOMIC_FLAG_INIT;
+		bool					vehicle = false;
+		uint64_t				args[ArgCount] = {};
+		uint64_t				deadline = 0;
+		bool					waitLogged = false;
+		uint64_t				task = 0;
+		uint32_t				pin[4] = {};
+	};
+
+	// Where the vehicle wrapper lies, as an offset from the code of the program it was placed for.
+	struct VehicleWrapper {
+		void *					program = nullptr;
+		uintptr_t				code = 0;
+		uint32_t				offset = 0;
+	};
+
+	bool						CallEngineNative( uint64_t hash, uint64_t * slots, uint32_t argCount );
+	void						RequestCreation( bool vehicle );
+	void						RunCreationTest( void * vmThread );
+	void						StartCreation( void * vmThread );
+	bool						CallCreationFunction( void * vmThread, const rage::six::ScriptFunctionRef & function );
+	void						PollCreation();
+	void						EndCreation();
+	bool						PlaceVehicleWrapper( void * program, uint32_t * offset );
+
+	// Reports what the engine has at the active thread slot when plugins tick; a task-returning native calls into it.
+	void						LogTickContext( const rage::six::ActiveThreadHolder * installed, const rage::six::scrThread * liveThread ) const;
+	static void					OnUpdateAll( void * threads );
+
+	const uint8_t *								m_holderLoad = nullptr;
+	const uint8_t *								m_threadTableLookup = nullptr;
+	uint32_t									m_activeThreadTlsOffset = 0;
+	uint32_t *									m_threadTableSize = nullptr;
+	rage::six::ThreadTableEntry **				m_threadTable = nullptr;
+
+	void( *m_updateAll )( void * threads ) = nullptr;
+	// The entry is the engine's function; the call goes to it past the hook.
+	void *										m_callScriptFunctionEntry = nullptr;
+	CallScriptFunction							m_callScriptFunction = nullptr;
+	static constexpr int						MaxLoggedPrograms = 24;
+	std::atomic<uint32_t>						m_loggedPrograms[MaxLoggedPrograms] = {};
+	std::atomic<int>							m_loggedProgramCount{ 0 };
+	bool										m_tickContextLogged = false;
+	EnterScriptHeap								m_enterScriptHeap = nullptr;
+	LeaveScriptHeap								m_leaveScriptHeap = nullptr;
+	PinScriptObject								m_pinScriptObject = nullptr;
+	UnpinScriptObject							m_unpinScriptObject = nullptr;
+	GetOwningScript								m_getOwningScript = nullptr;
+	std::atomic<void *>							m_nativeProgram{ nullptr };
+	CreationTest								m_creationTest;
+	VehicleWrapper								m_vehicleWrapper;
+
+	SlotPools									m_pools;
+};
 
 namespace {
 
@@ -157,78 +264,67 @@ namespace {
 	}
 }
 
+ScriptEngine & ScriptEngine::GetVersionVI() {
+
+	return ScriptEngine_VI::Instance();
+}
+
 ScriptEngine_VI & ScriptEngine_VI::Instance() {
 
 	static ScriptEngine_VI engine;
 	return engine;
 }
 
-bool ScriptEngine_VI::Locate() {
+bool ScriptEngine_VI::Initialize() {
 
-	if ( FindPattern<uint32_t>( "handleEpoch", "8B 0D ? ? ? ? C1 E1 16 8D AC 08", 2 ) == nullptr ) {
-		return false;
-	}
-
-	if ( !m_pools.Initialize() ) {
-		LOG_ERROR( "Some slot pools were not found" );
-	}
-
-	pattern_match holderLoad = pattern( "48 8B 00 48 8B 90 ? ? ? ? 31 C0 48 85 D2 75 03 89 01 C3" ).count( 1 ).get( 0 );
-	pattern_match tableLookup = pattern( "44 8B 05 ? ? ? ? 45 85 C0 0F 84 ? ? ? ? 89 F0 41 FF C8 C1 E8 10 31 F0 69 C0 6B CA EB 85" ).count( 1 ).get( 0 );
-	m_updateAll = pattern( "41 57 41 56 56 57 55 53 48 83 EC 28 48 8D B1 10 07 00 00" ).count( 1 ).get( 0 ).get<void( void * )>( 0 );
-	if ( holderLoad.get<char>() == nullptr || tableLookup.get<char>() == nullptr || m_updateAll == nullptr ) {
-		LOG_ERROR( "Unable to find the script thread holder, thread table or scrThread::UpdateAll" );
-		return false;
-	}
-
-	m_activeThreadTlsOffset = *holderLoad.get<uint32_t>( 6 );
-
-	// The nine bytes before the holder load are either a gs:[58h] read or a call to a TLS accessor function.
-	if ( *holderLoad.get<uint8_t>( -9 ) == 0xE8 ) {
-		ThreadLocalStorage::SetAccessor( holderLoad.resolve<char **( )>( -8 ) );
-	}
-
-	m_threadTableSize = tableLookup.resolve<uint32_t>( 3 );
-
-	// The table pointer load follows the size load within the same lookup.
-	char * tableRef = tableLookup.get<char>();
-	auto tableLoads = pattern( "48 8B 15 ? ? ? ? 44 21 C0 49 89 C1 49 C1 E1 04" );
-	for ( size_t i = 0; i < tableLoads.size() && m_threadTable == nullptr; i++ ) {
-		pattern_match & load = tableLoads.get( static_cast<int>( i ) );
-		if ( load.get<char>() > tableRef && load.get<char>() < tableRef + 0x80 ) {
-			m_threadTable = load.resolve<ThreadTableEntry *>( 3 );
-		}
-	}
-	if ( m_threadTable == nullptr ) {
-		LOG_ERROR( "Unable to find the script thread table" );
-		return false;
-	}
+	const bool handleEpochFound	= FindPatternDispl<uint32_t>( "handleEpoch", "8B 0D ? ? ? ? C1 E1 16 8D AC 08", 2 ) != nullptr;
+	m_holderLoad				= FindPattern<uint8_t>( "activeThreadHolder", "48 8B 00 48 8B 90 ? ? ? ? 31 C0 48 85 D2 75 03 89 01 C3" );
+	m_threadTableLookup			= FindPattern<uint8_t>( "threadTableLookup", "44 8B 05 ? ? ? ? 45 85 C0 0F 84 ? ? ? ? 89 F0 41 FF C8 C1 E8 10 31 F0 69 C0 6B CA EB 85" );
+	m_updateAll					= FindPattern<void( void * )>( "scrThread::UpdateAll", "41 57 41 56 56 57 55 53 48 83 EC 28 48 8D B1 10 07 00 00" );
 
 	// The engine's own entry for calling a script function; the active thread slot holds the object it is a method of.
 	// The nine bytes left open are its TLS read, which is a gs:[58h] load or a call to the TLS accessor.
-	m_callScriptFunctionEntry = pattern( "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 08 48 89 CE ? ? ? ? ? ? ? ? ? 4C 89 CB 44 89 C5 49 89 D6 44 8B B8" ).count( 1 ).get( 0 ).get<void>( 0 );
-	m_callScriptFunction = reinterpret_cast<CallScriptFunction>( m_callScriptFunctionEntry );
-	if ( m_callScriptFunction == nullptr ) {
-		LOG_WARNING( "Unable to find the script function call" );
-	}
+	m_callScriptFunctionEntry	= FindPattern<void>( "callScriptFunction", "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 08 48 89 CE ? ? ? ? ? ? ? ? ? 4C 89 CB 44 89 C5 49 89 D6 44 8B B8" );
 
 	// Each skips the function's TLS reads, as above. A task is only kept alive by a pin, and its entity only made
 	// under the script heap that holds entities.
-	m_enterScriptHeap = pattern( "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 38 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 01 4C 8D B8" ).count( 1 ).get( 0 ).get<uint32_t *( uint32_t *, uint32_t )>( 0 );
-	m_leaveScriptHeap = pattern( "41 57 41 56 41 54 56 57 53 48 83 EC 28 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 8B 39 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 89 B8 ? ? 00 00 83 FF 04" ).count( 1 ).get( 0 ).get<int64_t( uint32_t * )>( 0 );
-	m_pinScriptObject = pattern( "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 48 8B 98 ? ? 00 00 48 85 DB 0F 94 C0 48 85 FF" ).count( 1 ).get( 0 ).get<int64_t( uint32_t *, void * )>( 0 );
-	m_unpinScriptObject = pattern( "41 57 41 56 41 54 56 57 53 48 83 EC 28 83 39 00 48 89 CE 0F 84 ? ? ? ? 48 8D 4C 24 20 BA 02 00 00 00 E8 ? ? ? ? 8B 05" ).count( 1 ).get( 0 ).get<int64_t( uint32_t * )>( 0 );
-	m_getOwningScript = pattern( "56 57 53 48 83 EC 30 48 8D 7C 24 2C 48 89 CE 48 89 F9 E8 ? ? ? ? 8B 0F 31 DB 85 C9 74 ? E8 ? ? ? ? 48 85 C0 74 ? 8A 80 44 03 00 00 3C 07 74 ? 8B 7C 24 2C 89 F9 E8 ? ? ? ? 48 8B 08 48 8B 51 58" ).count( 1 ).get( 0 ).get<char( uint32_t * )>( 0 );
+	m_enterScriptHeap			= FindPattern<uint32_t *( uint32_t *, uint32_t )>( "enterScriptHeap", "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 38 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 01 4C 8D B8" );
+	m_leaveScriptHeap			= FindPattern<int64_t( uint32_t * )>( "leaveScriptHeap", "41 57 41 56 41 54 56 57 53 48 83 EC 28 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 8B 39 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 89 B8 ? ? 00 00 83 FF 04" );
+	m_pinScriptObject			= FindPattern<int64_t( uint32_t *, void * )>( "pinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 48 8B 98 ? ? 00 00 48 85 DB 0F 94 C0 48 85 FF" );
+	m_unpinScriptObject			= FindPattern<int64_t( uint32_t * )>( "unpinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 28 83 39 00 48 89 CE 0F 84 ? ? ? ? 48 8D 4C 24 20 BA 02 00 00 00 E8 ? ? ? ? 8B 05" );
+	m_getOwningScript			= FindPattern<char( uint32_t * )>( "getOwningScript", "56 57 53 48 83 EC 30 48 8D 7C 24 2C 48 89 CE 48 89 F9 E8 ? ? ? ? 8B 0F 31 DB 85 C9 74 ? E8 ? ? ? ? 48 85 C0 74 ? 8A 80 44 03 00 00 3C 07 74 ? 8B 7C 24 2C 89 F9 E8 ? ? ? ? 48 8B 08 48 8B 51 58" );
 
-	const size_t natives = CollectNativeHandlers();
-	m_legacyNatives.SetPlayerPedNative( reinterpret_cast<NativeHandlerFunction>( GetKnownNative( g_legacyPlayerPedNative ) ) );
-	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
-	return natives != 0;
+	m_pools.Initialize();
+
+	return handleEpochFound && m_holderLoad && m_threadTableLookup && m_updateAll;
+}
+
+bool ScriptEngine_VI::ResolveThreadAccess() {
+
+	memcpy( &m_activeThreadTlsOffset, m_holderLoad + 6, sizeof( m_activeThreadTlsOffset ) );
+
+	// The nine bytes before the holder load are either a gs:[58h] read or a call to a TLS accessor function.
+	if ( m_holderLoad[-9] == 0xE8 ) {
+		ThreadLocalStorage::SetAccessor( FollowOperand<char **( )>( m_holderLoad - 8 ) );
+	}
+
+	m_threadTableSize = FollowOperand<uint32_t>( m_threadTableLookup + 3 );
+
+	// The table pointer load follows the size load within the same lookup.
+	for ( const uint8_t * load : FindAllPatterns( "48 8B 15 ? ? ? ? 44 21 C0 49 89 C1 49 C1 E1 04" ) ) {
+		if ( load > m_threadTableLookup && load < m_threadTableLookup + 0x80 ) {
+			m_threadTable = FollowOperand<ThreadTableEntry *>( load + 3 );
+			return true;
+		}
+	}
+
+	LOG_ERROR( "Unable to find the script thread table" );
+	return false;
 }
 
 // A handler starts at the unwind-described function holding the check (prologues save up to 0x40 bytes of registers
 // first) or, for leaf handlers without unwind data, at the 16-byte aligned check itself.
-size_t ScriptEngine_VI::CollectNativeHandlers() {
+NativeInvoker::HandlerMap ScriptEngine_VI::CollectNativeHandlers() {
 
 	// Every handler checks "cmp dword [rcx+10h], 0; js" and on that branch stores its own 64-bit hash with
 	// "mov reg, imm64".
@@ -259,14 +355,11 @@ size_t ScriptEngine_VI::CollectNativeHandlers() {
 		return false;
 	};
 
-	m_codeBegin = GetGameImage().codeBegin;
-	m_codeEnd = GetGameImage().codeEnd;
-	const uintptr_t codeEnd = m_codeEnd;
-	auto checks = pattern( "83 79 10 00" );
+	const uintptr_t codeEnd = GetGameImage().codeEnd;
+	NativeInvoker::HandlerMap handlers;
 
-	for ( size_t i = 0; i < checks.size(); i++ ) {
+	for ( const uint8_t * check : FindAllPatterns( "83 79 10 00" ) ) {
 
-		uint8_t * check = checks.get( static_cast<int>( i ) ).get<uint8_t>();
 		uint64_t hash = 0;
 		if ( !tryReadNativeHash( check, codeEnd, hash ) ) continue;
 
@@ -277,10 +370,10 @@ size_t ScriptEngine_VI::CollectNativeHandlers() {
 			start = address;
 		}
 
-		AddNative( hash, reinterpret_cast<NativeHandler>( start ) );
+		handlers.emplace( hash, reinterpret_cast<NativeHandlerFunction>( start ) );
 	}
 
-	return GetNativeCount();
+	return handlers;
 }
 
 scrThread * ScriptEngine_VI::FindLiveThread() const {
@@ -386,13 +479,13 @@ int64_t ScriptEngine_VI::OnCallScriptFunction( void * vmThread, const ScriptFunc
 // Arguments first, results after them, as a native handler writes them.
 bool ScriptEngine_VI::CallEngineNative( uint64_t hash, uint64_t * slots, uint32_t argCount ) {
 
-	const NativeHandler handler = GetKnownNative( hash );
+	const auto handler = reinterpret_cast<NativeHandlerFunction>( m_natives.FindHandler( hash ) );
 	if ( handler == nullptr ) {
 		return false;
 	}
 
 	NativeFrame frame = { slots, slots + argCount, argCount, 0 };
-	reinterpret_cast<NativeHandlerFunction>( handler )( &frame );
+	handler( &frame );
 	return true;
 }
 
@@ -513,8 +606,8 @@ void ScriptEngine_VI::RunCreationTest( void * vmThread ) {
 bool ScriptEngine_VI::PlaceVehicleWrapper( void * program, uint32_t * offset ) {
 
 	const uintptr_t base = GetGameImage().base;
-	const uintptr_t pedNative = reinterpret_cast<uintptr_t>( GetKnownNative( 0x84FAC91ED5FE7B56 ) );		// VI_CREATE_PED_ASYNC
-	const uintptr_t vehicleNative = reinterpret_cast<uintptr_t>( GetKnownNative( 0xE964952958DEF7B3 ) );	// VI_CREATE_VEHICLE_ASYNC
+	const uintptr_t pedNative = reinterpret_cast<uintptr_t>( m_natives.FindHandler( 0x84FAC91ED5FE7B56 ) );		// VI_CREATE_PED_ASYNC
+	const uintptr_t vehicleNative = reinterpret_cast<uintptr_t>( m_natives.FindHandler( 0xE964952958DEF7B3 ) );	// VI_CREATE_VEHICLE_ASYNC
 	if ( pedNative - base != CreatePedNative || vehicleNative < base || vehicleNative - base > UINT32_MAX ) {
 		LOG_PRINT( "Creation test: the ped and vehicle natives are not where this build has them (+0x%llX, +0x%llX)", pedNative - base, vehicleNative - base );
 		return false;
@@ -694,7 +787,7 @@ void ScriptEngine_VI::EndCreation() {
 
 // Natives read their command context through the TLS holder's active thread, so a live engine script thread is made
 // active for the plugin tick, through a holder on this frame when none is installed.
-void ScriptEngine_VI::Update( void * threads ) {
+void ScriptEngine_VI::OnUpdateAll( void * threads ) {
 
 	ScriptEngine_VI & engine = Instance();
 	engine.m_updateAll( threads );
@@ -702,7 +795,7 @@ void ScriptEngine_VI::Update( void * threads ) {
 	ActiveThreadHolder *& holderSlot = ThreadLocalStorage::Get<ActiveThreadHolder *>( engine.m_activeThreadTlsOffset );
 	scrThread * liveThread = engine.FindLiveThread();
 	if ( liveThread == nullptr ) {
-		engine.m_pluginThread->DoRun();
+		g_scriptManager.Tick();
 		return;
 	}
 
@@ -718,7 +811,7 @@ void ScriptEngine_VI::Update( void * threads ) {
 
 	holderSlot = holder;
 	holder->activeThread = liveThread;
-	engine.m_pluginThread->DoRun();
+	g_scriptManager.Tick();
 
 	CreationTest & test = engine.m_creationTest;
 	if ( test.enabled ) {
@@ -738,9 +831,20 @@ void ScriptEngine_VI::Update( void * threads ) {
 	holderSlot = savedHolder;
 }
 
-bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
+bool ScriptEngine_VI::Attach() {
 
-	m_pluginThread = thread;
+	if ( !ResolveThreadAccess() ) {
+		return false;
+	}
+
+	m_natives.Bind( CollectNativeHandlers() );
+	const size_t natives = m_natives.GetHandlerCount();
+	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
+	if ( natives == 0 ) {
+		return false;
+	}
+
+	m_callScriptFunction = reinterpret_cast<CallScriptFunction>( m_callScriptFunctionEntry );
 	const bool hooked = m_callScriptFunction != nullptr && CreateHook( m_callScriptFunction, &OnCallScriptFunction );
 	if ( !hooked ) {
 		LOG_WARNING( "Unable to hook the script function call" );
@@ -754,43 +858,10 @@ bool ScriptEngine_VI::InstallThread( ScriptThread * thread ) {
 			: "Creation test is off: script call hook %d, heap enter %p, leave %p, pin %p, unpin %p, owning script %p",
 			hooked, m_enterScriptHeap, m_leaveScriptHeap, m_pinScriptObject, m_unpinScriptObject, m_getOwningScript );
 	}
-	return m_updateAll != nullptr && CreateHook( m_updateAll, &Update ) && ApplyHooks();
-}
-
-ScriptEngine::NativeHandler ScriptEngine_VI::FindNative( uint64_t hash ) {
-
-	const LegacyNative * native = LegacyNatives_VI::Find( hash );
-	if ( native == nullptr ) {
-		LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
-		return nullptr;
-	}
-
-	const NativeHandler handler = GetKnownNative( native->hashVI );
-	if ( handler == nullptr ) {
-		LOG_WARNING( "Native %llX maps to %llX, which this build lacks; calls return zero", hash, native->hashVI );
-		return nullptr;
-	}
-
-	LOG_DEBUG( "Grand Theft Auto V native %llX is called as %llX", hash, native->hashVI );
-	m_legacyCalls.push_back( { native, reinterpret_cast<NativeHandlerFunction>( handler ) } );
-	return &m_legacyCalls.back();
-}
-
-uint64_t * ScriptEngine_VI::InvokeNative( NativeHandler handler, NativeContext & context ) {
-
-	const uintptr_t address = reinterpret_cast<uintptr_t>( handler );
-	if ( address < m_codeBegin || address >= m_codeEnd ) {
-		const LegacyCall & call = *static_cast<const LegacyCall *>( handler );
-		return m_legacyNatives.Invoke( *call.native, call.handler, context );
-	}
-
-	auto args = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
-	NativeFrame frame = { args, args + context.GetArgumentCount(), static_cast<uint32_t>( context.GetArgumentCount() ), 0 };
-	reinterpret_cast<NativeHandlerFunction>( handler )( &frame );
-	return reinterpret_cast<uint64_t *>( frame.results );
+	return CreateHook( m_updateAll, &OnUpdateAll ) && ApplyHooks();
 }
 
 Overlay & ScriptEngine_VI::GetOverlay() {
 
-	return g_d3d12Hook;
+	return g_dx12Hook;
 }
