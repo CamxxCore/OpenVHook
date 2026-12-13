@@ -34,6 +34,7 @@ protected:
 	uint8_t *					FindEntity( int handle ) override;
 	int							FindHandle( uint8_t * address ) override;
 	bool						CallAsTask( uint64_t hash, NativeContext & context ) override { return m_legacy.Call( hash, context ); }
+	bool						ShowNotification( const char * text, float seconds ) override;
 
 private:
 
@@ -78,6 +79,11 @@ private:
 	// first time a script asks for one.
 	uint8_t *					( *m_resolveReference )( const NativeInvoker::EntityReference * ) = nullptr;
 	void *						( *m_referenceFor )( uint8_t *, NativeInvoker::EntityReference * ) = nullptr;
+
+	// The HUD feed's plain-text ticker entry: manager, seconds on screen, NUL-terminated UTF-8 text.
+	void **						m_hudManager = nullptr;
+	void						( *m_postTickerText )( void *, float, const char * ) = nullptr;
+	uint32_t					( *m_tickerMilliseconds )( const char * ) = nullptr;
 };
 
 namespace {
@@ -138,6 +144,10 @@ bool ScriptEngine_VI::Initialize() {
 	m_resolveReference			= FindPattern<uint8_t *( const NativeInvoker::EntityReference * )>( "resolveScriptReference", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 83 39 00" );
 	m_referenceFor				= FindPattern<void *( uint8_t *, NativeInvoker::EntityReference * )>( "scriptReferenceFor", "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ? ? ? ? 8B 15" );
 
+	m_hudManager				= FindPatternDispl<void *>( "hudManager", "48 8B 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 48 63 C2 80 BC 01", 3 );
+	m_postTickerText			= FindPattern<void( void *, float, const char * )>( "hudPostTickerText", "41 56 56 57 53 48 81 EC A8 00 00 00 C5 F8 29 B4 24 ? ? ? ? 48 8D 5C 24 ? 48 89 CF 4C 89 C6 C5 F8 28 F1 48 89 D9 E8 ? ? ? ? 4C 8D B4 24 ? ? ? ? 48 89 F2 C5 FA 11 73 ? 4C 89 F1 E8 ? ? ? ? 48 89 F9 48 89 DA 41 C7 46 ? ? ? ? ? E8 ? ? ? ? 49 8B 0E E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 8D 0D ? ? ? ? 49 89 46 ? 49 89 4E ? 49 8B 4E ? 48 85 C9 75" );
+	m_tickerMilliseconds		= FindPattern<uint32_t( const char * )>( "hudTickerMilliseconds", "56 48 83 EC 20 48 89 CE E8 ? ? ? ? 48 89 F1 84 C0 75 ? E8" );
+
 	m_pools.Initialize();
 
 	return handleEpochFound && m_holderLoad && m_pool && m_sweep && m_tick && m_runTasks && m_start && m_findProgram;
@@ -181,6 +191,27 @@ uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
 
 	auto isOfClass = ( *reinterpret_cast<bool( *** )( uint8_t *, uint32_t )>( object ) )[1];
 	return isOfClass( object, EntityClassHash ) ? object : nullptr;
+}
+
+// Posts on the HUD's ticker channel as the game's own systems do; a non-positive duration takes the game's
+// text-length duration.
+bool ScriptEngine_VI::ShowNotification( const char * text, float seconds ) {
+
+	if ( text == nullptr || m_hudManager == nullptr || m_postTickerText == nullptr ) {
+		return false;
+	}
+
+	void * manager = *m_hudManager;
+	if ( manager == nullptr ) {
+		return false;
+	}
+
+	if ( seconds <= 0.0f ) {
+		seconds = m_tickerMilliseconds != nullptr ? static_cast<float>( m_tickerMilliseconds( text ) ) * 0.001f : 5.0f;
+	}
+
+	m_postTickerText( manager, seconds, text );
+	return true;
 }
 
 int ScriptEngine_VI::FindHandle( uint8_t * address ) {

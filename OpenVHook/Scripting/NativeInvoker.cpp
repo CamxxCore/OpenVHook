@@ -378,6 +378,12 @@ uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::Nati
 				slots[slotCount++] = WidenHash( static_cast<uint32_t>( argument( index ) ) );
 				break;
 
+			case ArgumentKind::Control: {
+				const uint32_t control = static_cast<uint32_t>( argument( index ) );
+				slots[slotCount++] = WidenHash( control < static_cast<uint32_t>( g_controlActionCount ) ? g_controlActions[control] : control );
+				break;
+			}
+
 			case ArgumentKind::EntityPointer:
 			case ArgumentKind::VectorPointer:
 			case ArgumentKind::HashPointer: {

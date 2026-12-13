@@ -5,7 +5,7 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
-// Grand Theft Auto VI natives: 1635 named natives and 670 pseudo-named ones (leading underscore) with their
+// Grand Theft Auto VI natives: 1636 named natives and 670 pseudo-named ones (leading underscore) with their
 // Grand Theft Auto VI hashes. Entities and vectors take two argument slots.
 
 #include <ctype.h>
@@ -1076,6 +1076,7 @@ namespace OBJECT {
 
 namespace PAD {
 	static Any CLONE_PED( Ped ped0, BOOL b1, BOOL b2, BOOL b3, BOOL b4, Any any5, int i6 ) { return invoke<Any>( 0xF6BF758C39719D5A, ped0, b1, b2, b3, b4, any5, i6 ); } // 0xF6BF758C39719D5A async: returns a task handle, not the ped
+	static void DISABLE_ALL_CONTROL_ACTIONS( int control, Any p1 ) { invoke<Void>( 0xDD8467BEF78551EA, control, p1 ); } // 0xDD8467BEF78551EA V 0x5F4B6931816E599B takes only control; p1 is resolved with control into the input set to disable
 	static void DISABLE_CONTROL_ACTION( int control, Hash action, BOOL disableRelatedActions ) { invoke<Void>( 0xF863094301664992, control, action, disableRelatedActions ); } // 0xF863094301664992
 	static void ENABLE_CONTROL_ACTION( int control, Hash action, BOOL enableRelatedActions ) { invoke<Void>( 0xA29B3EAACAEDDFDA, control, action, enableRelatedActions ); } // 0xA29B3EAACAEDDFDA
 	static int GET_CONTROL_HOW_LONG_AGO( int control ) { return invoke<int>( 0x6D512745282DD0AA, control ); } // 0x6D512745282DD0AA

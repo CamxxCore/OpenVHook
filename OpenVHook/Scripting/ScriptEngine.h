@@ -50,6 +50,9 @@ public:
 
 	virtual Overlay &		GetOverlay() = 0;
 
+	// Shows text in the game's own notification feed; false where the version has no direct feed entry.
+	virtual bool			ShowNotification( const char * text, float seconds ) { return false; }
+
 protected:
 
 	~ScriptEngine() = default;

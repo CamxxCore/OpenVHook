@@ -24,12 +24,13 @@ CONVERGENCE = ROOT / "docs" / "gta6-port" / "sdk-convergence.json"
 HANDLERS = ROOT / "docs" / "gta6-port" / "research" / "native-naming" / "inputs" / "gta6-native-hashes.json"
 HASH_MAP = ROOT / "OpenVHook" / "Scripting" / "NativeRevisions.cpp"
 OUTPUT = ROOT / "OpenVHook" / "Scripting" / "NativeMappings.cpp"
+CONTROLS = ROOT / "tools" / "GtaVControls.txt"
 
 MAX_SLOTS_VI = 64
 MAX_REFERENCES = 8
 
 # Step kinds and result kinds; NativeTables.h declares the same values.
-SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF = range(11)
+SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL = range(12)
 RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH = range(4)
 RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash")
 
@@ -380,6 +381,9 @@ def main():
             continue
 
         steps, zero_filled, dropped = aligned
+        # V names a control by its index in eControl, VI by the hash of the input name.
+        steps = [(CONTROL, i) if kind == HASH and target["params"][j][1].lower() == "action"
+                 and native["params"][i][1].lower() == "control" else (kind, i) for j, (kind, i) in enumerate(steps)]
         steps = lay_out(target, steps)
         if steps is None:
             classes["unmapped: arguments do not fit"] += 1
@@ -415,6 +419,8 @@ def main():
             notes["paired by the hash of the name"] += 1
         if any(kind == PLAYER_PED for kind, _ in steps):
             notes["player index replaced by the player's ped"] += 1
+        if any(kind == CONTROL for kind, _ in steps):
+            notes["control index translated to an action hash"] += 1
         if any(kind in (HASH, REF_HASH) for kind, _ in steps) or result == RESULT_HASH:
             notes["hash widened or narrowed"] += 1
         if any(t == "Any*" for t, _ in native["params"]):
@@ -440,7 +446,13 @@ def main():
     lines.append("const uint16_t g_nativeMappingSteps[] = {")
     for start in range(0, len(pool), 16):
         lines.append("    " + ", ".join("0x%04X" % step for step in pool[start:start + 16]) + ",")
-    lines += ["};", "", "const uint64_t g_playerPedNative = 0x%016X;" % vi_by_name["GET_PLAYER_PED"]["hash"], ""]
+    controls = [line.strip() for line in CONTROLS.read_text(encoding="ascii").splitlines()
+                if line.strip() and not line.startswith("#")]
+    lines += ["};", "", "const uint32_t g_controlActions[] = {"]
+    for start in range(0, len(controls), 8):
+        lines.append("    " + ", ".join("0x%08X" % joaat(name) for name in controls[start:start + 8]) + ",")
+    lines += ["};", "", "const int g_controlActionCount = %d;" % len(controls)]
+    lines += ["", "const uint64_t g_playerPedNative = 0x%016X;" % vi_by_name["GET_PLAYER_PED"]["hash"], ""]
     if len(pool) > 0xFFFF:
         sys.exit("step pool exceeds a 16-bit offset")
 

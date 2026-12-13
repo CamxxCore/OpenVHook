@@ -29,6 +29,10 @@ IMPORT int createTextureFromMemory(const void *rgba, int width, int height);
 //	Draw parameters are kept, and the new pixels show from the next frame that loads them
 IMPORT bool updateTexture(int id, const void *rgba, int width, int height);
 
+// Shows text in the game's notification feed (Grand Theft Auto VI); seconds <= 0 lets the game pick the duration.
+// Returns false where the game has no direct feed entry. Call from a script thread.
+IMPORT bool showNotification(const char *text, float seconds);
+
 // Draw texture
 //	id		-	texture id recieved from createTexture()
 //	index	-	each texture can have up to 64 different instances on screen at one time
