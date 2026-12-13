@@ -51,6 +51,30 @@ void ScriptEngine::Update() {
 	}
 }
 
+namespace {
+
+	struct NativeFault {
+		DWORD		code;
+		uintptr_t	address;
+		uintptr_t	access;
+		uintptr_t	target;
+		uintptr_t	imageOffset;
+	};
+
+	int RecordNativeFault( const EXCEPTION_POINTERS * exception, NativeFault & fault ) {
+
+		const EXCEPTION_RECORD * record = exception->ExceptionRecord;
+		fault.code = record->ExceptionCode;
+		fault.address = reinterpret_cast<uintptr_t>( record->ExceptionAddress );
+		fault.access = record->NumberParameters > 0 ? record->ExceptionInformation[0] : 0;
+		fault.target = record->NumberParameters > 1 ? record->ExceptionInformation[1] : 0;
+
+		const GameImage & image = GetGameImage();
+		fault.imageOffset = fault.address >= image.codeBegin && fault.address < image.codeEnd ? fault.address - image.base : 0;
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+}
+
 uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 
 	if ( CallAsTask( hash, context ) ) {
@@ -61,11 +85,15 @@ uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 
 	if ( native != nullptr ) {
 
+		NativeFault fault = {};
 		__try {
 
 			return m_natives.Invoke( *native, context );
-		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			LOG_ERROR( "Native %p faulted in handler %p (first argument %x)", hash, native->handler, context.GetArgument<uint64_t>( 0 ) );
+		} __except ( RecordNativeFault( GetExceptionInformation(), fault ) ) {
+			LOG_ERROR( "Native %p faulted in handler %p (first argument %x): exception %08X at %p (image +0x%llX), access %llu of %p, thread %lu",
+				hash, native->handler, context.GetArgument<uint64_t>( 0 ), fault.code, reinterpret_cast<void *>( fault.address ),
+				static_cast<unsigned long long>( fault.imageOffset ), static_cast<unsigned long long>( fault.access ),
+				reinterpret_cast<void *>( fault.target ), GetCurrentThreadId() );
 		}
 	}
 
