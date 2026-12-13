@@ -19,6 +19,10 @@ private:
 	// when the game changes the name fields preceding the script handler.
 	alignas( 8 ) unsigned char m_extension[0x90]{};
 
+	// GtaThread's network-safe flag, as a distance from its script handler pointer. The title ends a thread without
+	// it when a network session starts.
+	static constexpr size_t NetworkSafeFromHandler = 0x31;
+
 	using UpdateFn = State ( * )( ScriptThread *, uint32_t );
 	using ThreadFn = void ( * )( ScriptThread * );
 
@@ -267,6 +271,7 @@ scrThread::State ScriptThread::Run( uint32_t opsToExecute ) {
 	ScriptEngine_V & engine = ScriptEngine_V::Instance();
 	if ( !GetScriptHandler() ) {
 		engine.RegisterScript( this );
+		m_extension[s_handlerOffset + NetworkSafeFromHandler] = 1;
 	}
 
 	scrThread *& activeThread = engine.ActiveThread();

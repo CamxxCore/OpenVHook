@@ -42,33 +42,6 @@ namespace Utility {
 		m_isAllocated = true;
 	}
 
-	void Console::Deallocate() {
-
-		if ( !m_isAllocated ) {
-			return;
-		}
-
-		FreeConsole();
-	}
-
-	void Console::SetTitle( const std::string & title ) {
-
-		SetConsoleTitle( title.c_str() );
-	}
-
-	const std::string Console::GetTitle() {
-
-		TCHAR title[MAX_PATH];
-		GetConsoleTitle( title, MAX_PATH );
-
-		return title;
-	}
-
-	void Console::Clear() {
-
-		system( "cls" );
-	}
-
 	void Console::SetTextColor( const int color ) {
 
 		if ( !m_isAllocated ) {
@@ -79,21 +52,6 @@ namespace Utility {
 		GetConsoleScreenBufferInfo( m_outputHandle, &screenBuffer );
 
 		WORD attributes = screenBuffer.wAttributes & ~FOREGROUND_RED & ~FOREGROUND_GREEN & ~FOREGROUND_BLUE & ~FOREGROUND_INTENSITY;
-		attributes |= color;
-
-		SetConsoleTextAttribute( m_outputHandle, attributes );
-	}
-
-	void Console::SetBackgroundColor( const int color ) {
-
-		if ( !m_isAllocated ) {
-			return;
-		}
-
-		CONSOLE_SCREEN_BUFFER_INFO screenBuffer;
-		GetConsoleScreenBufferInfo( m_outputHandle, &screenBuffer );
-
-		WORD attributes = screenBuffer.wAttributes & ~BACKGROUND_RED & ~BACKGROUND_GREEN & ~BACKGROUND_BLUE & ~BACKGROUND_INTENSITY;
 		attributes |= color;
 
 		SetConsoleTextAttribute( m_outputHandle, attributes );

@@ -5,10 +5,28 @@
 #include <array>
 #include <intrin.h>
 #include <mutex>
+#include <span>
+#include <string_view>
 
 namespace {
 
 	using namespace Utility;
+
+	// Everything that tells one supported title from another.
+	struct GameTitle {
+		GameId							id;
+		const char *					name;
+
+		// Executable names the title ships under.
+		std::span<const char * const>	modules;
+
+		// Sections that together mark the title's image when it is mapped under some other name; empty when the
+		// title is only ever one of its modules.
+		std::span<const char * const>	markerSections;
+
+		// Section holding the title's code; null when the code runs from the image base for SizeOfCode bytes.
+		const char *					codeSection;
+	};
 
 	const char * const ModulesVI[] = {
 		"GTA6.exe",
@@ -27,15 +45,11 @@ namespace {
 		"GTA5_Enhanced.exe",
 	};
 
+	// In detection order.
 	const GameTitle Titles[] = {
 		{ GameId::GTAVI,	"Grand Theft Auto VI",	ModulesVI,	MarkerSectionsVI,	".text" },
 		{ GameId::GTAV,		"Grand Theft Auto V",	ModulesV,	{},						nullptr },
 	};
-}
-
-std::span<const Utility::GameTitle> Utility::GetGameTitles() {
-
-	return Titles;
 }
 
 const char * Utility::GameIdToString( GameId id ) {
@@ -127,7 +141,7 @@ namespace {
 
 	GameImage DetectGameImage() {
 
-		for ( const GameTitle & title : GetGameTitles() ) {
+		for ( const GameTitle & title : Titles ) {
 			const uintptr_t base = FindTitleImage( title );
 			if ( base != 0 ) {
 				return MakeGameImage( base, title );
@@ -228,6 +242,14 @@ namespace {
 		const auto match = std::ranges::find( Signatures, signature, &BuildSignature::value );
 		return match == std::end( Signatures ) ? -1 : match->version;
 	}
+
+	Identity Unlisted( int build, int patch ) {
+
+		Identity unlisted = Utility::GameBuild::Unknown;
+		unlisted.build = build;
+		unlisted.patch = patch;
+		return unlisted;
+	}
 }
 
 Utility::GameBuild::Identity Utility::GameBuild::FromId( int version ) {
@@ -235,28 +257,29 @@ Utility::GameBuild::Identity Utility::GameBuild::FromId( int version ) {
 	return version >= 0 && version < std::ssize( Versions ) ? Versions[version] : Unknown;
 }
 
-Utility::GameBuild::Identity Utility::GameBuild::FromFileVersion( int build, int patch ) {
+Utility::GameBuild::Identity Utility::GameBuild::FromFileVersion( int build, int patch, bool steam ) {
 
 	for ( const Identity & known : Versions ) {
-		if ( known.unified && known.build == build && known.patch == patch ) {
+		if ( known.build == build && known.patch == patch &&
+			( known.unified || std::string_view( known.name ).ends_with( "_STEAM" ) == steam ) ) {
 			return known;
 		}
 	}
 
-	// The build number still selects the native revision.
-	Identity unlisted = Unknown;
-	unlisted.build = build;
-	unlisted.patch = patch;
-	return unlisted;
+	return Unlisted( build, patch );
 }
 
 Utility::GameBuild::Identity Utility::GameBuild::Detect( uintptr_t imageBase ) {
 
 	const FileVersion file = PEImage( imageBase ).GetFileVersion();
-	if ( file.major == 1 && file.minor == 0 && file.build > LastFingerprintBuild ) {
-		return FromFileVersion( file.build, file.patch );
+	const bool versioned = file.major == 1 && file.minor == 0;
+	if ( versioned && file.build > LastFingerprintBuild ) {
+		// The Steam release is the one that carries the Steam client library.
+		return FromFileVersion( file.build, file.patch, GetModuleHandleA( "steam_api64.dll" ) != nullptr );
 	}
-	return FromId( OriginalId( imageBase ) );
+
+	const Identity fingerprinted = FromId( OriginalId( imageBase ) );
+	return fingerprinted.version == Unknown.version && versioned ? Unlisted( file.build, file.patch ) : fingerprinted;
 }
 
 static Utility::ThreadLocalStorage::Accessor g_tlsArrayAccessor;

@@ -2,8 +2,6 @@
 
 #include "..\OpenVHook.h"
 
-#include <span>
-
 // Which title is running, where its image lies in memory, which build it is, and its thread-local storage.
 namespace Utility {
 
@@ -12,25 +10,6 @@ namespace Utility {
 		GTAV,
 		GTAVI,
 	};
-
-	// Everything that tells one supported title from another. GameImage is where the running title lies in memory.
-	struct GameTitle {
-		GameId							id;
-		const char *					name;
-
-		// Executable names the title ships under.
-		std::span<const char * const>	modules;
-
-		// Sections that together mark the title's image when it is mapped under some other name; empty when the
-		// title is only ever one of its modules.
-		std::span<const char * const>	markerSections;
-
-		// Section holding the title's code; null when the code runs from the image base for SizeOfCode bytes.
-		const char *					codeSection;
-	};
-
-	// In detection order.
-	std::span<const GameTitle> GetGameTitles();
 
 	const char * GameIdToString( GameId id );
 
@@ -53,7 +32,8 @@ namespace Utility {
 	namespace GameBuild {
 
 		// One entry of the SDK's eGameVersion. Storefronts can share a file version but have separate SDK IDs; a
-		// unified entry is the only one for its file version.
+		// unified entry is the only one for its file version. A build the SDK does not list has Unknown's version
+		// and name with its own build and patch, which still select the native revision.
 		struct Identity {
 			int				version;
 			int				build;
@@ -65,7 +45,9 @@ namespace Utility {
 		inline constexpr Identity Unknown{ -1, 0, 0, false, "VER_UNK" };
 
 		Identity Detect( uintptr_t imageBase );
-		Identity FromFileVersion( int build, int patch );
+
+		// steam picks between the entries of a file version that the storefronts do not share.
+		Identity FromFileVersion( int build, int patch, bool steam );
 		Identity FromId( int version );
 	}
 

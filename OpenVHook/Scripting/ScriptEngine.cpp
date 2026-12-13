@@ -4,17 +4,9 @@
 
 using namespace Utility;
 
-ScriptEngine & ScriptEngine::For( GameId game ) {
-
-	switch ( game ) {
-		case GameId::GTAVI:	return GetVersionVI();
-		default:			return GetVersionV();
-	}
-}
-
 ScriptEngine & ScriptEngine::Get() {
 
-	static ScriptEngine & engine = For( GetGameImage().id );
+	static ScriptEngine & engine = GetGameImage().id == GameId::GTAVI ? GetVersionVI() : GetVersionV();
 	return engine;
 }
 

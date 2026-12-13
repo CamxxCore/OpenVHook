@@ -146,18 +146,26 @@ namespace Utility {
 		return reinterpret_cast<T *>( reinterpret_cast<uintptr_t>( relative + 1 ) + *relative );
 	}
 
-	// Address offset bytes into the only match of a signature. Logs and returns null when the title lacks the signature.
+	// Address offset bytes into the only match of a signature; null when the title lacks the signature.
+	template<typename T>
+	T * FindOptionalPattern( const char * name, const std::string & signature, int offset = 0 ) {
+
+		char * match = pattern( signature ).count( 1 ).get( 0 ).get<char>( offset );
+		if ( match != nullptr ) {
+			LOG_DEBUG( "%s\t 0x%p (0x%.8X)", name, match, static_cast<uint32_t>( reinterpret_cast<uintptr_t>( match ) - GetGameImage().base ) );
+		}
+		return reinterpret_cast<T *>( match );
+	}
+
+	// FindOptionalPattern for a signature the caller cannot do without: logs an error when the title lacks it.
 	template<typename T>
 	T * FindPattern( const char * name, const std::string & signature, int offset = 0 ) {
 
-		char * match = pattern( signature ).count( 1 ).get( 0 ).get<char>( offset );
+		T * match = FindOptionalPattern<T>( name, signature, offset );
 		if ( match == nullptr ) {
 			LOG_ERROR( "Unable to find %s", name );
-			return nullptr;
 		}
-
-		LOG_DEBUG( "%s\t 0x%p (0x%.8X)", name, match, static_cast<uint32_t>( reinterpret_cast<uintptr_t>( match ) - GetGameImage().base ) );
-		return reinterpret_cast<T *>( match );
+		return match;
 	}
 
 	// What the rel32 operand at operandOffset in the only match of a signature refers to, moved on by trailingBytes when

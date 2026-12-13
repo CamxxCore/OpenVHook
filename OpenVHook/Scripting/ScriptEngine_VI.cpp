@@ -284,15 +284,15 @@ bool ScriptEngine_VI::Initialize() {
 
 	// The engine's own entry for calling a script function; the active thread slot holds the object it is a method of.
 	// The nine bytes left open are its TLS read, which is a gs:[58h] load or a call to the TLS accessor.
-	m_callScriptFunctionEntry	= FindPattern<void>( "callScriptFunction", "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 08 48 89 CE ? ? ? ? ? ? ? ? ? 4C 89 CB 44 89 C5 49 89 D6 44 8B B8" );
+	m_callScriptFunctionEntry	= FindOptionalPattern<void>( "callScriptFunction", "41 57 41 56 41 54 56 57 55 53 48 83 EC 30 48 8B 41 08 48 89 CE ? ? ? ? ? ? ? ? ? 4C 89 CB 44 89 C5 49 89 D6 44 8B B8" );
 
 	// Each skips the function's TLS reads, as above. A task is only kept alive by a pin, and its entity only made
 	// under the script heap that holds entities.
-	m_enterScriptHeap			= FindPattern<uint32_t *( uint32_t *, uint32_t )>( "enterScriptHeap", "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 38 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 01 4C 8D B8" );
-	m_leaveScriptHeap			= FindPattern<int64_t( uint32_t * )>( "leaveScriptHeap", "41 57 41 56 41 54 56 57 53 48 83 EC 28 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 8B 39 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 89 B8 ? ? 00 00 83 FF 04" );
-	m_pinScriptObject			= FindPattern<int64_t( uint32_t *, void * )>( "pinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 48 8B 98 ? ? 00 00 48 85 DB 0F 94 C0 48 85 FF" );
-	m_unpinScriptObject			= FindPattern<int64_t( uint32_t * )>( "unpinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 28 83 39 00 48 89 CE 0F 84 ? ? ? ? 48 8D 4C 24 20 BA 02 00 00 00 E8 ? ? ? ? 8B 05" );
-	m_getOwningScript			= FindPattern<char( uint32_t * )>( "getOwningScript", "56 57 53 48 83 EC 30 48 8D 7C 24 2C 48 89 CE 48 89 F9 E8 ? ? ? ? 8B 0F 31 DB 85 C9 74 ? E8 ? ? ? ? 48 85 C0 74 ? 8A 80 44 03 00 00 3C 07 74 ? 8B 7C 24 2C 89 F9 E8 ? ? ? ? 48 8B 08 48 8B 51 58" );
+	m_enterScriptHeap			= FindOptionalPattern<uint32_t *( uint32_t *, uint32_t )>( "enterScriptHeap", "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 38 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 01 4C 8D B8" );
+	m_leaveScriptHeap			= FindOptionalPattern<int64_t( uint32_t * )>( "leaveScriptHeap", "41 57 41 56 41 54 56 57 53 48 83 EC 28 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 8B 39 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 89 B8 ? ? 00 00 83 FF 04" );
+	m_pinScriptObject			= FindOptionalPattern<int64_t( uint32_t *, void * )>( "pinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 89 D7 8B 05 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 89 CE 48 8B 04 C2 80 B8 08 00 00 00 00 75 05 E8 ? ? ? ? ? ? ? ? ? ? ? ? ? 48 8B 00 48 8B 98 ? ? 00 00 48 85 DB 0F 94 C0 48 85 FF" );
+	m_unpinScriptObject			= FindOptionalPattern<int64_t( uint32_t * )>( "unpinScriptObject", "41 57 41 56 41 54 56 57 53 48 83 EC 28 83 39 00 48 89 CE 0F 84 ? ? ? ? 48 8D 4C 24 20 BA 02 00 00 00 E8 ? ? ? ? 8B 05" );
+	m_getOwningScript			= FindOptionalPattern<char( uint32_t * )>( "getOwningScript", "56 57 53 48 83 EC 30 48 8D 7C 24 2C 48 89 CE 48 89 F9 E8 ? ? ? ? 8B 0F 31 DB 85 C9 74 ? E8 ? ? ? ? 48 85 C0 74 ? 8A 80 44 03 00 00 3C 07 74 ? 8B 7C 24 2C 89 F9 E8 ? ? ? ? 48 8B 08 48 8B 51 58" );
 
 	m_pools.Initialize();
 
@@ -406,7 +406,7 @@ void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, cons
 	const uint32_t heap = ThreadLocalStorage::Get<uint32_t>( m_activeThreadTlsOffset - 0x20 );
 
 	if ( installed == nullptr ) {
-		LOG_PRINT( "Tick context: no engine thread holder, script heap %u, live thread %u, OS thread %u", heap, liveThread->id, GetCurrentThreadId() );
+		LOG_DEBUG( "Tick context: no engine thread holder, script heap %u, live thread %u, OS thread %u", heap, liveThread->id, GetCurrentThreadId() );
 		return;
 	}
 
@@ -417,7 +417,7 @@ void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, cons
 	const bool readable = methods != nullptr && VirtualQuery( methods, &region, sizeof( region ) ) != 0 && region.State == MEM_COMMIT
 		&& reinterpret_cast<uintptr_t>( region.BaseAddress ) + region.RegionSize >= reinterpret_cast<uintptr_t>( methods ) + 32 * sizeof( void * );
 	if ( !readable ) {
-		LOG_PRINT( "Tick context: engine thread holder %p has no method table, script heap %u, live thread %u", installed, heap, liveThread->id );
+		LOG_DEBUG( "Tick context: engine thread holder %p has no method table, script heap %u, live thread %u", installed, heap, liveThread->id );
 		return;
 	}
 
@@ -428,7 +428,7 @@ void ScriptEngine_VI::LogTickContext( const ActiveThreadHolder * installed, cons
 		}
 	}
 
-	LOG_PRINT( "Tick context: engine thread holder %p, methods +0x%llX, script function call in slot %d, slot 4 +0x%llX, script heap %u, active thread %u, live thread %u, OS thread %u",
+	LOG_DEBUG( "Tick context: engine thread holder %p, methods +0x%llX, script function call in slot %d, slot 4 +0x%llX, script heap %u, active thread %u, live thread %u, OS thread %u",
 		installed, reinterpret_cast<uintptr_t>( methods ) - base, callSlot, reinterpret_cast<uintptr_t>( methods[4] ) - base, heap,
 		installed->activeThread ? installed->activeThread->id : 0, liveThread->id, GetCurrentThreadId() );
 }
@@ -455,7 +455,7 @@ void ScriptEngine_VI::ObserveScriptCall( void * vmThread, const ScriptFunctionRe
 	const scrThread * thread = static_cast<const ActiveThreadHolder *>( vmThread )->activeThread;
 	const uintptr_t methods = *static_cast<const uintptr_t *>( vmThread );
 	const uint32_t heap = ThreadLocalStorage::Get<uint32_t>( m_activeThreadTlsOffset - 0x20 );
-	LOG_PRINT( "Script call: %s %08X at 0x%X, %u arguments, %u results, script thread %u, VM thread %p with methods +0x%llX, script heap %u, OS thread %u",
+	LOG_DEBUG( "Script call: %s %08X at 0x%X, %u arguments, %u results, script thread %u, VM thread %p with methods +0x%llX, script heap %u, OS thread %u",
 		native ? "native" : "program", program, function->offset, argCount, resultCount, thread ? thread->id : 0, vmThread, methods - GetGameImage().base, heap, GetCurrentThreadId() );
 }
 
@@ -844,19 +844,16 @@ bool ScriptEngine_VI::Attach() {
 		return false;
 	}
 
-	m_callScriptFunction = reinterpret_cast<CallScriptFunction>( m_callScriptFunctionEntry );
-	const bool hooked = m_callScriptFunction != nullptr && CreateHook( m_callScriptFunction, &OnCallScriptFunction );
-	if ( !hooked ) {
-		LOG_WARNING( "Unable to hook the script function call" );
-	}
-
+	// The script function call is hooked only for the creation test: nothing else uses it.
 	char setting[8];
 	if ( GetEnvironmentVariableA( "OPENVHOOK_VI_PED_TEST", setting, sizeof( setting ) ) != 0 ) {
-		m_creationTest.enabled = hooked && m_enterScriptHeap != nullptr && m_leaveScriptHeap != nullptr && m_pinScriptObject != nullptr
-			&& m_unpinScriptObject != nullptr && m_getOwningScript != nullptr;
+		m_callScriptFunction = reinterpret_cast<CallScriptFunction>( m_callScriptFunctionEntry );
+		m_creationTest.enabled = m_callScriptFunction != nullptr && m_enterScriptHeap != nullptr && m_leaveScriptHeap != nullptr
+			&& m_pinScriptObject != nullptr && m_unpinScriptObject != nullptr && m_getOwningScript != nullptr
+			&& CreateHook( m_callScriptFunction, &OnCallScriptFunction );
 		LOG_PRINT( m_creationTest.enabled ? "Creation test is on: F9 creates a ped and F10 a vehicle beside the player"
-			: "Creation test is off: script call hook %d, heap enter %p, leave %p, pin %p, unpin %p, owning script %p",
-			hooked, m_enterScriptHeap, m_leaveScriptHeap, m_pinScriptObject, m_unpinScriptObject, m_getOwningScript );
+			: "Creation test is off: script function call %p, heap enter %p, leave %p, pin %p, unpin %p, owning script %p",
+			m_callScriptFunctionEntry, m_enterScriptHeap, m_leaveScriptHeap, m_pinScriptObject, m_unpinScriptObject, m_getOwningScript );
 	}
 	return CreateHook( m_updateAll, &OnUpdateAll ) && ApplyHooks();
 }

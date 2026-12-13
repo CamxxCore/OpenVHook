@@ -17,9 +17,6 @@ public:
 	// The engine version of the running title; waits until the title has been identified.
 	static ScriptEngine &	Get();
 
-	// The engine version a game runs on.
-	static ScriptEngine &	For( Utility::GameId game );
-
 	// Takes startup one step further. A step that still waits on the title is tried again on the next call, so nothing
 	// here blocks; once the last step is done the title runs ScriptManager::Tick on every script update.
 	void					Update();

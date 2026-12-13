@@ -3,6 +3,8 @@
 #include "../SDK/inc/main.h"
 #include "../SDK/inc/types.h"
 
+#include <string_view>
+
 namespace GameBuild = Utility::GameBuild;
 using Registrations = rage::five::scrCommandHash;
 using Bucket = Registrations::EncodedBucket;
@@ -30,13 +32,24 @@ static void CheckVersions() {
 		CHECK( NativeInvoker::RevisionForBuild( GameBuild::FromId( i ).build ) == std::lower_bound( std::begin( last ), std::end( last ), i ) - last );
 	}
 	CHECK( strcmp( GameBuild::FromId( VER_1_0_3889_0 ).name, "VER_1_0_3889_0" ) == 0 );
-	CHECK( GameBuild::FromFileVersion( 2372, 2 ).version == VER_UNK );
-	CHECK( NativeInvoker::RevisionForBuild( GameBuild::FromFileVersion( 2372, 2 ).build ) == 24 );
-	CHECK( GameBuild::FromFileVersion( 2699, 0 ).version == VER_UNK );
-	CHECK( GameBuild::FromFileVersion( 2699, 16 ).version == VER_1_0_2699_16 );
-	CHECK( GameBuild::FromFileVersion( 3889, 0 ).version == VER_1_0_3889_0 );
-	CHECK( GameBuild::FromFileVersion( 3889, 1 ).version == VER_UNK );
-	CHECK( GameBuild::FromFileVersion( 9999, 0 ).version == VER_UNK );
+	// Every build identified by its file version is found again from it; the storefront only matters where two share one.
+	for ( int i = 0; i < VER_SIZE; ++i ) {
+		const auto known = GameBuild::FromId( i );
+		if ( known.build > 2245 ) {
+			const bool steam = std::string_view( known.name ).ends_with( "_STEAM" );
+			CHECK( GameBuild::FromFileVersion( known.build, known.patch, steam ).version == i );
+			CHECK( !known.unified || GameBuild::FromFileVersion( known.build, known.patch, !steam ).version == i );
+		}
+	}
+	CHECK( GameBuild::FromFileVersion( 2372, 0, true ).version == VER_1_0_2372_0_STEAM );
+	CHECK( GameBuild::FromFileVersion( 2699, 0, true ).version == VER_1_0_2699_0_STEAM );
+	CHECK( GameBuild::FromFileVersion( 2699, 0, false ).version == VER_1_0_2699_0_NOSTEAM );
+	CHECK( GameBuild::FromFileVersion( 2699, 16, true ).version == VER_1_0_2699_16 );
+	CHECK( GameBuild::FromFileVersion( 2372, 2, false ).version == VER_UNK );
+	CHECK( NativeInvoker::RevisionForBuild( GameBuild::FromFileVersion( 2372, 2, false ).build ) == 24 );
+	CHECK( GameBuild::FromFileVersion( 3889, 0, false ).version == VER_1_0_3889_0 );
+	CHECK( GameBuild::FromFileVersion( 3889, 1, false ).version == VER_UNK );
+	CHECK( GameBuild::FromFileVersion( 9999, 0, false ).version == VER_UNK );
 	const auto module = GetModuleHandleW( nullptr );
 	CHECK( FindResourceW( module, MAKEINTRESOURCEW( 1 ), MAKEINTRESOURCEW( 16 ) ) != nullptr );
 	const auto detected = GameBuild::Detect( reinterpret_cast<uintptr_t>( module ) );

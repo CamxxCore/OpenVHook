@@ -37,24 +37,13 @@ static void OnTitleIdentified( const GameImage & image ) {
 	}
 }
 
-// The one place OpenVHook waits. Each pass moves on whatever is still pending: the title appearing, the engine's
-// startup steps, and the plugin reload key.
+// The one place OpenVHook waits: for the title to appear, then on each pass for whatever is still pending of the
+// engine's startup steps and the plugin reload key.
 static DWORD WINAPI UpdateThread( LPVOID ) {
 
-	bool titleIdentified = false;
+	OnTitleIdentified( GetGameImage() );
 
 	for ( ;; ) {
-
-		const GameImage image = TryGetGameImage();
-		if ( image.id == GameId::Unknown ) {
-			Sleep( 100 );
-			continue;
-		}
-
-		if ( !titleIdentified ) {
-			titleIdentified = true;
-			OnTitleIdentified( image );
-		}
 
 		ScriptEngine::Get().Update();
 		g_scriptManager.Update();

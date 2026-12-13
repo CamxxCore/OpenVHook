@@ -42,6 +42,16 @@ namespace rage::five {
 			char _0x0064[68];
 		};
 
+		// Legacy 3889 collects one 0x24-byte record per thread, including empty slots.
+		struct Snapshot {
+			uint32_t threadId;
+			uint32_t programId;
+			uint32_t value;
+			uint8_t additionalData[0x15];
+			uint8_t active;
+		};
+		static_assert( sizeof( Snapshot ) == 0x24 && offsetof( Snapshot, active ) == 0x21 );
+
 		// What a native handler is called with.
 		struct Info {
 		protected:
@@ -101,6 +111,7 @@ namespace rage::five {
 		int32_t						m_iInstructionCount;	//0x00B8
 		int32_t						m_argStructSize;	//0x00BC
 		int32_t						m_argStructOffset;	//0x00C0
+		uint32_t					m_snapshotValue{};	//0x00C4
 		const char *				m_AbortReason;		//0x00C8
 
 	public:
@@ -110,6 +121,16 @@ namespace rage::five {
 		virtual State				Run( uint32_t opsToExecute ) = 0;
 		virtual State				Update( uint32_t opsToExecute ) = 0;
 		virtual void				Kill() = 0;
+
+		// The game calls vtable slot +0x28 independently of Run. OVH has no extra counters to report.
+		virtual void WriteSnapshot( Snapshot & out ) const {
+
+			out = {};
+			out.threadId = m_Serialized.m_ThreadId;
+			out.programId = m_Serialized.m_Prog;
+			out.value = m_snapshotValue;
+			out.active = out.threadId != 0 || out.programId != 0;
+		}
 
 		inline Serialized *			GetSerialized() { return &m_Serialized; }
 		inline uint32_t				GetId() { return m_Serialized.m_ThreadId; }
