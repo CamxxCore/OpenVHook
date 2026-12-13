@@ -70,6 +70,12 @@ protected:
 	virtual uint8_t *		FindEntity( int handle ) = 0;
 	virtual int				FindHandle( uint8_t * address ) = 0;
 
+	// How deep the calling thread holds the title's native lock; 0 when it holds none or the title has none.
+	virtual uint32_t		NativeLockDepth() const { return 0; }
+
+	// After a handler faulted holding the native lock, releases it down to the depth held before the call.
+	virtual void			ReleaseNativeLock( uint32_t depth ) {}
+
 	// Calls a native the version reaches through a script function instead of a handler, leaving its result in the
 	// context. False for every other native.
 	virtual bool			CallAsTask( uint64_t hash, NativeContext & context ) { return false; }

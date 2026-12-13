@@ -33,6 +33,8 @@ protected:
 	bool						Attach() override;
 	uint8_t *					FindEntity( int handle ) override;
 	int							FindHandle( uint8_t * address ) override;
+	uint32_t					NativeLockDepth() const override;
+	void						ReleaseNativeLock( uint32_t depth ) override;
 	bool						CallAsTask( uint64_t hash, NativeContext & context ) override { return m_legacy.Call( hash, context ); }
 	bool						ShowNotification( const char * text, float seconds ) override;
 
@@ -84,6 +86,12 @@ private:
 	void **						m_hudManager = nullptr;
 	void						( *m_postTickerText )( void *, float, const char * ) = nullptr;
 	uint32_t					( *m_tickerMilliseconds )( const char * ) = nullptr;
+
+	// The recursive lock most native handlers take: owner thread id in the high half of +0x0, depth at +0x10. The owner
+	// is the thread id the title caches in its TLS block, not the OS one.
+	uint8_t *					m_nativeLock = nullptr;
+	uint32_t					m_lockOwnerTlsOffset = 0;
+	void						( *m_releaseNativeLock )( uint8_t * ) = nullptr;
 };
 
 namespace {
@@ -147,6 +155,17 @@ bool ScriptEngine_VI::Initialize() {
 	m_hudManager				= FindPatternDispl<void *>( "hudManager", "48 8B 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 48 63 C2 80 BC 01", 3 );
 	m_postTickerText			= FindPattern<void( void *, float, const char * )>( "hudPostTickerText", "41 56 56 57 53 48 81 EC A8 00 00 00 C5 F8 29 B4 24 ? ? ? ? 48 8D 5C 24 ? 48 89 CF 4C 89 C6 C5 F8 28 F1 48 89 D9 E8 ? ? ? ? 4C 8D B4 24 ? ? ? ? 48 89 F2 C5 FA 11 73 ? 4C 89 F1 E8 ? ? ? ? 48 89 F9 48 89 DA 41 C7 46 ? ? ? ? ? E8 ? ? ? ? 49 8B 0E E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 8D 0D ? ? ? ? 49 89 46 ? 49 89 4E ? 49 8B 4E ? 48 85 C9 75" );
 	m_tickerMilliseconds		= FindPattern<uint32_t( const char * )>( "hudTickerMilliseconds", "56 48 83 EC 20 48 89 CE E8 ? ? ? ? 48 89 F1 84 C0 75 ? E8" );
+
+	// One of the handlers that take the lock, then tail-jump to its release.
+	const uint8_t * lockedHandler = FindPattern<uint8_t>( "nativeLockHandler", "56 57 48 83 EC 28 83 79 10 00 48 89 CE 78 ? 48 8D 3D ? ? ? ? 48 89 F9 E8 ? ? ? ? 48 8B 06 48 8B 08 E8 ? ? ? ? 48 89 F9 48 83 C4 28 5F 5E E9" );
+	if ( lockedHandler != nullptr ) {
+		const uint8_t * acquire = FollowOperand<uint8_t>( lockedHandler + 0x1A );
+		if ( acquire[0x21] == 0x8B && acquire[0x22] == 0xB8 ) {
+			memcpy( &m_lockOwnerTlsOffset, acquire + 0x23, sizeof( m_lockOwnerTlsOffset ) );
+			m_nativeLock = FollowOperand<uint8_t>( lockedHandler + 0x12 );
+			m_releaseNativeLock = FollowOperand<void( uint8_t * )>( lockedHandler + 0x33 );
+		}
+	}
 
 	m_pools.Initialize();
 
@@ -212,6 +231,30 @@ bool ScriptEngine_VI::ShowNotification( const char * text, float seconds ) {
 
 	m_postTickerText( manager, seconds, text );
 	return true;
+}
+
+uint32_t ScriptEngine_VI::NativeLockDepth() const {
+
+	if ( m_nativeLock == nullptr ) {
+		return 0;
+	}
+
+	const uint32_t self = ThreadLocalStorage::Get<uint32_t>( m_lockOwnerTlsOffset );
+	const uint64_t owner = *reinterpret_cast<volatile uint64_t *>( m_nativeLock );
+	return self != 0xFFFFFFFF && static_cast<uint32_t>( owner >> 32 ) == self ? *reinterpret_cast<volatile uint32_t *>( m_nativeLock + 0x10 ) : 0;
+}
+
+void ScriptEngine_VI::ReleaseNativeLock( uint32_t depth ) {
+
+	uint32_t released = 0;
+	while ( m_releaseNativeLock != nullptr && NativeLockDepth() > depth ) {
+		m_releaseNativeLock( m_nativeLock );
+		released++;
+	}
+
+	if ( released != 0 ) {
+		LOG_ERROR( "Released the native lock %u time(s) that the faulting handler held", released );
+	}
 }
 
 int ScriptEngine_VI::FindHandle( uint8_t * address ) {

@@ -86,6 +86,7 @@ uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 	if ( native != nullptr ) {
 
 		NativeFault fault = {};
+		const uint32_t lockDepth = NativeLockDepth();
 		__try {
 
 			return m_natives.Invoke( *native, context );
@@ -94,6 +95,7 @@ uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 				hash, native->handler, context.GetArgument<uint64_t>( 0 ), fault.code, reinterpret_cast<void *>( fault.address ),
 				static_cast<unsigned long long>( fault.imageOffset ), static_cast<unsigned long long>( fault.access ),
 				reinterpret_cast<void *>( fault.target ), GetCurrentThreadId() );
+			ReleaseNativeLock( lockDepth );
 		}
 	}
 
