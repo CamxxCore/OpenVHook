@@ -22,6 +22,7 @@ enum class ArgumentKind : uint8_t {
 	PlayerPed,		// a player index, as the two slots of that player's ped reference
 	LowHalf,		// the low four bytes of one slot, in a slot of their own
 	HighHalf,		// the low four bytes of one slot, as the high four bytes of the slot before
+	Control,		// a Grand Theft Auto V control index, as the action hash of the same input name
 };
 
 enum class ResultKind : uint8_t {
@@ -45,6 +46,11 @@ struct NativeMapping {
 extern const NativeMapping	g_nativeMappings[];
 extern const int			g_nativeMappingCount;
 extern const uint16_t		g_nativeMappingSteps[];
+
+// joaat of each Grand Theft Auto V input name in lower case, by control index; Grand Theft Auto VI names its actions
+// the same way.
+extern const uint32_t		g_controlActions[];
+extern const int			g_controlActionCount;
 
 // The Grand Theft Auto VI native that gives the ped of a player index.
 extern const uint64_t		g_playerPedNative;
