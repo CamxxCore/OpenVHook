@@ -77,3 +77,8 @@ uint8_t * ScriptEngine::GetEntityAddress( int handle ) {
 
 	return handle != -1 ? FindEntity( handle ) : nullptr;
 }
+
+int ScriptEngine::GetEntityHandle( uint8_t * address ) {
+
+	return address != nullptr ? FindHandle( address ) : 0;
+}

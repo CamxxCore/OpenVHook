@@ -88,6 +88,11 @@ BYTE DLL_EXPORT *getScriptHandleBaseAddress(int handle) {
 	return ScriptEngine::Get().GetEntityAddress(handle);
 }
 
+int DLL_EXPORT getScriptHandleFromAddress(BYTE* address) {
+
+	return ScriptEngine::Get().GetEntityHandle(address);
+}
+
 int DLL_EXPORT worldGetAllVehicles(int* array, int arraySize) {
 
 	return ScriptEngine::Get().GetEntities(EntityKind::Vehicle, array, arraySize);

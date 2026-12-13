@@ -124,6 +124,10 @@ IMPORT int worldGetAllPickups(int *arr, int arrSize);
 // offsets may differ between patches
 IMPORT BYTE *getScriptHandleBaseAddress(int handle);
 
+// OpenVHook: the script handle of the entity at that address, creating one when the entity has none; 0 when none
+// can be made
+IMPORT int getScriptHandleFromAddress(BYTE *address);
+
 enum eGameVersion : int
 {
 #define OVH_GAME_VERSION(name, build, patch, unified) name,

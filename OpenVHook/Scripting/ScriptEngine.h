@@ -32,6 +32,10 @@ public:
 	// Null for a handle that names no live entity.
 	uint8_t *				GetEntityAddress( int handle );
 
+	// The script handle of the entity at that address, registering the entity with the script runtime when it has
+	// none yet; 0 for a null address or when the title offers no way to register it.
+	int						GetEntityHandle( uint8_t * address );
+
 	// Whether the title is in a state where scripts may start.
 	virtual bool			IsPlaying() const = 0;
 
@@ -61,6 +65,7 @@ protected:
 	virtual bool			Attach() = 0;
 
 	virtual uint8_t *		FindEntity( int handle ) = 0;
+	virtual int				FindHandle( uint8_t * address ) = 0;
 
 	// Calls a native the version reaches through a script function instead of a handler, leaving its result in the
 	// context. False for every other native.

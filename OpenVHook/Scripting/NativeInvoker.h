@@ -111,6 +111,9 @@ public:
 	// 0 for the null reference; a reference keeps its handle for the life of the process.
 	int						GetHandle( const EntityReference & reference );
 
+	// The null reference for a handle that was never given out.
+	EntityReference			GetReference( int handle ) const;
+
 	uint64_t				WidenHash( uint32_t hash ) const;
 
 private:
@@ -123,9 +126,6 @@ private:
 	// Calls the handler on the arguments the script pushed and leaves the results in the context laid out as the
 	// Grand Theft Auto V native returns them.
 	uint64_t *				InvokeMapped( const NativeMapping & mapping, rage::six::NativeHandlerFunction handler, NativeContext & context );
-
-	// The null reference for a handle that was never given out.
-	EntityReference			GetReference( int handle ) const;
 
 	// The null reference when the engine has no ped for the index.
 	EntityReference			GetPlayerPed( uint64_t player ) const;

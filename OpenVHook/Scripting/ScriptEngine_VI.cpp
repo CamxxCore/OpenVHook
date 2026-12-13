@@ -31,7 +31,8 @@ protected:
 	void						PrepareScriptPool() override;
 	bool						Initialize() override;
 	bool						Attach() override;
-	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
+	uint8_t *					FindEntity( int handle ) override;
+	int							FindHandle( uint8_t * address ) override;
 	bool						CallAsTask( uint64_t hash, NativeContext & context ) override { return m_legacy.Call( hash, context ); }
 
 private:
@@ -72,6 +73,11 @@ private:
 	uint32_t									m_activeThreadTlsOffset = 0;
 	NativeUtilities								m_legacy{ m_natives, CurrentTask };
 	SlotPools									m_pools;
+
+	// A script handle stands for an engine reference that maps to its object; an object is given a reference the
+	// first time a script asks for one.
+	uint8_t *					( *m_resolveReference )( const NativeInvoker::EntityReference * ) = nullptr;
+	void *						( *m_referenceFor )( uint8_t *, NativeInvoker::EntityReference * ) = nullptr;
 };
 
 namespace {
@@ -129,6 +135,9 @@ bool ScriptEngine_VI::Initialize() {
 	m_start						= FindPattern<uint32_t( uint32_t, ScriptStart * )>( "startScript", "56 57 53 48 83 EC 30 E8 ? ? ? ? 31 DB 85 C0 74 7F 48 8D 7C 24 2C 89 C2" );
 	m_findProgram				= FindPattern<void *( uint32_t )>( "findScriptProgram", "89 CA 48 8B 0D ? ? ? ? 4C 8D 05 ? ? ? ? 48 8B 01 48 8B 40 18 4C 39 C0 75 05 E9" );
 
+	m_resolveReference			= FindPattern<uint8_t *( const NativeInvoker::EntityReference * )>( "resolveScriptReference", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 83 39 00" );
+	m_referenceFor				= FindPattern<void *( uint8_t *, NativeInvoker::EntityReference * )>( "scriptReferenceFor", "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ? ? ? ? 8B 15" );
+
 	m_pools.Initialize();
 
 	return handleEpochFound && m_holderLoad && m_pool && m_sweep && m_tick && m_runTasks && m_start && m_findProgram;
@@ -153,6 +162,36 @@ bool ScriptEngine_VI::Attach() {
 	m_legacy.Bind();
 	LOG_PRINT( "VI script pool at attach: %u slots, capacity %u", m_pool->count, m_pool->capacity );
 	return CreateHook( m_tick, &OnTick ) && CreateHook( m_sweep, &OnSweep ) && ApplyHooks();
+}
+
+uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
+
+	const NativeInvoker::EntityReference reference = m_natives.GetReference( handle );
+	if ( m_resolveReference == nullptr || ( reference.lo == 0 && reference.hi == 0 ) ) {
+		return nullptr;
+	}
+
+	// The natives' own lookup: a referenced object counts only when its class derives from the entity class.
+	const uint32_t EntityClassHash = 0xB1389614;
+
+	uint8_t * object = m_resolveReference( &reference );
+	if ( object == nullptr ) {
+		return nullptr;
+	}
+
+	auto isOfClass = ( *reinterpret_cast<bool( *** )( uint8_t *, uint32_t )>( object ) )[1];
+	return isOfClass( object, EntityClassHash ) ? object : nullptr;
+}
+
+int ScriptEngine_VI::FindHandle( uint8_t * address ) {
+
+	if ( m_referenceFor == nullptr ) {
+		return 0;
+	}
+
+	NativeInvoker::EntityReference reference = {};
+	m_referenceFor( address, &reference );
+	return m_natives.GetHandle( reference );
 }
 
 // A handler starts at the unwind-described function holding the check (prologues save up to 0x40 bytes of registers

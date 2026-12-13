@@ -69,6 +69,7 @@ protected:
 	bool						IsRuntimeReady() override;
 	bool						Attach() override;
 	uint8_t *					FindEntity( int handle ) override { return m_pools.FindObject( handle ); }
+	int							FindHandle( uint8_t * address ) override { return m_pools.FindHandle( address ); }
 
 private:
 

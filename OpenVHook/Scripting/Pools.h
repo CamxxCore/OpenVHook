@@ -18,6 +18,7 @@ public:
 	bool		Initialize();
 
 	uint8_t *	FindObject(int handle) const;
+	int			FindHandle(uint8_t * address) const { return m_AddressToEntity ? m_AddressToEntity(reinterpret_cast<int64_t>(address)) : 0; }
 	int			CollectHandles(EntityKind kind, int * handles, int maxHandles) const;
 
 private:
