@@ -100,13 +100,6 @@ public:
 
 	uint64_t *				Invoke( const Native & native, NativeContext & context );
 
-private:
-
-	enum class Layout { Unknown, Plain, Encoded };
-	static Layout			DetectLayout( const rage::five::scrCommandHash & table );
-
-	Native					Resolve( uint64_t hash ) const;
-
 	// A script built against the Grand Theft Auto V SDK keeps 32-bit entity handles and hashes, so on Grand Theft
 	// Auto VI each handle stands for a two-slot entity reference the engine returned, and each narrowed hash for the
 	// 64-bit hash it came from.
@@ -115,12 +108,21 @@ private:
 		uint64_t hi;
 	};
 
+	// 0 for the null reference; a reference keeps its handle for the life of the process.
+	int						GetHandle( const EntityReference & reference );
+
+	uint64_t				WidenHash( uint32_t hash ) const;
+
+private:
+
+	enum class Layout { Unknown, Plain, Encoded };
+	static Layout			DetectLayout( const rage::five::scrCommandHash & table );
+
+	Native					Resolve( uint64_t hash ) const;
+
 	// Calls the handler on the arguments the script pushed and leaves the results in the context laid out as the
 	// Grand Theft Auto V native returns them.
 	uint64_t *				InvokeMapped( const NativeMapping & mapping, rage::six::NativeHandlerFunction handler, NativeContext & context );
-
-	// 0 for the null reference; a reference keeps its handle for the life of the process.
-	int						GetHandle( const EntityReference & reference );
 
 	// The null reference for a handle that was never given out.
 	EntityReference			GetReference( int handle ) const;
@@ -129,7 +131,6 @@ private:
 	EntityReference			GetPlayerPed( uint64_t player ) const;
 
 	uint32_t				NarrowHash( uint64_t hash );
-	uint64_t				WidenHash( uint32_t hash ) const;
 
 	std::atomic<bool>								m_bound{ false };
 	std::unordered_map<uint64_t, Native>			m_natives;

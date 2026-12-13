@@ -2,6 +2,7 @@
 
 #include "..\OpenVHook.h"
 
+#include <atomic>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -20,14 +21,11 @@ public:
 		m_sleepingForever = false;
 	}
 
-	~Script() {
-
-		if ( m_fiber ) {
-			DeleteFiber( m_fiber );
-		}
-	}
+	~Script() { Reset(); }
 
 	void Tick();
+	void Reset();
+	bool Finished() const { return m_sleepingForever; }
 
 	void Yield( uint32_t time );
 
@@ -58,11 +56,18 @@ class ScriptManager {
 	std::vector<std::string>	m_scriptNames;
 	std::recursive_mutex		m_loadMutex;
 	bool						m_pluginsLoaded = false;
+	std::atomic<bool>			m_scriptsChanged{ false };
 
 public:
 
 	// Runs every script that is due. ScriptEngine has the title call this on its script update.
 	void					Tick();
+
+	// VI binds registered callbacks to individual engine scripts. Reloads exclude both operations.
+	size_t					RegistrationCount();
+	bool					TakeChanges() { return m_scriptsChanged.load() && m_scriptsChanged.exchange( false ); }
+	void					VisitScripts( void ( *visit )( const ScriptMap & ) );
+	bool					TickOne( const std::weak_ptr<Script> & script );
 
 	// Starts every script from its entry again.
 	void					Restart();

@@ -42,6 +42,7 @@ static void OnTitleIdentified( const GameImage & image ) {
 static DWORD WINAPI UpdateThread( LPVOID ) {
 
 	OnTitleIdentified( GetGameImage() );
+	ScriptEngine::Get().PrepareScriptPool();
 
 	for ( ;; ) {
 

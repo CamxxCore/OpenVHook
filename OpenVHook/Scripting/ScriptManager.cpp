@@ -32,13 +32,25 @@ static uint64_t NowMilliseconds() {
 	return static_cast<uint64_t>( counter.QuadPart / ticksPerMillisecond );
 }
 
+void Script::Reset() {
+
+	if ( m_fiber ) {
+		DeleteFiber( m_fiber );
+		m_fiber = nullptr;
+	}
+	m_wakeTime = 0;
+	m_sleepingForever = false;
+}
+
 void Script::Tick() {
 
-	if ( g_mainFiber == nullptr ) {
-		g_mainFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber( nullptr );
+	if ( m_sleepingForever || NowMilliseconds() < m_wakeTime ) {
+		return;
 	}
 
-	if ( m_sleepingForever || NowMilliseconds() < m_wakeTime ) {
+	// The engine may enter this tick on a different fiber of the same worker.
+	g_mainFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber( nullptr );
+	if ( !g_mainFiber ) {
 		return;
 	}
 
@@ -84,21 +96,44 @@ void Script::Yield( uint32_t time ) {
 	SwitchToFiber( g_mainFiber );
 }
 
-void ScriptManager::Tick() {
+size_t ScriptManager::RegistrationCount() {
 
-	std::unique_lock<std::mutex> tick(g_tickMutex);
+	std::lock_guard lock( g_registryMutex );
+	size_t count = 0;
+	for ( const auto & pair : m_scripts ) count += pair.second.size();
+	return count;
+}
 
+void ScriptManager::VisitScripts( void ( *visit )( const ScriptMap & ) ) {
+
+	std::lock_guard tick( g_tickMutex );
 	ScriptMap scripts;
 	{
-		std::unique_lock<std::mutex> lock(g_registryMutex);
+		std::lock_guard lock( g_registryMutex );
 		scripts = m_scripts;
 	}
+	visit( scripts );
+}
 
-	for ( auto & pair : scripts ) {
-		for ( auto & script : pair.second ) {
-			script->Tick();
+void ScriptManager::Tick() {
+
+	VisitScripts( []( const ScriptMap & scripts ) {
+		for ( const auto & pair : scripts ) {
+			for ( const auto & script : pair.second ) {
+				script->Tick();
+			}
 		}
+	} );
+}
+
+bool ScriptManager::TickOne( const std::weak_ptr<Script> & registered ) {
+
+	std::lock_guard tick( g_tickMutex );
+	if ( auto script = registered.lock() ) {
+		script->Tick();
+		return !script->Finished();
 	}
+	return false;
 }
 
 void ScriptManager::Restart() {
@@ -110,6 +145,7 @@ void ScriptManager::Restart() {
 			script = std::make_shared<Script>( script->GetCallbackFunction(), script->name );
 		}
 	}
+	m_scriptsChanged = true;
 }
 
 void ScriptManager::Update() {
@@ -225,6 +261,7 @@ void ScriptManager::FreeScripts() {
 
 	std::unique_lock<std::mutex> lock(g_registryMutex);
 	m_scripts.clear();
+	m_scriptsChanged = true;
 	m_scriptNames.clear();
 	m_pluginsLoaded = false;
 }
@@ -253,6 +290,7 @@ void ScriptManager::AddScript( HMODULE module, void( *fn )( ) ) {
 	}
 
 	m_scripts[module].push_back(std::make_shared<Script>( fn, shortName ));
+	m_scriptsChanged = true;
 }
 
 void ScriptManager::RemoveScript( void( *fn )( ) ) {
@@ -287,6 +325,7 @@ void ScriptManager::RemoveScript( HMODULE module ) {
 
 	LOG_PRINT( "Unregistered script '%s'", GetModuleNameWithoutExtension( module ).c_str() );
 	m_scripts.erase( pair );
+	m_scriptsChanged = true;
 }
 
 void ScriptManager::Wait( uint32_t time ) {

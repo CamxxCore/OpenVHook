@@ -17,8 +17,11 @@ public:
 	// The engine version of the running title; waits until the title has been identified.
 	static ScriptEngine &	Get();
 
+	// Runs on the update thread as soon as the image is known, before waiting for a window or swap chain.
+	virtual void			PrepareScriptPool() {}
+
 	// Takes startup one step further. A step that still waits on the title is tried again on the next call, so nothing
-	// here blocks; once the last step is done the title runs ScriptManager::Tick on every script update.
+	// here blocks; once attached the title schedules the registered scripts.
 	void					Update();
 
 	// Calls the native with that hash on the context's arguments and returns a pointer to its results. A native the
@@ -54,11 +57,14 @@ protected:
 	// Whether the title has brought its script runtime far enough up to attach to.
 	virtual bool			IsRuntimeReady() { return true; }
 
-	// Binds to what Initialize found, m_natives included, and has the title run ScriptManager::Tick on every script
-	// update.
+	// Binds to what Initialize found, m_natives included, and installs the script scheduler.
 	virtual bool			Attach() = 0;
 
 	virtual uint8_t *		FindEntity( int handle ) = 0;
+
+	// Calls a native the version reaches through a script function instead of a handler, leaving its result in the
+	// context. False for every other native.
+	virtual bool			CallAsTask( uint64_t hash, NativeContext & context ) { return false; }
 
 	NativeInvoker			m_natives;
 

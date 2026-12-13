@@ -324,24 +324,39 @@ namespace rage::five {
 // Grand Theft Auto VI.
 namespace rage::six {
 
-	// A thread whose state is 7 has been killed; one with a program context is running a script.
+	// Managed VI script. The engine recycles these objects and assigns a fresh id at each start.
 	struct scrThread
 	{
-		uint8_t		pad0[0x344];
+		uint8_t		pad0[0x270];
+		void *		program;
+		uint8_t		pad278[0x68];
+		uint32_t	entryKind;
+		uint32_t	pad2E4;
+		uint64_t	entry;
+		uint8_t		pad2F0[0x54];
 		uint8_t		state;
 		uint8_t		pad345[3];
 		uint32_t	id;
-		uint8_t		pad34C[0x2C];
-		void *		programContext;
+	};
+	static_assert( offsetof( scrThread, id ) == 0x348 );
+
+	struct ScriptPool
+	{
+		scrThread ** slots;
+		uint16_t	count;
+		uint8_t		padA[6];
+		uint16_t	capacity;
 	};
 
-	// Script threads are kept in an open-addressed table of 16-byte entries, looked up by thread id.
-	struct ThreadTableEntry
+	struct ScriptStart
 	{
-		uint32_t	threadId;
+		uint32_t	kind;
 		uint32_t	pad;
-		scrThread *	thread;
+		uint64_t	entry;
+		void *		args;
+		uint64_t	argCount;
 	};
+	static_assert( sizeof( ScriptStart ) == 0x20 );
 
 	// The active thread is reached through a holder object at the TLS offset.
 	struct ActiveThreadHolder

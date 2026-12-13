@@ -100,6 +100,7 @@
     <ClCompile Include="Scripting\NativeMappings.cpp" />
     <ClCompile Include="Scripting\NativeRevisions.cpp" />
     <ClCompile Include="Scripting\NativeInvoker.cpp" />
+    <ClCompile Include="Scripting\NativeUtilities.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_V.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_VI.cpp" />
     <ClCompile Include="Scripting\Pools.cpp" />
@@ -127,6 +128,7 @@
     <ClInclude Include="DirectXHook\Overlay.h" />
     <ClInclude Include="Scripting\NativeTables.h" />
     <ClInclude Include="Scripting\NativeInvoker.h" />
+    <ClInclude Include="Scripting\NativeUtilities.h" />
     <ClInclude Include="Scripting\RageTypes.h" />
     <ClInclude Include="Scripting\ScriptEngine.h" />
     <ClInclude Include="Scripting\ScriptManager.h" />

@@ -51,6 +51,9 @@
     <ClCompile Include="Scripting\NativeInvoker.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
+    <ClCompile Include="Scripting\NativeUtilities.cpp">
+      <Filter>Scripting\Native Invoker</Filter>
+    </ClCompile>
     <ClCompile Include="Scripting\NativeRevisions.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
@@ -114,6 +117,9 @@
       <Filter>Scripting\Script Engine</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\NativeInvoker.h">
+      <Filter>Scripting\Native Invoker</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\NativeUtilities.h">
       <Filter>Scripting\Native Invoker</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptManager.h">
