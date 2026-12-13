@@ -260,7 +260,7 @@ namespace CLOCK {
 	static int GET_CLOCK_YEAR() { return invoke<int>( 0x73B5B7451EC9235D ); } // 0x73B5B7451EC9235D
 	static int GET_MILLISECONDS_PER_GAME_MINUTE() { return invoke<int>( 0x9AFE13AD1B3472ED ); } // 0x9AFE13AD1B3472ED
 	static void GET_POSIX_TIME( int* month, int* day, int* hour, int* minute, Entity entity4 ) { invoke<Void>( 0x587B1BAA6FCC752B, month, day, hour, minute, entity4 ); } // 0x587B1BAA6FCC752B was _GET_POSIX_TIME
-	static void PAUSE_CLOCK( BOOL toggle, BOOL unused ) { invoke<Void>( 0x6D40C881B2E5A6F3, toggle, unused ); } // 0x6D40C881B2E5A6F3
+	static void PAUSE_CLOCK( BOOL toggle, BOOL unused ) { invoke<Void>( 0x6D40C881B2E5A6F3, toggle, unused ); } // 0x6D40C881B2E5A6F3 handler 0x143CD53C0 needs the calling script thread's context (GetNativeCommandContext)
 	static void SET_CLOCK_DATE( int day, int month, int year ) { invoke<Void>( 0xA9D6BE1DFD52CF6D, day, month, year ); } // 0xA9D6BE1DFD52CF6D
 	static void SET_CLOCK_TIME( int hour, int minute, int second, BOOL b3 ) { invoke<Void>( 0x04D21127C5AD3A60, hour, minute, second, b3 ); } // 0x04D21127C5AD3A60
 	static void SET_MILLISECONDS_PER_GAME_MINUTE( int ms ) { invoke<Void>( 0xB7253097FB1124C7, ms ); } // 0xB7253097FB1124C7 called in game by the PS5 database
@@ -647,7 +647,7 @@ namespace GRAPHICS {
 	static void _SET_LIGHTS_COLOR_FOR_ENTITY( Entity entity, int red, int green, int blue ) { invoke<Void>( 0x9DD690B6913D5986, entity, red, green, blue ); } // 0x9DD690B6913D5986
 	static void _SET_LIGHTS_INTENSITY_FOR_ENTITY( Entity entity, float intensity ) { invoke<Void>( 0x53A80D1BF83F0785, entity, intensity ); } // 0x53A80D1BF83F0785
 	static void _SET_VEHICLE_FIXED_2( Vehicle vehicle0, BOOL b1 ) { invoke<Void>( 0xE645C63385285F13, vehicle0, b1 ); } // 0xE645C63385285F13 plausible from the handler (onlymoisties-comment)
-	static void SET_ARTIFICIAL_LIGHTS_STATE( BOOL toggle ) { invoke<Void>( 0x48AD9944E854D3CD, toggle ); } // 0x48AD9944E854D3CD sets renderer flag +12593 (handler 0x144BF84E0); name is a NativeDB candidate, argument sense unconfirmed
+	static void SET_ARTIFICIAL_LIGHTS_STATE( BOOL toggle ) { invoke<Void>( 0x48AD9944E854D3CD, toggle ); } // 0x48AD9944E854D3CD sets renderer flag +12593 (handler 0x144BF84E0); true turns artificial lights off (bed check 20261213-100551)
 	static void SET_ARTIFICIAL_VEHICLE_LIGHTS_STATE( BOOL toggle ) { invoke<Void>( 0xF3A4CABAD7CC3D19, toggle ); } // 0xF3A4CABAD7CC3D19 sets renderer flag +12592 (handler 0x144BF8530); name is a NativeDB candidate, argument sense unconfirmed
 	static void _SET_RENDERER_LIGHT_FLAG_12594( BOOL toggle ) { invoke<Void>( 0x803612909A30AB6B, toggle ); } // 0x803612909A30AB6B sets renderer flag +12594 (handler 0x144BF8490); name unresolved
 	static void CASCADE_SHADOWS_ENABLE_FREEZER( BOOL toggle ) { invoke<Void>( 0x0BB4E5BDAF5B995F, toggle ); } // 0x0BB4E5BDAF5B995F writes a global shadow flag (handler 0x143C05DD0); name is a NativeDB candidate, sense unconfirmed
@@ -933,7 +933,7 @@ namespace MISC {
 	static void SET_RANDOM_WEATHER_TYPE( BOOL p0, BOOL p1 ) { invoke<Void>( 0x1354C38D91A58041, p0, p1 ); } // 0x1354C38D91A58041
 	static void SET_STUNT_JUMPS_CAN_TRIGGER( BOOL toggle ) { invoke<Void>( 0x58B086DFD377A745, toggle ); } // 0x58B086DFD377A745
 	static void SET_THIS_SCRIPT_CAN_BE_PAUSED( BOOL toggle ) { invoke<Void>( 0x860915E7CDEAC891, toggle ); } // 0x860915E7CDEAC891
-	static void SET_TIME_SCALE( float timeScale ) { invoke<Void>( 0xAF7AB7A9697D509F, timeScale ); } // 0xAF7AB7A9697D509F
+	static void SET_TIME_SCALE( float timeScale ) { invoke<Void>( 0xAF7AB7A9697D509F, timeScale ); } // 0xAF7AB7A9697D509F handler 0x143E91720 writes time scale slot 1 at 0x146DD88F4
 	static void SET_WEATHER_TYPE( Hash weatherType, BOOL p1, BOOL p2, BOOL transition, float transitionTime, BOOL b5, BOOL p5 ) { invoke<Void>( 0x01F6A4A5A6E8B0E5, weatherType, p1, p2, transition, transitionTime, b5, p5 ); } // 0x01F6A4A5A6E8B0E5
 	static void SET_WIND_DIRECTION( float direction ) { invoke<Void>( 0xA0A82DD5D52BBF6E, direction ); } // 0xA0A82DD5D52BBF6E
 	static void SET_WIND_SPEED( float speed ) { invoke<Void>( 0x23FB56602FF3D27D, speed ); } // 0x23FB56602FF3D27D
