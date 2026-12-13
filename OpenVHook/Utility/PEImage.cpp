@@ -39,6 +39,11 @@ namespace Utility {
 		return IsValid() ? m_ntHeaders->OptionalHeader.SizeOfCode : 0;
 	}
 
+	uint32_t PEImage::SizeOfImage() const {
+
+		return IsValid() ? m_ntHeaders->OptionalHeader.SizeOfImage : 0;
+	}
+
 	const IMAGE_SECTION_HEADER * PEImage::FindSection( const char * name ) const {
 
 		if ( !IsValid() ) {

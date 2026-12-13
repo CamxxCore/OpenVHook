@@ -1,7 +1,14 @@
 #include "Input\InputHook.h"
 #include "Scripting\ScriptEngine.h"
 #include "Scripting\ScriptManager.h"
+#include "Utility\Game.h"
+#include "Utility\PEImage.h"
 
+#define OPENVHOOK_API __declspec( dllexport )
+#include "..\SDK\inc\openvhook.h"
+
+#include <algorithm>
+#include <cstring>
 #include <intrin.h>
 
 // The functions the SDK declares in SDK\inc\main.h. Each one hands its call to the part of OpenVHook that owns it.
@@ -153,4 +160,35 @@ DLL_EXPORT void presentCallbackRegister(PresentCallback cb)
 DLL_EXPORT void presentCallbackUnregister(PresentCallback cb)
 {
 	ScriptEngine::Get().GetOverlay().RemoveCallback(cb);
+}
+
+extern "C" OPENVHOOK_API BOOL OpenVHook_GetGameInfo( OpenVHookGameInfo * info ) {
+
+	using namespace Utility;
+
+	if ( !info || info->size < offsetof( OpenVHookGameInfo, imageBase ) ) {
+		return FALSE;
+	}
+
+	const GameImage image = TryGetGameImage();
+	if ( image.id == GameId::Unknown ) {
+		return FALSE;
+	}
+
+	const GameBuild::Identity build = image.id == GameId::GTAV ? GameBuild::Detect( image.base ) : GameBuild::Unknown;
+
+	OpenVHookGameInfo result = {};
+	result.size = std::min<uint32_t>( info->size, sizeof( result ) );
+	result.game = image.id == GameId::GTAVI ? OPENVHOOK_GAME_GTAVI : OPENVHOOK_GAME_GTAV;
+	result.imageBase = image.base;
+	result.imageSize = PEImage( image.base ).SizeOfImage();
+	result.codeBegin = image.codeBegin;
+	result.codeEnd = image.codeEnd;
+	result.gameVersion = build.version;
+	result.build = build.build;
+	result.patch = build.patch;
+	result.tlsAccessor = reinterpret_cast<uint64_t>( ThreadLocalStorage::GetAccessor() );
+
+	memcpy( info, &result, result.size );
+	return TRUE;
 }

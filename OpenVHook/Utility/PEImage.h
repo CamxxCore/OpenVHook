@@ -22,6 +22,7 @@ namespace Utility {
 		bool							IsValid() const { return m_ntHeaders != nullptr; }
 		uintptr_t						Base() const { return m_base; }
 		uint32_t						SizeOfCode() const;
+		uint32_t						SizeOfImage() const;
 
 		const IMAGE_SECTION_HEADER *	FindSection( const char * name ) const;
 		bool							HasSections( std::span<const char * const> names ) const;

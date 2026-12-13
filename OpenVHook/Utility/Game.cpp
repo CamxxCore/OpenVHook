@@ -294,6 +294,11 @@ bool Utility::ThreadLocalStorage::HasAccessor() {
 	return g_tlsArrayAccessor != nullptr;
 }
 
+Utility::ThreadLocalStorage::Accessor Utility::ThreadLocalStorage::GetAccessor() {
+
+	return g_tlsArrayAccessor;
+}
+
 char * Utility::ThreadLocalStorage::GetModuleBlock() {
 
 	char ** tlsArray = g_tlsArrayAccessor ? g_tlsArrayAccessor() : reinterpret_cast<char **>( __readgsqword( 0x58 ) );

@@ -60,6 +60,7 @@ namespace Utility {
 
 		static void		SetAccessor( Accessor accessor );
 		static bool		HasAccessor();
+		static Accessor	GetAccessor();
 		static char *	GetModuleBlock();
 
 		template<typename T>
