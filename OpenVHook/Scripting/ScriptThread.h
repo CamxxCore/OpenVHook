@@ -7,12 +7,17 @@
 class ScriptThread : public rage::five::scrThread {
 private:
 
-	char _0x00D0[64];
-	void *						m_Handler;			//0x0110 
-	char _0x0118[40];
-	uint8_t						IsThisAMissionScript;	//0x0140 
-	uint8_t						bSafeForNetworkGame;	//0x0141 
-	char _0x0142[22];
+	// Reserve the largest verified GtaThread tail. Its members move together
+	// when the game changes the name fields preceding the script handler.
+	alignas( 8 ) unsigned char m_extension[0x90]{};
+
+	using UpdateFn = State ( * )( ScriptThread *, uint32_t );
+	using ThreadFn = void ( * )( ScriptThread * );
+
+	static UpdateFn	s_update;
+	static ThreadFn	s_kill;
+	static ThreadFn	s_initialise;
+	static size_t	s_handlerOffset;
 
 public:
 
@@ -23,6 +28,9 @@ public:
 	virtual State						Update( uint32_t opsToExecute );
 	virtual void						Kill();
 
-	inline void *						GetScriptHandler() { return m_Handler; }
+	static bool							LocateMethods();
+	void *								GetScriptHandler() const;
 
 };
+
+static_assert( sizeof( rage::five::scrThread ) == 0xD0 && sizeof( ScriptThread ) == 0x160 );

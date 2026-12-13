@@ -74,6 +74,10 @@ namespace Utility {
 
 		static const std::string fileName = GetOurModuleFolder() + "\\OpenVHook.log";
 
+		// Startup and plugin registration can append concurrently. Keep the
+		// first-entry separator and the complete write under the same lock.
+		static std::mutex fileMutex;
+		std::lock_guard<std::mutex> guard( fileMutex );
 		std::ofstream logFile;
 		logFile.open( fileName, std::ios_base::app );
 		if ( m_firstEntry ) {
@@ -81,7 +85,7 @@ namespace Utility {
 			logFile << std::endl;
 			m_firstEntry = false;
 		}
-		logFile << line;	
+		logFile << line;
 	}
 
 	Log * GetLog() {

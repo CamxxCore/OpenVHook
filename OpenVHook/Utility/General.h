@@ -14,6 +14,12 @@ namespace Utility {
 	std::string	GetModuleFullName(const HMODULE module);
 	std::string	GetModuleNameWithoutExtension( const HMODULE module );
 
+	struct FileVersion {
+		uint16_t major, minor, build, patch;
+	};
+
+	FileVersion ReadFileVersion( uintptr_t imageBase );
+
 	void		SetOurModuleHandle( const HMODULE module );
 	HMODULE		GetOurModuleHandle();
 

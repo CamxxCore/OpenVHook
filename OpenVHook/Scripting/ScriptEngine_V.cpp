@@ -1,6 +1,4 @@
 #include "ScriptEngine_V.h"
-#include "GameBuild.h"
-#include "NativeHashMap.h"
 #include "..\Utility\GameImage.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\Pattern.h"
@@ -10,18 +8,6 @@
 using namespace Utility;
 using namespace rage::five;
 
-namespace {
-
-	using Bucket = scrCommandHash<NativeHandlerFunction>::Bucket;
-
-	void FillWithNops( const std::string & signature, size_t length ) {
-
-		if ( char * code = pattern( signature ).count( 1 ).get( 0 ).get<char>() ) {
-			memset( code, 0x90, length );
-		}
-	}
-}
-
 ScriptEngine_V & ScriptEngine_V::Instance() {
 
 	static ScriptEngine_V engine;
@@ -29,22 +15,48 @@ ScriptEngine_V & ScriptEngine_V::Instance() {
 }
 
 ScriptEngine_V::ScriptEngine_V()
-	: m_version( GameBuild::Detect( GetGameImage().base ) )
-	, m_hashMapDepth( GameBuild::HashMapDepth( m_version ) ) {
+	: m_build( GameBuild::Detect( GetGameImage().base ) ) {
+}
+
+bool ScriptEngine_V::Initialize() {
+
+	LOG_PRINT( "Game version is %s (%d)", m_build.name, m_build.version );
+
+	// CreateThread loads the array after incrementing the program reference count.
+	m_threads = FindPattern<atArray<ScriptThread *>>( "scrThreadCollection", "FF 40 5C 48 8B 05 ? ? ? ? 48 8B 0C", 6 );
+	if ( !m_threads ) {
+		return false;
+	}
+
+	// Match ScriptHookV's startup worker. The collection can disappear again
+	// while the game is filling the slots, so recheck it after the delay.
+	LOG_PRINT( "Waiting for GtaThread collection" );
+	for ( ;; Sleep( 1000 ) ) {
+		if ( !m_threads->IsPopulated() ) {
+			continue;
+		}
+		LOG_PRINT( "GtaThread collection populated, waiting 5 seconds" );
+		Sleep( 5000 );
+		if ( m_threads->IsPopulated() ) {
+			break;
+		}
+	}
+	LOG_PRINT( "GtaThread collection ready (%u)", unsigned( m_threads->GetCount() ) );
+	return ScriptEngine::Initialize();
 }
 
 bool ScriptEngine_V::Locate() {
 
-	// The launcher check and the legal notice.
-	FillWithNops( "E8 ? ? ? ? 84 C0 75 0C B2 01 B9 2F", 21 );
-	FillWithNops( "72 1F E8 ? ? ? ? 8B 0D", 2 );
+	// The ID store is followed by the same ID going to thread + 8.
+	m_threadId = FindPattern<uint32_t>( "scrThreadId", "89 15 ? ? ? ? 48 8B 0C ? 89 51 08 8B 05", 2 );
+	m_programRefs = FindPattern<uint32_t>( "scrProgramRefs", "FF 05 ? ? ? ? FF 40 5C 48 8B 05", 2 );
+	// CLoadingScreens checks whether the state is in [1, 3]. Shutdown writes zero.
+	m_gameState = FindPattern<GameState>( "gameState", "8B 05 ? ? ? ? FF C8 83 F8 02 0F 96 C0 C3", 2 );
 
-	m_threads = FindPattern<atArray<ScriptThread *>>( "scrThreadCollection", "48 8B C8 EB 03 48 8B CB 48 8B 05", 11 );
-	m_threadId = FindPattern<uint32_t>( "scrThreadId", "89 15 ? ? ? ? 48 8B 0C D8", 2 );
-	m_threadCount = FindPattern<uint32_t>( "scrThreadCount", "FF 0D ? ? ? ? 48 8B F9", 2 );
-	m_registrations = FindPattern<scrCommandHash<NativeHandlerFunction>>( "registrationTable", "76 32 48 8B 53 40", 9 );
+	// Program binding checks the native count (+0x2C), loads the native list
+	// (+0x40), then takes the table address. The lookup itself may be inlined.
+	const auto registrations = FindPattern<scrCommandHash>( "registrationTable", "39 ? 2C 76 ? ? 8B ? 40 48 8D 0D ? ? ? ? ? 8B", 12 );
 	m_scriptHandlerMgr = FindPattern<scriptHandlerMgr>( "scriptHandlerMgr", "74 17 48 8B C8 E8 ? ? ? ? 48 8D 0D", 13 );
-	m_gameState = FindPattern<GameState>( "gameState", "83 3D ? ? ? ? ? 8A D9 74 0A", 2, 1 );
 	m_globals = FindPattern<__int64 *>( "globals", "4C 8D 05 ? ? ? ? 4D 8B 08 4D 85 C9 74 11", 3 );
 
 	const uint32_t * tlsOffset = pattern( "48 8B 04 D0 4A 8B 14 00 48 8B 01 F3 44 0F 2C 42 20" ).count( 1 ).get( 0 ).get<uint32_t>( -4 );
@@ -52,59 +64,52 @@ bool ScriptEngine_V::Locate() {
 		LOG_ERROR( "Unable to find activeThreadTlsOffset" );
 	}
 
-	if ( !m_threads || !m_threadId || !m_threadCount || !m_registrations || !m_scriptHandlerMgr || !m_gameState || !m_globals || !tlsOffset ) {
+	if ( !m_threadId || !m_programRefs || !registrations || !m_scriptHandlerMgr || !m_gameState || !m_globals || !tlsOffset ) {
+		return false;
+	}
+
+	const auto setVectorResults = pattern( "83 79 18 ? 48 8B D1 74 4A FF 4A 18" ).count( 1 ).get( 0 ).get<void( scrThread::Info * )>();
+	const int revision = NativeInvoker::RevisionForBuild( m_build.build );
+	LOG_PRINT( "Native revision %d, binding table RVA 0x%X", revision, unsigned( reinterpret_cast<uintptr_t>( registrations ) - GetGameImage().base ) );
+	if ( !m_invoker.Initialize( *registrations, revision, setVectorResults ) ) {
+		LOG_ERROR( "Unrecognized native registration layout" );
 		return false;
 	}
 
 	m_activeThreadTlsOffset = *tlsOffset;
 	LOG_DEBUG( "activeThreadTlsOffset 0x%.8X", m_activeThreadTlsOffset );
 
-	// Fixes up the vector results of a native; a build without it returns them as the handler left them.
-	m_setVectorResults = pattern( "83 79 18 ? 48 8B D1 74 4A FF 4A 18" ).count( 1 ).get( 0 ).get<void( scrThread::Info * )>();
-
-	LOG_PRINT( "Game version is %s (%d)", GameBuild::Name( m_version ).c_str(), m_version );
-
+	if ( !ScriptThread::LocateMethods() ) {
+		return false;
+	}
 	m_pools.Initialize();
 
-	LOG_PRINT( "Checking if game is ready..." );
-	while ( !m_threads->begin() ) {
-		Sleep( 100 );
-	}
-	LOG_PRINT( "Game ready" );
-
-	LOG_DEBUG( "GtaThread collection size %d", m_threads->GetCount() );
 	return true;
 }
 
 bool ScriptEngine_V::InstallThread( ScriptThread * thread ) {
 
-	int slot = 0;
-	for ( auto & itThread : *m_threads ) {
-
-		if ( itThread->GetSerialized()->m_ThreadId == 0 ) {
-			break;
-		}
-
-		slot++;
+	if ( !m_threads->IsPopulated() ) {
+		LOG_ERROR( "GtaThread collection emptied before attachment" );
+		return false;
 	}
 
-	if ( slot == m_threads->GetCount() ) {
+	const auto end = m_threads->end();
+	const auto slot = std::find_if( m_threads->begin(), end, []( ScriptThread * candidate ) {
+		return candidate && candidate->GetId() == 0;
+	} );
+	if ( slot == end ) {
 		LOG_ERROR( "No free script thread slot" );
 		return false;
 	}
 
-	thread->Reset( ( *m_threadCount ) + 1, nullptr, 0 );
+	thread->Reset( *m_programRefs + 1, nullptr, 0 );
 
-	if ( *m_threadId == 0 ) {
-		( *m_threadId )++;
-	}
+	// The counter holds the last ID issued by the game.
+	thread->GetSerialized()->m_ThreadId = ++*m_threadId;
+	++*m_programRefs;
 
-	thread->GetSerialized()->m_ThreadId = *m_threadId;
-
-	( *m_threadCount )++;
-	( *m_threadId )++;
-
-	( *m_threads )[static_cast<uint16_t>( slot )] = thread;
+	*slot = thread;
 
 	LOG_DEBUG( "Created thread, id %d", thread->GetId() );
 	return true;
@@ -122,62 +127,12 @@ bool ScriptEngine_V::IsPlaying() const {
 
 ScriptEngine::NativeHandler ScriptEngine_V::FindNative( uint64_t oldHash ) {
 
-	NativeHandler handler = nullptr;
-
-	const uint64_t newHash = TranslateHash( oldHash );
-	if ( newHash == 0 ) {
-		LOG_DEBUG( "No hash of the running build for native %llX", oldHash );
-	}
-
-	for ( Bucket * table = newHash ? m_registrations->m_Buckets[newHash & 0xFF] : nullptr; table && !handler; table = table->GetNextRegistration() ) {
-		for ( uint32_t i = 0; i < table->GetNumEntries(); i++ ) {
-			if ( newHash == table->GetHash( i ) ) {
-				handler = reinterpret_cast<NativeHandler>( table->handlers[i] );
-				break;
-			}
-		}
-	}
-
-	return handler;
+	return reinterpret_cast<NativeHandler>( m_invoker.Find( oldHash ) );
 }
 
 uint64_t * ScriptEngine_V::InvokeNative( NativeHandler handler, NativeContext & context ) {
 
-	reinterpret_cast<NativeHandlerFunction>( handler )( &context );
-
-	if ( m_setVectorResults ) {
-		m_setVectorResults( &context );
-	}
-
-	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
-}
-
-// natives.h names each native by one constant hash, while the title's own hash for it changes between builds. The
-// hash map lists every native's hash per revision, and the SDK's hash may sit in any column of its row. From the
-// column where it is found, the row's newest non-zero hash up to the running build's column is the build's hash.
-uint64_t ScriptEngine_V::TranslateHash( uint64_t oldHash ) const {
-
-	if ( m_hashMapDepth == 0 ) {
-		return oldHash;
-	}
-
-	for ( int i = 0; i < NativeHashMapCount; i++ ) {
-		for ( int j = 0; j <= m_hashMapDepth; j++ ) {
-
-			if ( g_nativeHashMap[i][j] != oldHash ) {
-				continue;
-			}
-
-			for ( int k = m_hashMapDepth; k > j; k-- ) {
-				if ( g_nativeHashMap[i][k] != 0 ) {
-					return g_nativeHashMap[i][k];
-				}
-			}
-			return oldHash;
-		}
-	}
-
-	return 0;
+	return m_invoker.Invoke( reinterpret_cast<NativeHandlerFunction>( handler ), context );
 }
 
 uint64_t * ScriptEngine_V::GetGlobal( int index ) {

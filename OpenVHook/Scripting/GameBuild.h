@@ -1,16 +1,17 @@
 #pragma once
 
-#include "..\OpenVHook.h"
+#include <stdint.h>
 
-// Which Grand Theft Auto V build is running, as an index into the SDK's eGameVersion. The SDK has no entries for
-// any other title.
 namespace GameBuild {
 
-	// -1 when the build is not recognised.
-	int			Detect( uintptr_t imageBase );
+	// Storefronts can share a file version but have separate SDK IDs.
+	struct Identity {
+		int				version;
+		int				build;
+		const char *	name;
+	};
 
-	std::string	Name( int version );
-
-	// Column of the native hash map that holds the build's hashes; the newest column for an unrecognised build.
-	int			HashMapDepth( int version );
+	Identity Detect( uintptr_t imageBase );
+	Identity FromFileVersion( int build, int patch );
+	Identity FromId( int version );
 }

@@ -21,12 +21,11 @@ public:
 	// The engine version a game runs on.
 	static ScriptEngine &	For( Utility::GameId game );
 
-	// Hooks the overlay and locates the script runtime. Until it succeeds every native yields a zeroed result and no
-	// globals or entities are found.
-	bool					Initialize();
+	// Called on the startup worker. Sets up input, the overlay and the script runtime.
+	virtual bool			Initialize();
 
 	// Has the title run the thread's DoRun once per script update, after its own scripts.
-	void					AttachThread( ScriptThread * thread );
+	bool					AttachThread( ScriptThread * thread );
 
 	// Calls the native with that hash on the context's arguments and returns a pointer to its results. A native the
 	// running version lacks, or one that faults, yields a zeroed result.

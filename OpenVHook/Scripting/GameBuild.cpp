@@ -1,35 +1,19 @@
 #include "GameBuild.h"
-#include "NativeHashMap.h"
-
-#include <algorithm>
+#include "..\Utility\General.h"
 
 namespace {
 
-	// In the order of the SDK's eGameVersion.
-	const char * const VersionNames[] = {
-		"VER_1_0_335_2_STEAM", "VER_1_0_335_2_NOSTEAM", "VER_1_0_350_1_STEAM",
-		"VER_1_0_350_2_NOSTEAM", "VER_1_0_372_2_STEAM", "VER_1_0_372_2_NOSTEAM",
-		"VER_1_0_393_2_STEAM", "VER_1_0_393_2_NOSTEAM", "VER_1_0_393_4_STEAM",
-		"VER_1_0_393_4_NOSTEAM", "VER_1_0_463_1_STEAM", "VER_1_0_463_1_NOSTEAM",
-		"VER_1_0_505_2_STEAM", "VER_1_0_505_2_NOSTEAM", "VER_1_0_573_1_STEAM",
-		"VER_1_0_573_1_NOSTEAM", "VER_1_0_617_1_STEAM", "VER_1_0_617_1_NOSTEAM",
-		"VER_1_0_678_1_STEAM", "VER_1_0_678_1_NOSTEAM", "VER_1_0_757_2_STEAM",
-		"VER_1_0_757_2_NOSTEAM", "VER_1_0_757_4_STEAM", "VER_1_0_757_4_NOSTEAM",
-		"VER_1_0_791_2_STEAM", "VER_1_0_791_2_NOSTEAM", "VER_1_0_877_1_STEAM",
-		"VER_1_0_877_1_NOSTEAM", "VER_1_0_944_2_STEAM", "VER_1_0_944_2_NOSTEAM",
-		"VER_1_0_1011_1_STEAM", "VER_1_0_1011_1_NOSTEAM", "VER_1_0_1032_1_STEAM",
-		"VER_1_0_1032_1_NOSTEAM", "VER_1_0_1103_2_STEAM", "VER_1_0_1103_2_NOSTEAM",
-		"VER_1_0_1180_2_STEAM", "VER_1_0_1180_2_NOSTEAM", "VER_1_0_1290_1_STEAM",
-		"VER_1_0_1290_1_NOSTEAM", "VER_1_0_1365_1_STEAM", "VER_1_0_1365_1_NOSTEAM",
-		"VER_1_0_1493_0_STEAM", "VER_1_0_1493_0_NOSTEAM", "VER_1_0_1493_1_STEAM",
-		"VER_1_0_1493_1_NOSTEAM", "VER_1_0_1604_0_STEAM", "VER_1_0_1604_0_NOSTEAM",
-		"VER_1_0_1604_1_STEAM", "VER_1_0_1604_1_NOSTEAM", "VER_1_0_1737_0_STEAM",
-		"VER_1_0_1737_0_NOSTEAM", "VER_1_0_1737_6_STEAM", "VER_1_0_1737_6_NOSTEAM",
-		"VER_1_0_1868_0_STEAM", "VER_1_0_1868_0_NOSTEAM", "VER_1_0_1868_1_STEAM",
-		"VER_1_0_1868_1_NOSTEAM", "VER_1_0_1868_4_EGS", "VER_1_0_2060_0_STEAM",
-		"VER_1_0_2060_0_NOSTEAM", "VER_1_0_2060_1_STEAM", "VER_1_0_2060_1_NOSTEAM",
-		"VER_1_0_2189_0_STEAM", "VER_1_0_2189_0_NOSTEAM", "VER_1_0_2215_0_STEAM",
-		"VER_1_0_2215_0_NOSTEAM", "VER_1_0_2245_0_STEAM", "VER_1_0_2245_0_NOSTEAM",
+	struct Version {
+		const char * name;
+		int build;
+		int patch;
+		bool unified;
+	};
+
+	constexpr Version Versions[] = {
+#define OVH_GAME_VERSION(name, build, patch, unified) { #name, build, patch, unified },
+#include "../../SDK/inc/gameVersions.inc"
+#undef OVH_GAME_VERSION
 	};
 
 	struct BuildSignature {
@@ -58,51 +42,46 @@ namespace {
 		{ 0x448D48CA, 68 },
 	};
 
-	// Last version that reads each column of the native hash map.
-	const int LastVersionOfDepth[] = {
-		1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27,
-		29, 33, 35, 37, 39, 41, 45, 49, 53, 58, 63, 68,
-	};
+	// The last storefront-specific build identified by a code fingerprint.
+	constexpr int LastFingerprintBuild = 2245;
 
-	uint32_t ReadDword( uintptr_t imageBase, uintptr_t offset ) {
+	int OriginalId( uintptr_t base ) {
 
-		return *reinterpret_cast<const uint32_t *>( imageBase + offset );
+		const auto * words = reinterpret_cast<const uint32_t *>( base );
+		const uint32_t signature = words[0x870000 / sizeof( uint32_t )];
+		switch ( signature ) {
+			case 0:          return words[0xB00000 / sizeof( uint32_t )] == 0x7F58E3E8 ? 60 : 62;
+			case 0x89605189: return words[0x1433B08 / sizeof( uint32_t )] == 0x245C8948 ? 6 : 8;
+		}
+		const auto match = std::ranges::find( Signatures, signature, &BuildSignature::value );
+		return match == std::end( Signatures ) ? -1 : match->version;
 	}
 }
 
-int GameBuild::Detect( uintptr_t imageBase ) {
+GameBuild::Identity GameBuild::FromId( int version ) {
 
-	const uint32_t signature = ReadDword( imageBase, 0x870000 );
-
-	// Two signatures are shared by a pair of builds, which a second dword tells apart.
-	if ( signature == 0 ) {
-		return ReadDword( imageBase, 0xB00000 ) == 0x7F58E3E8 ? 60 : 62;
+	if ( version < 0 || version >= std::ssize( Versions ) ) {
+		return { -1, 0, "VER_UNK" };
 	}
-	if ( signature == 0x89605189 ) {
-		return ReadDword( imageBase, 0x1433B08 ) == 0x245C8948 ? 6 : 8;
-	}
+	return { version, Versions[version].build, Versions[version].name };
+}
 
-	for ( const BuildSignature & build : Signatures ) {
-		if ( build.value == signature ) {
-			return build.version;
+GameBuild::Identity GameBuild::FromFileVersion( int build, int patch ) {
+
+	for ( int id = 0; id < std::ssize( Versions ); ++id ) {
+		const Version & item = Versions[id];
+		if ( item.unified && item.build == build && item.patch == patch ) {
+			return FromId( id );
 		}
 	}
-
-	return -1;
+	return { -1, build, "VER_UNK" };
 }
 
-std::string GameBuild::Name( int version ) {
+GameBuild::Identity GameBuild::Detect( uintptr_t imageBase ) {
 
-	if ( version < 0 || version >= static_cast<int>( std::size( VersionNames ) ) ) {
-		return std::to_string( version );
+	const auto file = Utility::ReadFileVersion( imageBase );
+	if ( file.major == 1 && file.minor == 0 && file.build > LastFingerprintBuild ) {
+		return FromFileVersion( file.build, file.patch );
 	}
-	return VersionNames[version];
-}
-
-int GameBuild::HashMapDepth( int version ) {
-
-	if ( version < 0 || version > LastVersionOfDepth[std::size( LastVersionOfDepth ) - 1] ) {
-		return NativeHashMapDepth - 1;
-	}
-	return static_cast<int>( std::lower_bound( std::begin( LastVersionOfDepth ), std::end( LastVersionOfDepth ), version ) - std::begin( LastVersionOfDepth ) );
+	return FromId( OriginalId( imageBase ) );
 }

@@ -159,3 +159,6 @@ vcpkg_installed/
 *.opendb
 *.db
 .vs/
+
+# Machine-specific lab routing installed by testbed-init.
+/tools/testbed.json

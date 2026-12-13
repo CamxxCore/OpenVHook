@@ -50,3 +50,25 @@ public:
 		memset(m_TempStack, 0, sizeof(m_TempStack));
 	}
 };
+
+// GTA V resolves SDK hashes through the running game's registration table.
+class NativeInvoker {
+public:
+
+	static int RevisionForBuild( int build );
+	static uint64_t TranslateHash( uint64_t hash, int revision );
+
+	bool Initialize( const rage::five::scrCommandHash & table, int revision, rage::five::NativeHandlerFunction setVectorResults = nullptr );
+	rage::five::NativeHandlerFunction Find( uint64_t hash ) const;
+	uint64_t * Invoke( rage::five::NativeHandlerFunction handler, NativeContext & context ) const;
+
+private:
+
+	enum class Layout { Unknown, Plain, Encoded };
+	static Layout DetectLayout( const rage::five::scrCommandHash & table );
+
+	const rage::five::scrCommandHash *	m_table = nullptr;
+	rage::five::NativeHandlerFunction	m_setVectorResults = nullptr;
+	Layout								m_layout = Layout::Unknown;
+	int									m_revision = 0;
+};

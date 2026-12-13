@@ -126,32 +126,9 @@ IMPORT BYTE *getScriptHandleBaseAddress(int handle);
 
 enum eGameVersion : int
 {
-	VER_1_0_335_2_STEAM,
-	VER_1_0_335_2_NOSTEAM,
-
-	VER_1_0_350_1_STEAM,
-	VER_1_0_350_2_NOSTEAM,
-
-	VER_1_0_372_2_STEAM,
-	VER_1_0_372_2_NOSTEAM,
-
-	VER_1_0_393_2_STEAM,
-	VER_1_0_393_2_NOSTEAM,
-
-	VER_1_0_393_4_STEAM,
-	VER_1_0_393_4_NOSTEAM,
-
-	VER_1_0_463_1_STEAM,
-	VER_1_0_463_1_NOSTEAM,
-
-	VER_1_0_505_2_STEAM,
-	VER_1_0_505_2_NOSTEAM,
-
-	VER_1_0_573_1_STEAM,
-	VER_1_0_573_1_NOSTEAM,
-
-	VER_1_0_617_1_STEAM,
-	VER_1_0_617_1_NOSTEAM,
+#define OVH_GAME_VERSION(name, build, patch, unified) name,
+#include "gameVersions.inc"
+#undef OVH_GAME_VERSION
 
 	VER_SIZE,
 	VER_UNK = -1

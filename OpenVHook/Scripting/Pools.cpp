@@ -9,7 +9,7 @@ bool EntityPools::Initialize()
 {
 	LOG_PRINT("Initializing Pools...");
 
-	m_AddressToEntity = pattern("48 89 5c 24 ? 48 89 74 24 ? 57 48 83 ec 20 8b 15 ? ? ? ? 48 8b f9 48 83 c1 10 33 db").count(1).get(0).get<int(int64_t)>();
+	m_AddressToEntity = pattern("48 8B F9 48 83 C1 10 33 DB E8 ? ? ? ? 48 85 C0 75").count(1).get(0).get<int(int64_t)>(-21);
 	if (m_AddressToEntity == nullptr) {
 		LOG_ERROR("Unable to find addressToEntity");
 	}
@@ -18,7 +18,8 @@ bool EntityPools::Initialize()
 	m_pObjectPool = FindPattern<five::fwBasePool *>("objectPool", "48 8B 05 ? ? ? ? 8B 78 10 85 FF", 3);
 	m_pPickupsPool = FindPattern<five::fwBasePool *>("pickupsPool", "4C 8B 05 ? ? ? ? 40 8A F2 8B E9", 3);
 	m_pVehiclePool = FindPattern<five::sysMemPoolAllocator **>("vehiclePool", "48 8B 05 ? ? ? ? F3 0F 59 F6 48 8B 08", 3);
-	m_pEntityPool = FindPattern<five::fwPool<five::fwScriptGuid> *>("entityPool", "4C 8B 0D ? ? ? ? 44 8B C1 49 8B 41 08", 3);
+	// AddressToEntity computes the slot from the pool base and stride.
+	m_pEntityPool = FindPattern<five::fwPool<five::fwScriptGuid> *>("entityPool", "4C 8B 05 ? ? ? ? 49 2B 00 49 63 48 14 48 99 48 F7 F9", 3);
 
 	if (!IsReady()) {
 		return false;

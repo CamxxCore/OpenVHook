@@ -2,9 +2,8 @@
 
 #include <stdint.h>
 
-inline constexpr int NativeHashMapCount = 6354;
-inline constexpr int NativeHashMapDepth = 24;
+inline constexpr int NativeHashMapCount = 6565;
+inline constexpr int NativeHashMapDepth = 28;
 
-// Grand Theft Auto V native hashes: one row per native, one column per hash revision, oldest first. A zero means the
-// revision did not change that native's hash.
-extern uint64_t g_nativeHashMap[NativeHashMapCount][NativeHashMapDepth];
+// Each row is one native, oldest revision first. Zero means absent in that revision.
+extern const uint64_t g_nativeHashMap[NativeHashMapCount][NativeHashMapDepth];

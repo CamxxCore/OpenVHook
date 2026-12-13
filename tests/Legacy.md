@@ -1,0 +1,82 @@
+# GTA V Legacy compatibility checks
+
+Keep `SDK/inc/gameVersions.inc` beside `main.h` when packaging the SDK. The
+shared list uses [ScriptHookVDotNet v3 IDs](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA/GameVersion.cs).
+The v2 enum has a one-position offset. ID 22 retains the Steam 757.4 name
+documented in the v3 source. IDs 0 through 17 match Script Hook V SDK 1.0.617.1a.
+An enum entry does not establish support for the executable. File versions
+from 2372 to 2699.0 do not identify the storefront, so they select a hash
+revision but return VER_UNK. Unified file versions start with 2699.16.
+
+The [revision thresholds](https://github.com/citizenfx/fivem/blob/master/code/components/rage-scripting-five/src/TableBuilder.cpp)
+and [numeric reference](https://github.com/citizenfx/fivem/blob/master/code/components/rage-scripting-five/include/CrossMapping_Universal.h)
+are separate from the SDK IDs. Column 23 starts at 2189.0 for both storefronts.
+Columns 24 through 27 start at 2372, 2545, 2802 and 2944 respectively.
+The last column is used for later builds in this dataset. A zero in a target
+column means absent. Reusing an earlier nonzero value would give a stale hash.
+
+To verify against a local copy of the reference, run
+`python tools/UpdateNativeHashes.py CrossMapping_Universal.h --check`.
+Omitting `--check` regenerates the table. The generator reads numeric cells
+only and checks for ambiguous aliases and missing SDK hashes. The table is
+also used by the GTA VI legacy adapter. Review changes to its alias targets
+before accepting a new dataset.
+
+## Offline check
+
+From an x64 Visual Studio developer prompt at the repo root, build the
+Release DLL first. Use an isolated output folder with its matching import
+library. The commands below assume both are in Build\LegacyStartup.
+
+```bat
+rc /fo Build\LegacyStartup\LegacyVersion.res tests\LegacyVersion.rc
+cl /O2 /std:c++20 /EHsc /Fo:Build\LegacyStartup\ tests\LegacyCompatibility.cpp OpenVHook\Scripting\GameBuild.cpp OpenVHook\Scripting\NativeHashMap.cpp OpenVHook\Scripting\NativeInvoker.cpp OpenVHook\Utility\General.cpp Build\LegacyStartup\LegacyVersion.res /Fe:Build\LegacyStartup\LegacyCompatibility.exe
+cl /O2 /std:c++20 /EHsc /MD /LD /Fo:Build\LegacyStartup\ tests\LegacySmoke.cpp Build\LegacyStartup\ScriptHookV.lib /Fe:Build\LegacyStartup\LegacySmoke.asi
+Build\LegacyStartup\LegacyCompatibility.exe --load-smoke
+```
+
+The host embeds a synthetic file version. It checks SDK ordinals, native
+translation, and OVH's local x64 layouts. The tests cover plain and encoded
+native buckets, missing hashes, invalid counts and inconsistent thread fields.
+Check OpenVHook.log for registration and unregistration. The host has no game
+scheduler and cannot tick the ASI.
+
+## Legacy dump checks
+
+Use the same signatures on each executable. Count every match across the
+mapped image up to SizeOfCode, including the second code section. OVH stops
+at the first match. Require one match per target and verify the resolved
+address independently. In 1011 the thread ID store is in the second section.
+The thread array must agree with CreateThread and the loading-screen state
+must agree with the value cleared by CLoadingScreens::Shutdown.
+
+The script handler displacement read from Kill is 0x110 in 1011 and 0x118
+in 3889. Update and Initialise must agree with that displacement. The
+registration table uses plain entries in 1011 and encoded entries in 3889.
+The registration signature follows the program's native count and list
+loads into the table reference. The invoker checks the occupied bucket
+heads before following links. These observations are independent of the
+SDK version ID.
+
+## Startup order
+
+The Legacy worker finds the script thread collection first. It checks for
+a nonzero count and a non-null array once per second. Once both are set,
+it waits five seconds and checks again. A cleared collection goes back
+to polling. Only then does OVH initialize input and the overlay, locate
+the other runtime objects and attach its script thread.
+
+This follows the initialization worker in ScriptHookV 3889.0 / 1158.13.
+OVH owns its script thread and attaches it once. The stock worker also
+maintains existing threads on later passes.
+
+## Story Mode evidence
+
+LegacySmoke.asi logs beside itself in LegacySmoke.asi.log. ENTER is written
+before the first SDK call. START records the first frame and timer sample.
+A fresh ENTER, START and PASS for the same process must show a known, stable version, advancing frame
+and game timers across scriptWait, and an in-range clock hour. Zero is both
+a valid hour and the SDK failure default, so it cannot prove clock lookup. Compare the ID
+against the actual Legacy executable version. A previous run's log, a load
+message, or a lone START is insufficient. This smoke does not establish
+correctness of every signature, entity pool, vector return, or native.

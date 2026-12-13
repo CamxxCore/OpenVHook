@@ -61,12 +61,6 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		g_scriptManagerThread.LoadScripts();
 	}
 
-	if ( !InputHook::Initialize() ) {
-
-		LOG_ERROR( "Failed to initialize InputHook" );
-		return;
-	}
-
 	ScriptEngine & engine = ScriptEngine::Get();
 	if ( !engine.Initialize() ) {
 
@@ -78,9 +72,9 @@ static Thread initThread = Thread([](ThreadState* ts) {
 		return;
 	}
 
-	engine.AttachThread( &g_scriptManagerThread );
-
-	LOG_PRINT( "Initialization finished" );
+	if ( engine.AttachThread( &g_scriptManagerThread ) ) {
+		LOG_PRINT( "Initialization finished" );
+	}
 
 	reloadPluginThread.Run();
 });

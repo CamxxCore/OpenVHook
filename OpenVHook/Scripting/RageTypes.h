@@ -138,7 +138,12 @@ namespace rage::five {
 			return m_Elements[index];
 		}
 
-		int16_t GetCount() {
+		bool IsPopulated() const volatile {
+
+			return m_Count != 0 && m_Elements != nullptr;
+		}
+
+		uint16_t GetCount() const {
 
 			return m_Count;
 		}
@@ -170,57 +175,43 @@ namespace rage::five {
 		virtual void RegisterScript( scrThread * thread ) = 0;
 	};
 
-#pragma pack(push)
-#pragma pack(4)		// _unknown 4 bytes
-	// The engine's native table; a hash selects one of 256 chains of buckets.
-	template<typename T>
+#pragma pack(push, 4)
+	// The low byte of a native hash selects one of 256 chains.
 	struct scrCommandHash {
 
-		// https://www.unknowncheats.me/forum/grand-theft-auto-v/144028-reversal-thread-81.html#post1931323
-		struct Bucket {
-			uint64_t nextRegBase;
-			uint64_t nextRegKey;
-			T handlers[7];
-			uint32_t numEntries1;
-			uint32_t numEntries2;
-			uint32_t _unknown;
-			uint64_t hashes[7];
+		struct PlainBucket {
+			PlainBucket *				next;
+			NativeHandlerFunction		handlers[7];
+			uint32_t					count;
+			uint32_t					padding;
+			uint64_t					hashes[7];
 
-			/*
-				// decryption
-				key = this ^ nextRegKey  // only lower 32 bits
-				nextReg = nextRegBase ^ key<<32 ^ key
-
-				// encryption
-				key = this ^ nextRegKey  // only lower 32 bits
-				nextRegBase = nextReg ^ key<<32 ^ key
-
-				only lower 32 bits of this^nextRegKey are used, higher 32 bits are ignored.
-				thus, higher 32 bit of nexRegBase must contain the info of (masked) higher address of next registration.
-				the first two members of struct are named as Base/Key respectively in that sense.
-			*/
-			inline Bucket* GetNextRegistration() {
-				uint32_t key = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) ^ nextRegKey);
-				return reinterpret_cast<Bucket*>(nextRegBase ^ (static_cast<uint64_t>(key) << 32) ^ key);
-			}
-
-			inline void SetNextRegistration(Bucket* nextReg, uint64_t nextKey) {
-				nextRegKey = nextKey;
-				uint32_t key = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) ^ nextRegKey);
-				nextRegBase = reinterpret_cast<uint64_t>(nextReg) ^ (static_cast<uint64_t>(key) << 32) ^ key;
-			}
-
-			inline uint32_t GetNumEntries() {
-				return static_cast<uint32_t>(reinterpret_cast<uint64_t>(&numEntries1)) ^ numEntries1 ^ numEntries2;
-			}
-
-			inline uint64_t GetHash(uint32_t index) {
-				uint32_t key = static_cast<uint32_t>(reinterpret_cast<uint64_t>(&hashes[2 * index]) ^ hashes[2 * index + 1]);
-				return hashes[2 * index] ^ (static_cast<uint64_t>(key) << 32) ^ key;
-			}
+			const PlainBucket * Next() const { return next; }
+			uint32_t Count() const { return count; }
+			uint64_t Hash( uint32_t index ) const { return hashes[index]; }
 		};
 
-		Bucket * m_Buckets[256];
+		// Lookup prefix only. The registration writer allocates additional data.
+		struct EncodedBucket {
+			struct HashEntry {
+				uint32_t				reserved;
+				uint64_t				value;
+				uint32_t				key;
+			};
+
+			uint64_t					next;
+			uint64_t					nextKey;
+			NativeHandlerFunction		handlers[7];
+			uint32_t					count;
+			uint32_t					countKey;
+			HashEntry					hashes[7];
+
+			const EncodedBucket * Next() const;
+			uint32_t Count() const;
+			uint64_t Hash( uint32_t index ) const;
+		};
+
+		const void * buckets[256];
 	};
 #pragma pack(pop)
 

@@ -62,6 +62,9 @@
     <ClCompile Include="DirectXHook\DirectXHook.cpp">
       <Filter>DirectXHook</Filter>
     </ClCompile>
+    <ClCompile Include="Scripting\NativeInvoker.cpp">
+      <Filter>Scripting\Native Invoker</Filter>
+    </ClCompile>
     <ClCompile Include="Scripting\NativeHashMap.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
@@ -217,6 +220,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\SDK\inc\gameVersions.inc">
+      <Filter>SDK</Filter>
+    </None>
     <None Include="..\README.md" />
     <None Include="..\vcpkg.json" />
   </ItemGroup>

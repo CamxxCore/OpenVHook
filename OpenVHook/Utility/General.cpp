@@ -1,5 +1,7 @@
 #include "General.h"
 
+#pragma comment(lib, "version.lib")
+
 static HMODULE g_ourModule;
 
 static std::string ModulePath( const HMODULE module ) {
@@ -61,6 +63,31 @@ std::string Utility::GetModuleNameWithoutExtension( const HMODULE module ) {
 
 	const std::string fileNameWithExtension = GetModuleName(module);
 	return GetFilenameWithoutExtension(fileNameWithExtension);
+}
+
+Utility::FileVersion Utility::ReadFileVersion( uintptr_t imageBase ) {
+
+	wchar_t path[MAX_PATH];
+	const DWORD length = GetModuleFileNameW( reinterpret_cast<HMODULE>( imageBase ), path, MAX_PATH );
+	if ( !length || length >= MAX_PATH ) {
+		return {};
+	}
+
+	const DWORD size = GetFileVersionInfoSizeW( path, nullptr );
+	std::vector<BYTE> data( size );
+	void * value = nullptr;
+	UINT bytes = 0;
+	if ( !size || !GetFileVersionInfoW( path, 0, size, data.data() ) ||
+		 !VerQueryValueW( data.data(), L"\\", &value, &bytes ) || bytes < sizeof( VS_FIXEDFILEINFO ) ) {
+		return {};
+	}
+
+	const auto & version = *static_cast<const VS_FIXEDFILEINFO *>( value );
+	if ( version.dwSignature != VS_FFI_SIGNATURE ) {
+		return {};
+	}
+	return { HIWORD( version.dwFileVersionMS ), LOWORD( version.dwFileVersionMS ),
+			 HIWORD( version.dwFileVersionLS ), LOWORD( version.dwFileVersionLS ) };
 }
 
 void Utility::SetOurModuleHandle( const HMODULE module ) {

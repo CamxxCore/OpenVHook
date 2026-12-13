@@ -99,6 +99,7 @@
     <ClCompile Include="Scripting\LegacyNativeMap.cpp" />
     <ClCompile Include="Scripting\LegacyNatives_VI.cpp" />
     <ClCompile Include="Scripting\NativeHashMap.cpp" />
+    <ClCompile Include="Scripting\NativeInvoker.cpp" />
     <ClCompile Include="Scripting\GameBuild.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_V.cpp" />
     <ClCompile Include="Scripting\ScriptEngine_VI.cpp" />
@@ -120,6 +121,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\SDK\inc\main.h" />
+    <None Include="..\SDK\inc\gameVersions.inc" />
     <ClInclude Include="..\SDK\inc\nativeCaller.h" />
     <ClInclude Include="..\SDK\inc\natives.h" />
     <ClInclude Include="..\SDK\inc\types.h" />

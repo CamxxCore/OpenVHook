@@ -1,6 +1,7 @@
 #include "ScriptEngine.h"
 #include "ScriptEngine_V.h"
 #include "ScriptEngine_VI.h"
+#include "..\Input\InputHook.h"
 #include "..\Utility\GameImage.h"
 #include "..\Utility\Log.h"
 
@@ -22,6 +23,10 @@ ScriptEngine & ScriptEngine::Get() {
 
 bool ScriptEngine::Initialize() {
 
+	if ( !InputHook::Initialize() ) {
+		return false;
+	}
+
 	if ( !GetOverlay().InitializeHooks() ) {
 		LOG_ERROR( "Failed to initialize the overlay hooks" );
 	}
@@ -30,11 +35,13 @@ bool ScriptEngine::Initialize() {
 	return m_located;
 }
 
-void ScriptEngine::AttachThread( ScriptThread * thread ) {
+bool ScriptEngine::AttachThread( ScriptThread * thread ) {
 
 	if ( !m_located || !InstallThread( thread ) ) {
 		LOG_ERROR( "Unable to attach the plugin script thread" );
+		return false;
 	}
+	return true;
 }
 
 ScriptEngine::NativeHandler ScriptEngine::GetNativeHandler( uint64_t hash ) {
