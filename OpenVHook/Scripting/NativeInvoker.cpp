@@ -2,6 +2,7 @@
 #include "..\Utility\Log.h"
 
 #include <algorithm>
+#include <cstring>
 
 using namespace Utility;
 using namespace rage;
@@ -9,6 +10,17 @@ using namespace rage;
 namespace {
 
 	using five::scrCommandHash;
+
+	uint64_t ScaleFloatSlot( uint64_t slot, float factor ) {
+
+		float value;
+		std::memcpy( &value, &slot, sizeof( value ) );
+		value *= factor;
+
+		uint32_t bits;
+		std::memcpy( &bits, &value, sizeof( bits ) );
+		return bits;
+	}
 
 	// The generator keeps every mapping within these.
 	constexpr uint32_t MaxSlots = 64;
@@ -355,6 +367,10 @@ uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::Nati
 				slots[slotCount - 1] |= argument( index ) << 32;
 				break;
 
+			case ArgumentKind::Thousandth:
+				slots[slotCount++] = ScaleFloatSlot( argument( index ), 0.001f );
+				break;
+
 			case ArgumentKind::Entity: {
 				const EntityReference reference = GetReference( static_cast<int>( argument( index ) ) );
 				slots[slotCount++] = reference.lo;
@@ -458,6 +474,10 @@ uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::Nati
 
 		case ResultKind::Hash:
 			results[0] = NarrowHash( produced[0] );
+			break;
+
+		case ResultKind::Thousandfold:
+			results[0] = ScaleFloatSlot( produced[0], 1000.0f );
 			break;
 	}
 

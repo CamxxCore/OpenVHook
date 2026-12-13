@@ -30,9 +30,14 @@ MAX_SLOTS_VI = 64
 MAX_REFERENCES = 8
 
 # Step kinds and result kinds; NativeTables.h declares the same values.
-SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL = range(12)
-RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH = range(4)
-RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash")
+SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH = range(13)
+RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH, RESULT_THOUSANDFOLD = range(5)
+RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold")
+
+# V keeps vehicle health on a 1000 scale; VI keeps it as 1 - damage, between 0 and 1. The getters' results are scaled up
+# and the setters' health argument (V slot 1) is scaled down.
+THOUSAND_SCALE_RESULTS = {"GET_VEHICLE_ENGINE_HEALTH", "GET_VEHICLE_BODY_HEALTH", "GET_VEHICLE_PETROL_TANK_HEALTH"}
+THOUSAND_SCALE_ARGUMENTS = {"SET_VEHICLE_ENGINE_HEALTH": 1, "SET_VEHICLE_BODY_HEALTH": 1, "SET_VEHICLE_PETROL_TANK_HEALTH": 1}
 
 DECLARATION = re.compile(
     r"^\s*static\s+(.+?)\s*\b(\w+)\(\s*(.*?)\s*\)\s*\{.*?invoke<\s*[\w\*\s]+?\s*>\(\s*(0x[0-9A-Fa-f]+)")
@@ -389,6 +394,13 @@ def main():
             classes["unmapped: arguments do not fit"] += 1
             report.append((native["name"], "unmapped", "a struct field cannot take its argument"))
             continue
+        if native["name"] in THOUSAND_SCALE_RESULTS and result == RESULT_RAW:
+            result = RESULT_THOUSANDFOLD
+        if native["name"] in THOUSAND_SCALE_ARGUMENTS:
+            scaled = (SLOT, THOUSAND_SCALE_ARGUMENTS[native["name"]])
+            if scaled not in steps:
+                sys.exit("%s: no plain slot step for its health argument" % native["name"])
+            steps = [(THOUSANDTH, index) if (kind, index) == scaled else (kind, index) for kind, index in steps]
         references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH) for kind, _ in steps)
         if slot_count(steps) > MAX_SLOTS_VI or references > MAX_REFERENCES or len(steps) > 255:
             classes["unmapped: arguments do not fit"] += 1

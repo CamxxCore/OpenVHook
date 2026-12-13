@@ -23,6 +23,7 @@ enum class ArgumentKind : uint8_t {
 	LowHalf,		// the low four bytes of one slot, in a slot of their own
 	HighHalf,		// the low four bytes of one slot, as the high four bytes of the slot before
 	Control,		// a Grand Theft Auto V control index, as the action hash of the same input name
+	Thousandth,		// one float slot, divided by 1000
 };
 
 enum class ResultKind : uint8_t {
@@ -30,6 +31,7 @@ enum class ResultKind : uint8_t {
 	Entity,
 	Vector,
 	Hash,
+	Thousandfold,	// a float, multiplied by 1000
 };
 
 // A Grand Theft Auto V native and the Grand Theft Auto VI native that took its place. Arguments no step reads are
