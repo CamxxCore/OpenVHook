@@ -51,7 +51,7 @@ VI_GUID = {"Entity", "Ped", "Vehicle", "Object", "ScrGuid"}
 VI_INT = {"int", "BOOL", "Player", "Cam", "Volume", "Prompt", "ScrHandle", "Blip", "Interior", "ItemSet", "AnimScene",
           "FireId", "Pickup", "Hash32"}
 # The 32-bit hash a V native had before its 64-bit one, which is the Jenkins hash of its name.
-NAME_HASH = re.compile(r"// 0x[0-9A-F]{16} 0x([0-9A-F]{8})\s*$")
+LEGACY_NAME_HASH = re.compile(r"// 0x[0-9A-F]{16} 0x([0-9A-F]{8})\s*$")
 # The arguments a declaration passes as the fields of one struct.
 STRUCT = re.compile(r"nativeStruct\(\s*([^()]*?)\s*\)")
 PLACEHOLDER = re.compile(r"^(p|any|ref|f|b|i|vec|ped|entity|vehicle|object|hash|unk)?\d+$", re.IGNORECASE)
@@ -79,7 +79,7 @@ def parse(text):
             if labels[first:first + len(fields)] != fields:
                 sys.exit("struct fields are not consecutive parameters: " + name)
             structs[first] = len(fields)
-        name_hash = NAME_HASH.search(line)
+        name_hash = LEGACY_NAME_HASH.search(line)
         natives.append({"name": name, "result": result.replace(" ", "").replace("const", ""), "params": params,
                         "structs": structs,
                         "hash": int(native_hash, 16), "name_hash": int(name_hash.group(1), 16) if name_hash else None})
@@ -396,9 +396,9 @@ def main():
             continue
 
         steps, zero_filled, dropped = aligned
-        # V names a control by its index in eControl, VI by the hash of the input name.
+        # V names a control by its int index in eControl, VI by the hash of the input name.
         steps = [(CONTROL, i) if kind == HASH and target["params"][j][1].lower() == "action"
-                 and native["params"][i][1].lower() == "control" else (kind, i) for j, (kind, i) in enumerate(steps)]
+                 and native["params"][i][0] == "int" else (kind, i) for j, (kind, i) in enumerate(steps)]
         steps = lay_out(target, steps)
         if steps is None:
             classes["unmapped: arguments do not fit"] += 1
