@@ -246,7 +246,8 @@ int ScriptEngine_VI::GetEntities( EntityKind kind, int * handles, int maxHandles
 		return 0;
 	}
 
-	const int MaxHits = 1024;
+	// The query sorts at most 1600 grid items in its stack scratch, so this covers a whole grid.
+	const int MaxHits = 2048;
 	static GridHit hits[MaxHits];
 	alignas( 16 ) const float origin[4] = {};
 	int count = 0;
