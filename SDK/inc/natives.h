@@ -1398,10 +1398,10 @@ namespace PED {
 	static void SPAWNPOINTS_START_SEARCH( Vector3 coords, float width, float p4, int spawnpointsFlag, float p6, int duration, float f6, float p8 ) { invoke<Void>( 0x6F52AD9BD206FC73, coords, width, p4, spawnpointsFlag, p6, duration, f6, p8 ); } // 0x6F52AD9BD206FC73
 	static float TIME_SINCE_PED_LAST_SHOT( Ped ped ) { return invoke<float>( 0x38D4FA96D7A2C93A, ped ); } // 0x38D4FA96D7A2C93A
 	static Any VI_CREATE_PED_ASYNC( Any any0, Vector3 vec1, float f2, BOOL b3, BOOL b4, BOOL b5, Any any6, Any any7, int i8, BOOL b9, Entity entity10, int i11 ) { return invoke<Any>( 0x84FAC91ED5FE7B56, any0, vec1, f2, b3, b4, b5, any6, any7, i8, b9, entity10, i11 ); } // 0x84FAC91ED5FE7B56
-	static float VI_GET_PED_VITAL( Ped ped, int index ) { return invoke<float>( 0x8A0D044446E8FB87, ped, index ); } // 0x8A0D044446E8FB87 replaces GET_PED_ARMOUR
-	static float VI_GET_PED_VITAL_MAX( Ped ped, int index ) { return invoke<float>( 0x9B2B5774602469A3, ped, index ); } // 0x9B2B5774602469A3
+	static float VI_GET_PED_VITAL( Ped ped, int index ) { return invoke<float>( 0x8A0D044446E8FB87, ped, index ); } // 0x8A0D044446E8FB87 armour slot 0..5 value, -1 when the ped lacks the slot; GET_PED_ARMOUR is their sum
+	static float VI_GET_PED_VITAL_MAX( Ped ped, int index ) { return invoke<float>( 0x9B2B5774602469A3, ped, index ); } // 0x9B2B5774602469A3 armour slot 0..5 maximum, -1 when the ped lacks the slot
 	static BOOL VI_IS_PED_USABLE( Ped ped, int allowFlags ) { return invoke<BOOL>( 0x2E7315027B8AAD03, ped, allowFlags ); } // 0x2E7315027B8AAD03
-	static void VI_SET_PED_VITAL( Ped ped, float value, int index ) { invoke<Void>( 0xC3357AF4A6E5DEC9, ped, value, index ); } // 0xC3357AF4A6E5DEC9 replaces SET_PED_ARMOUR
+	static void VI_SET_PED_VITAL( Ped ped, float value, int index ) { invoke<Void>( 0xC3357AF4A6E5DEC9, ped, value, index ); } // 0xC3357AF4A6E5DEC9 armour slot 0..5 value, ignored when the ped lacks the slot; SET_PED_ARMOUR spreads over them
 	static BOOL WAS_PED_KILLED_BY_STEALTH( Ped ped ) { return invoke<BOOL>( 0x588E4FFF067FF55E, ped ); } // 0x588E4FFF067FF55E
 	static BOOL WAS_PED_KILLED_BY_TAKEDOWN( Ped ped ) { return invoke<BOOL>( 0xC638CB8380F71D9F, ped ); } // 0xC638CB8380F71D9F
 	static BOOL WAS_PED_KNOCKED_OUT( Ped ped ) { return invoke<BOOL>( 0x153112DE9E89808C, ped ); } // 0x153112DE9E89808C

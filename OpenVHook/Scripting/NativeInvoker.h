@@ -67,10 +67,20 @@ public:
 class NativeInvoker {
 public:
 
+	// A Grand Theft Auto V native whose state Grand Theft Auto VI spreads over the entries of one native, so the call
+	// is composed of several calls to it.
+	enum class Composite : uint8_t {
+		None,
+		GetPedArmour,		// GET_PED_ARMOUR: the sum of the ped's armour slots
+		SetPedArmour,		// SET_PED_ARMOUR: the amount spread over the armour slots, each up to its maximum
+		AddArmourToPed,		// ADD_ARMOUR_TO_PED: SET_PED_ARMOUR to the current sum plus the amount
+	};
+
 	// A native of the running title; mapping is set for a Grand Theft Auto V native called on Grand Theft Auto VI.
 	struct Native {
 		void *					handler = nullptr;
 		const NativeMapping *	mapping = nullptr;
+		Composite				composite = Composite::None;
 	};
 
 	typedef std::unordered_map<uint64_t, rage::six::NativeHandlerFunction> HandlerMap;
@@ -126,6 +136,8 @@ private:
 	// Calls the handler on the arguments the script pushed and leaves the results in the context laid out as the
 	// Grand Theft Auto V native returns them.
 	uint64_t *				InvokeMapped( const NativeMapping & mapping, rage::six::NativeHandlerFunction handler, NativeContext & context );
+
+	uint64_t *				InvokeComposite( Composite composite, NativeContext & context );
 
 	// The null reference when the engine has no ped for the index.
 	EntityReference			GetPlayerPed( uint64_t player ) const;

@@ -27,6 +27,24 @@ namespace {
 	constexpr uint32_t MaxResultSlots = 4;
 	constexpr int MaxPointers = 8;
 
+	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL address one of a ped's six armour slots; an absent
+	// slot reads -1 and ignores writes.
+	constexpr uint64_t PedArmourSlotNative = 0x8A0D044446E8FB87;
+	constexpr uint64_t PedArmourSlotMaxNative = 0x9B2B5774602469A3;
+	constexpr uint64_t SetPedArmourSlotNative = 0xC3357AF4A6E5DEC9;
+	constexpr int PedArmourSlotCount = 6;
+
+	struct CompositeNative {
+		uint64_t						hashV;
+		NativeInvoker::Composite		composite;
+	};
+
+	constexpr CompositeNative g_compositeNatives[] = {
+		{ 0x9483AF821605B1D8, NativeInvoker::Composite::GetPedArmour },
+		{ 0xCEA04D83135264CC, NativeInvoker::Composite::SetPedArmour },
+		{ 0x5BA652A0CD14DF2F, NativeInvoker::Composite::AddArmourToPed },
+	};
+
 	// The low 32 bits of the field address and key mask both halves of a value.
 	uint64_t Decode( const uint64_t & value, uint32_t key ) {
 
@@ -222,6 +240,16 @@ NativeInvoker::Native NativeInvoker::Resolve( uint64_t hash ) const {
 		return {};
 	}
 
+	for ( const CompositeNative & composite : g_compositeNatives ) {
+		if ( composite.hashV == hash ) {
+			if ( !FindHandler( PedArmourSlotNative ) || !FindHandler( PedArmourSlotMaxNative ) || !FindHandler( SetPedArmourSlotNative ) ) {
+				LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
+				return {};
+			}
+			return { FindHandler( PedArmourSlotNative ), nullptr, composite.composite };
+		}
+	}
+
 	const NativeMapping * mapping = FindMapping( hash );
 	if ( mapping == nullptr ) {
 		LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
@@ -259,6 +287,10 @@ uint64_t * NativeInvoker::Invoke( const Native & native, NativeContext & context
 			m_setVectorResults( &context );
 		}
 		return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	}
+
+	if ( native.composite != Composite::None ) {
+		return InvokeComposite( native.composite, context );
 	}
 
 	const auto handler = reinterpret_cast<six::NativeHandlerFunction>( native.handler );
@@ -323,6 +355,85 @@ uint64_t NativeInvoker::WidenHash( uint32_t hash ) const {
 
 	auto known = m_wideHashes.find( hash );
 	return known != m_wideHashes.end() ? known->second : hash;
+}
+
+uint64_t * NativeInvoker::InvokeComposite( Composite composite, NativeContext & context ) {
+
+	const uint64_t * const pushed = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
+	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
+	const EntityReference ped = GetReference( pushedCount > 0 ? static_cast<int>( pushed[0] ) : 0 );
+	const int amount = pushedCount > 1 ? static_cast<int>( pushed[1] ) : 0;
+
+	const auto readSlot = [&]( uint64_t native, int slot ) {
+
+		uint64_t slots[3 + MaxResultSlots] = { ped.lo, ped.hi, static_cast<uint64_t>( slot ) };
+		six::NativeFrame frame = { slots, slots + 3, 3, 0 };
+		reinterpret_cast<six::NativeHandlerFunction>( FindHandler( native ) )( &frame );
+
+		float value;
+		std::memcpy( &value, &slots[3], sizeof( value ) );
+		return value;
+	};
+
+	const auto writeSlot = [&]( int slot, float value ) {
+
+		uint64_t slots[4 + MaxResultSlots] = { ped.lo, ped.hi, 0, static_cast<uint64_t>( slot ) };
+		std::memcpy( &slots[2], &value, sizeof( value ) );
+		six::NativeFrame frame = { slots, slots + 4, 4, 0 };
+		reinterpret_cast<six::NativeHandlerFunction>( FindHandler( SetPedArmourSlotNative ) )( &frame );
+	};
+
+	const auto total = [&]() {
+
+		float sum = 0.0f;
+		for ( int slot = 0; slot < PedArmourSlotCount; slot++ ) {
+			sum += (std::max)( readSlot( PedArmourSlotNative, slot ), 0.0f );
+		}
+		return sum;
+	};
+
+	const auto spread = [&]( float remaining ) {
+
+		for ( int slot = 0; slot < PedArmourSlotCount; slot++ ) {
+			const float maximum = readSlot( PedArmourSlotMaxNative, slot );
+			if ( maximum < 0.0f ) {
+				continue;
+			}
+
+			const float value = (std::min)( (std::max)( remaining, 0.0f ), maximum );
+			writeSlot( slot, value );
+			remaining -= value;
+		}
+	};
+
+	uint64_t * const results = reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	results[0] = 0;
+	results[1] = 0;
+	results[2] = 0;
+
+	if ( ped.lo == 0 && ped.hi == 0 ) {
+		return results;
+	}
+
+	switch ( composite ) {
+
+		case Composite::GetPedArmour:
+			results[0] = static_cast<uint32_t>( static_cast<int>( total() + 0.5f ) );
+			break;
+
+		case Composite::SetPedArmour:
+			spread( static_cast<float>( amount ) );
+			break;
+
+		case Composite::AddArmourToPed:
+			spread( total() + static_cast<float>( amount ) );
+			break;
+
+		case Composite::None:
+			break;
+	}
+
+	return results;
 }
 
 uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::NativeHandlerFunction handler, NativeContext & context ) {
