@@ -39,6 +39,10 @@ RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold")
 THOUSAND_SCALE_RESULTS = {"GET_VEHICLE_ENGINE_HEALTH", "GET_VEHICLE_BODY_HEALTH", "GET_VEHICLE_PETROL_TANK_HEALTH"}
 THOUSAND_SCALE_ARGUMENTS = {"SET_VEHICLE_ENGINE_HEALTH": 1, "SET_VEHICLE_BODY_HEALTH": 1, "SET_VEHICLE_PETROL_TANK_HEALTH": 1}
 
+# VI writes a 16-byte paint vector into each output of GET_VEHICLE_COLOURS with an aligned store; V passes int* palette indices,
+# and VI has no palette index, so the pair is left unmapped.
+UNMAPPABLE = {"GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index"}
+
 DECLARATION = re.compile(
     r"^\s*static\s+(.+?)\s*\b(\w+)\(\s*(.*?)\s*\)\s*\{.*?invoke<\s*[\w\*\s]+?\s*>\(\s*(0x[0-9A-Fa-f]+)")
 
@@ -357,6 +361,10 @@ def main():
     notes = collections.Counter()
 
     for native in v_natives:
+        if native["name"] in UNMAPPABLE:
+            classes["unmapped: " + UNMAPPABLE[native["name"]]] += 1
+            report.append((native["name"], "unmapped", UNMAPPABLE[native["name"]]))
+            continue
         target = (vi_by_v_hash.get(native["hash"]) or vi_by_name_hash.get(native["name_hash"])
                   or vi_by_name.get(native["name"]) or vi_by_name.get(renames.get(native["name"], "")))
         if target is UNDECLARED:
