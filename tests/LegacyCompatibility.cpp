@@ -215,6 +215,8 @@ static void CheckMapping() {
 	invoker.Bind( NativeInvoker::HandlerMap{ { mapped->hashVI, handler } } );
 	CHECK( invoker.GetHandlerCount() == 1 && invoker.FindHandler( mapped->hashVI ) && !invoker.FindHandler( mapped->hashV ) );
 
+	CHECK( !invoker.Find( mapped->hashV ) );
+
 	StubRuntime runtime( invoker );
 	ScriptExtension * const extension = ScriptExtension::Installed();
 	CHECK( extension != nullptr );

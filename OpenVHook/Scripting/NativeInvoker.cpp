@@ -145,6 +145,12 @@ void NativeInvoker::Bind( HandlerMap handlers ) {
 	m_bound = true;
 }
 
+void NativeInvoker::SetExtension( NativeExtension * extension ) {
+
+	m_extension = extension;
+	m_natives.clear();
+}
+
 void * NativeInvoker::FindHandler( uint64_t hash ) const {
 
 	if ( !m_bound ) {

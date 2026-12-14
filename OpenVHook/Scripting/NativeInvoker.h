@@ -103,8 +103,8 @@ public:
 	// Grand Theft Auto VI: the handlers found in the title's code, each under the hash it carries.
 	void					Bind( HandlerMap handlers );
 
-	// Asked for every hash the title lacks; set before the first call.
-	void					SetExtension( NativeExtension * extension ) { m_extension = extension; }
+	// Asked for every hash the title lacks. Hashes resolved before it was set are resolved again.
+	void					SetExtension( NativeExtension * extension );
 
 	// Null for a native neither the running title nor the extension has, and for every native until Bind. Each hash
 	// is resolved once.
