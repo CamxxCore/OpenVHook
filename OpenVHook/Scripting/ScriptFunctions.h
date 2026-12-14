@@ -15,9 +15,9 @@ public:
 	bool		Bind();
 	bool		IsBound() const { return m_bound; }
 
-	// Calls the function on the script heap given and pins the object it returns in the host's task. False when the call
-	// faulted.
-	bool		Call( rage::six::ActiveThreadHolder * vm, const rage::six::ScriptFunctionRef & function, const uint64_t * args, uint32_t count, uint32_t heap, uint64_t & result, ScriptHostTask & host );
+	// Calls the function on the script heap given and pins the object it returns in the host's task. A fault in the call
+	// leaves the heap, releases the pin and passes on to the caller.
+	void		Call( rage::six::ActiveThreadHolder * vm, const rage::six::ScriptFunctionRef & function, const uint64_t * args, uint32_t count, uint32_t heap, uint64_t & result, ScriptHostTask & host );
 
 	// The script the calling thread runs for; false when it cannot be read.
 	bool		ReadOwningScript( uint32_t * script ) const;

@@ -20,6 +20,8 @@ struct ScriptHostTests {
 	static inline uint64_t tasks[2][7]{};
 	static inline int calls, handles[2], continuations;
 	static inline int first, second, stock, releases, lookups, starts;
+	static inline int leaves, faults, faultHandle = -1;
+	static inline uint8_t nativeLock[0x20]{};
 
 	static char ** Tls() {
 		static auto block = reinterpret_cast<char *>( &current );
@@ -81,6 +83,33 @@ struct ScriptHostTests {
 		assert( native && native->extended );
 		natives.Invoke( *native, context );
 		handles[index] = context.GetResult<int>();
+	}
+
+	// ScriptEngine::CallNative's recovery without its fault log, which waits for a game image.
+	static bool InvokeRecovering( const NativeInvoker::Native & native, NativeContext & context ) {
+		auto & engine = ScriptEngine_VI::Instance();
+		const uint32_t depth = engine.NativeLockDepth();
+		__try {
+			engine.m_natives.Invoke( native, context );
+			return false;
+		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
+			engine.ReleaseNativeLock( depth );
+			return true;
+		}
+	}
+
+	// The creation native faults while it holds the native lock, as a handler reached from the script function would.
+	static void CreateFaulting() {
+		NativeContext context;
+		for ( int value : { 4, 10, 11, 0, 12, 13 } ) context.Push( value );
+		const NativeInvoker::Native * native = ScriptEngine_VI::Instance().m_natives.Find( 0xD49F9B0955C367DEULL );
+		assert( native );
+		faults += InvokeRecovering( *native, context );
+		faultHandle = 0;
+	}
+
+	static uint32_t & LockDepth() {
+		return *reinterpret_cast<uint32_t *>( nativeLock + 0x10 );
 	}
 
 	static void Run() {
@@ -242,6 +271,50 @@ struct ScriptHostTests {
 		g_scriptManager.RemoveScript( module );
 		Sweep();
 		assert( releases == 4 && engine.m_hosts.empty() );
+
+		// TLS offset 0 reads the low half of the active thread holder pointer, which stands in for the lock owner id.
+		const uint64_t self = static_cast<uint32_t>( reinterpret_cast<uintptr_t>( current ) );
+		engine.m_nativeLock = nativeLock;
+		engine.m_lockOwnerTlsOffset = 0;
+		engine.m_releaseNativeLock = []( uint8_t * ) { --LockDepth(); };
+		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { ++leaves; return 0; };
+		engine.m_functions.m_callScriptFunction = []( void *, const ScriptFunctionRef *, uint32_t, const void *, void * out, uint32_t ) -> int64_t {
+			*reinterpret_cast<uint64_t *>( nativeLock ) = static_cast<uint64_t>( static_cast<uint32_t>( reinterpret_cast<uintptr_t>( current ) ) ) << 32;
+			LockDepth() = 1;
+			*static_cast<uint64_t *>( out ) = reinterpret_cast<uint64_t>( tasks[0] );
+			return 0;
+		};
+		engine.m_functions.m_pinScriptObject = []( uint32_t * pin, void * ) -> int64_t {
+			pin[0] = 2;
+			RaiseException( EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr );
+			return 0;
+		};
+		assert( self != 0xFFFFFFFF );
+		const int releasesBefore = releases;
+		g_scriptManager.AddScript( module, CreateFaulting );
+		Sweep();
+		Sweep();
+		Sweep();
+		assert( faults == 1 && faultHandle == 0 && leaves == 1 && LockDepth() == 0 && releases == releasesBefore + 1 );
+		g_scriptManager.RemoveScript( module );
+		Sweep();
+		assert( engine.m_hosts.empty() );
+
+		// Leaving the script heap faults after the task was pinned.
+		engine.m_functions.m_pinScriptObject = []( uint32_t * pin, void * ) -> int64_t { pin[0] = 2; return 0; };
+		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t {
+			++leaves;
+			RaiseException( EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr );
+			return 0;
+		};
+		g_scriptManager.AddScript( module, CreateFaulting );
+		Sweep();
+		Sweep();
+		Sweep();
+		assert( faults == 2 && leaves == 2 && LockDepth() == 0 && releases == releasesBefore + 2 );
+		g_scriptManager.RemoveScript( module );
+		Sweep();
+		assert( engine.m_hosts.empty() );
 		puts( "VI host tests passed" );
 	}
 };

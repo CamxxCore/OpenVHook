@@ -58,11 +58,12 @@ void ScriptFunctions::Release( ScriptHostTask & host ) {
 	memset( host.pin, 0, sizeof( host.pin ) );
 }
 
-bool ScriptFunctions::Call( ActiveThreadHolder * vm, const ScriptFunctionRef & function, const uint64_t * args, uint32_t count, uint32_t heap, uint64_t & result, ScriptHostTask & host ) {
+void ScriptFunctions::Call( ActiveThreadHolder * vm, const ScriptFunctionRef & function, const uint64_t * args, uint32_t count, uint32_t heap, uint64_t & result, ScriptHostTask & host ) {
 
 	bool entered = false;
-	bool completed = false;
 	alignas( 16 ) uint32_t heapScope[16] = {};
+
+	// A fault unwinds to the native call's own handler, which logs it and releases the native lock the script held.
 	__try {
 		m_enterScriptHeap( heapScope, heap );
 		entered = true;
@@ -72,16 +73,16 @@ bool ScriptFunctions::Call( ActiveThreadHolder * vm, const ScriptFunctionRef & f
 		if ( result > 0x10000 ) {
 			m_pinScriptObject( host.pin, reinterpret_cast<void *>( result ) );
 		}
-		completed = true;
-	} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-		completed = false;
-	}
-	if ( entered ) {
+	} __finally {
+		const bool faulted = AbnormalTermination();
 		__try {
-			m_leaveScriptHeap( heapScope );
-		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			completed = false;
+			if ( entered ) {
+				m_leaveScriptHeap( heapScope );
+			}
+		} __finally {
+			if ( faulted || AbnormalTermination() ) {
+				Release( host );
+			}
 		}
 	}
-	return completed;
 }

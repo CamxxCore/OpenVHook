@@ -80,8 +80,8 @@ int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t position
 	const ScriptFunctionRef function = { offset, 0, program };
 	uint64_t task = 0;
 	int handle = 0;
-	if ( functions.Call( vm, function, vehicle ? vehicleArgs : pedArgs, vehicle ? 9 : 13, EntityScriptHeap, task, *host )
-		&& ( host->pin[0] & 0xF ) == EntityScriptHeap ) {
+	functions.Call( vm, function, vehicle ? vehicleArgs : pedArgs, vehicle ? 9 : 13, EntityScriptHeap, task, *host );
+	if ( ( host->pin[0] & 0xF ) == EntityScriptHeap ) {
 		// The suspended fiber owns the request. Keep the pin on the host so unregister can release it too.
 		const uint64_t deadline = GetTickCount64() + CreationTimeoutMs;
 		int status = -1;
