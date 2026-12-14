@@ -51,14 +51,23 @@
     <ClCompile Include="Scripting\NativeInvoker.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\NativeUtilities.cpp">
+    <ClCompile Include="Scripting\ScriptFunctions.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
     <ClCompile Include="Scripting\NativeRevisions.cpp">
       <Filter>Scripting\Native Invoker</Filter>
     </ClCompile>
-    <ClCompile Include="Scripting\NativeMappings.cpp">
-      <Filter>Scripting\Native Invoker</Filter>
+    <ClCompile Include="Compat\NativeMappings.cpp">
+      <Filter>Compat</Filter>
+    </ClCompile>
+    <ClCompile Include="Compat\VCompat.cpp">
+      <Filter>Compat</Filter>
+    </ClCompile>
+    <ClCompile Include="Compat\MappedNatives.cpp">
+      <Filter>Compat</Filter>
+    </ClCompile>
+    <ClCompile Include="Compat\EntityCreation.cpp">
+      <Filter>Compat</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -104,8 +113,20 @@
     <Filter Include="Pools">
       <UniqueIdentifier>{35981836-3de3-4b64-82c5-daa0cc5cfd2d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Compat">
+      <UniqueIdentifier>{7d2f4a91-5c3e-4b8a-9f61-2e0b8c4d1a57}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Compat\NativeMappings.h">
+      <Filter>Compat</Filter>
+    </ClInclude>
+    <ClInclude Include="Compat\VCompat.h">
+      <Filter>Compat</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripting\ScriptExtension.h">
+      <Filter>Scripting\Script Engine</Filter>
+    </ClInclude>
     <ClInclude Include="OpenVHook.h" />
     <ClInclude Include="Input\InputHook.h">
       <Filter>Input</Filter>
@@ -119,7 +140,7 @@
     <ClInclude Include="Scripting\NativeInvoker.h">
       <Filter>Scripting\Native Invoker</Filter>
     </ClInclude>
-    <ClInclude Include="Scripting\NativeUtilities.h">
+    <ClInclude Include="Scripting\ScriptFunctions.h">
       <Filter>Scripting\Native Invoker</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptManager.h">

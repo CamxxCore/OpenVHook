@@ -45,7 +45,7 @@ library. The commands below assume both are in Build\LegacyStartup.
 
 ```bat
 rc /fo Build\LegacyStartup\LegacyVersion.res tests\LegacyVersion.rc
-cl /O2 /std:c++20 /EHsc /Fo:Build\LegacyStartup\ tests\LegacyCompatibility.cpp OpenVHook\Scripting\NativeInvoker.cpp OpenVHook\Scripting\NativeRevisions.cpp OpenVHook\Scripting\NativeMappings.cpp OpenVHook\Utility\Game.cpp OpenVHook\Utility\PEImage.cpp OpenVHook\Utility\Log.cpp OpenVHook\Utility\General.cpp Build\LegacyStartup\LegacyVersion.res /Fe:Build\LegacyStartup\LegacyCompatibility.exe
+cl /O2 /std:c++20 /EHsc /Fo:Build\LegacyStartup\ tests\LegacyCompatibility.cpp OpenVHook\Scripting\NativeInvoker.cpp OpenVHook\Scripting\NativeRevisions.cpp OpenVHook\Scripting\ScriptFunctions.cpp OpenVHook\Compat\VCompat.cpp OpenVHook\Compat\MappedNatives.cpp OpenVHook\Compat\EntityCreation.cpp OpenVHook\Compat\NativeMappings.cpp OpenVHook\Utility\Game.cpp OpenVHook\Utility\PEImage.cpp OpenVHook\Utility\Log.cpp OpenVHook\Utility\General.cpp OpenVHook\Utility\Pattern.cpp OpenVHook\Utility\Hooking.cpp Build\LegacyStartup\LegacyVersion.res /Fe:Build\LegacyStartup\LegacyCompatibility.exe
 cl /O2 /std:c++20 /EHsc /MD /LD /Fo:Build\LegacyStartup\ tests\LegacySmoke.cpp Build\LegacyStartup\ScriptHookV.lib /Fe:Build\LegacyStartup\LegacySmoke.asi
 Build\LegacyStartup\LegacyCompatibility.exe --load-smoke
 ```

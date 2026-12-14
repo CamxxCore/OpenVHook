@@ -1,0 +1,233 @@
+#include "VCompat.h"
+#include "..\Utility\Log.h"
+
+#include <algorithm>
+
+using namespace Utility;
+using namespace rage::six;
+
+namespace {
+
+	VScriptCompat g_compat;
+
+	// The Grand Theft Auto V natives that create a ped and a vehicle, by the hash SDK/inc/natives.h gives them.
+	constexpr uint64_t CreatePedV = 0xD49F9B0955C367DE;
+	constexpr uint64_t CreateVehicleV = 0xAF35D0D2583051B0;
+
+	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL address one of a ped's six armour slots.
+	constexpr uint64_t PedArmourSlotNative = 0x8A0D044446E8FB87;
+	constexpr uint64_t PedArmourSlotMaxNative = 0x9B2B5774602469A3;
+	constexpr uint64_t SetPedArmourSlotNative = 0xC3357AF4A6E5DEC9;
+
+	const NativeMapping * FindBySdkHash( uint64_t hash ) {
+
+		const NativeMapping * const end = g_nativeMappings + g_nativeMappingCount;
+		const NativeMapping * found = std::lower_bound( g_nativeMappings, end, hash, []( const NativeMapping & mapping, uint64_t value ) { return mapping.hashV < value; } );
+		return found != end && found->hashV == hash ? found : nullptr;
+	}
+
+	template<typename Find>
+	auto FindInRow( uint64_t hash, Find find ) -> decltype( find( hash ) ) {
+
+		if ( auto found = find( hash ) ) {
+			return found;
+		}
+
+		// A script built against a later SDK names the native by another hash of the same row.
+		if ( const uint64_t * row = NativeInvoker::FindRevisionRow( hash ) ) {
+			for ( int i = 0; i < NativeRevisionCount; i++ ) {
+				if ( auto found = row[i] ? find( row[i] ) : decltype( find( hash ) ){} ) {
+					return found;
+				}
+			}
+		}
+		return {};
+	}
+}
+
+const NativeMapping * VScriptCompat::FindMapping( uint64_t hash ) {
+
+	return FindInRow( hash, FindBySdkHash );
+}
+
+VScriptCompat::Composite VScriptCompat::FindComposite( uint64_t hash ) {
+
+	struct CompositeNative {
+		uint64_t	hashV;
+		Composite	composite;
+	};
+
+	static constexpr CompositeNative composites[] = {
+		{ 0x9483AF821605B1D8, Composite::GetPedArmour },
+		{ 0xCEA04D83135264CC, Composite::SetPedArmour },
+		{ 0x5BA652A0CD14DF2F, Composite::AddArmourToPed },
+	};
+
+	const CompositeNative * found = FindInRow( hash, []( uint64_t candidate ) -> const CompositeNative * {
+
+		const auto match = std::ranges::find( composites, candidate, &CompositeNative::hashV );
+		return match != std::end( composites ) ? match : nullptr;
+	} );
+	return found != nullptr ? found->composite : Composite::None;
+}
+
+bool VScriptCompat::IsNative( uint64_t hash, uint64_t sdkHash ) {
+
+	if ( hash == sdkHash ) {
+		return true;
+	}
+
+	const uint64_t * row = NativeInvoker::FindRevisionRow( hash );
+	return row != nullptr && std::find( row, row + NativeRevisionCount, sdkHash ) != row + NativeRevisionCount;
+}
+
+NativeHandlerFunction VScriptCompat::Handler( uint64_t hash ) const {
+
+	return reinterpret_cast<NativeHandlerFunction>( m_runtime->Natives().FindHandler( hash ) );
+}
+
+void VScriptCompat::Attach( TitleRuntimeVI & runtime ) {
+
+	m_runtime = &runtime;
+	m_armourSlot = Handler( PedArmourSlotNative );
+	m_armourSlotMax = Handler( PedArmourSlotMaxNative );
+	m_setArmourSlot = Handler( SetPedArmourSlotNative );
+
+	if ( !runtime.Functions().IsBound() ) {
+		LOG_WARNING( "CREATE_PED and CREATE_VEHICLE are unavailable" );
+	}
+}
+
+// Asked only for hashes Grand Theft Auto VI has no handler for, which are taken for Grand Theft Auto V natives.
+const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
+
+	if ( m_runtime == nullptr ) {
+		return nullptr;
+	}
+
+	Native native = {};
+
+	if ( m_runtime->Functions().IsBound() && IsNative( hash, CreatePedV ) ) {
+		native.kind = Kind::CreatePed;
+	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreateVehicleV ) ) {
+		native.kind = Kind::CreateVehicle;
+	} else if ( const Composite composite = FindComposite( hash ); composite != Composite::None ) {
+		if ( !m_armourSlot || !m_armourSlotMax || !m_setArmourSlot ) {
+			LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
+			return nullptr;
+		}
+		native.kind = Kind::Composite;
+		native.composite = composite;
+		handler = reinterpret_cast<void *>( m_armourSlot );
+	} else {
+		const NativeMapping * mapping = FindMapping( hash );
+		if ( mapping == nullptr ) {
+			LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
+			return nullptr;
+		}
+
+		native.handler = Handler( mapping->hashVI );
+		if ( native.handler == nullptr ) {
+			LOG_WARNING( "Native %llX maps to %llX, which this build lacks; calls return zero", hash, mapping->hashVI );
+			return nullptr;
+		}
+
+		LOG_DEBUG( "Grand Theft Auto V native %llX is called as %llX", hash, mapping->hashVI );
+		native.kind = Kind::Mapped;
+		native.mapping = mapping;
+		handler = reinterpret_cast<void *>( native.handler );
+	}
+
+	return &m_natives.insert_or_assign( hash, native ).first->second;
+}
+
+uint64_t * VScriptCompat::Invoke( const void * resolved, NativeContext & context ) {
+
+	const Native & native = *static_cast<const Native *>( resolved );
+
+	switch ( native.kind ) {
+		case Kind::Mapped:			return InvokeMapped( native, context );
+		case Kind::Composite:		return InvokeComposite( native.composite, context );
+		case Kind::CreatePed:		return InvokeCreation( false, context );
+		case Kind::CreateVehicle:	return InvokeCreation( true, context );
+	}
+
+	context.ClearResult();
+	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+}
+
+uint8_t * VScriptCompat::FindEntity( int handle ) {
+
+	return m_runtime != nullptr ? m_runtime->ResolveEntity( GetReference( handle ) ) : nullptr;
+}
+
+int VScriptCompat::FindHandle( uint8_t * entity ) {
+
+	return m_runtime != nullptr ? GetHandle( m_runtime->ReferenceFor( entity ) ) : 0;
+}
+
+int VScriptCompat::GetEntities( EntityKind kind, int * handles, int maxHandles ) {
+
+	struct Collect {
+		VScriptCompat *	compat;
+		int *			handles;
+		int				max;
+		int				count;
+	} collect = { this, handles, maxHandles, 0 };
+
+	if ( m_runtime == nullptr || maxHandles <= 0 ) {
+		return 0;
+	}
+
+	m_runtime->VisitEntities( kind, []( uint8_t * entity, void * context ) {
+
+		Collect & collect = *static_cast<Collect *>( context );
+		const int handle = collect.compat->FindHandle( entity );
+		if ( handle != 0 && std::find( collect.handles, collect.handles + collect.count, handle ) == collect.handles + collect.count ) {
+			collect.handles[collect.count++] = handle;
+		}
+		return collect.count < collect.max;
+	}, &collect );
+
+	return collect.count;
+}
+
+int VScriptCompat::GetHandle( const EntityReference & reference ) {
+
+	if ( reference.lo == 0 && reference.hi == 0 ) {
+		return 0;
+	}
+
+	auto known = m_handles.find( { reference.lo, reference.hi } );
+	if ( known != m_handles.end() ) {
+		return known->second;
+	}
+
+	m_references.push_back( reference );
+	const int handle = static_cast<int>( m_references.size() );
+	m_handles.emplace( std::make_pair( reference.lo, reference.hi ), handle );
+	return handle;
+}
+
+EntityReference VScriptCompat::GetReference( int handle ) const {
+
+	if ( handle <= 0 || static_cast<size_t>( handle ) > m_references.size() ) {
+		return {};
+	}
+	return m_references[handle - 1];
+}
+
+uint32_t VScriptCompat::NarrowHash( uint64_t hash ) {
+
+	const uint32_t narrow = static_cast<uint32_t>( hash );
+	if ( hash >> 32 ) {
+		m_wideHashes[narrow] = hash;
+	}
+	return narrow;
+}
+
+uint64_t VScriptCompat::WidenHash( uint32_t hash ) const {
+
+	auto known = m_wideHashes.find( hash );
+	return known != m_wideHashes.end() ? known->second : hash;
+}

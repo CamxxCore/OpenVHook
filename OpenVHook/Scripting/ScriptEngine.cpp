@@ -77,10 +77,6 @@ namespace {
 
 uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 
-	if ( CallAsTask( hash, context ) ) {
-		return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
-	}
-
 	const NativeInvoker::Native * native = m_natives.Find( hash );
 
 	if ( native != nullptr ) {

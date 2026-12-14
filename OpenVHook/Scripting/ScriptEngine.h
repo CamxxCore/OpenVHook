@@ -76,10 +76,6 @@ protected:
 	// After a handler faulted holding the native lock, releases it down to the depth held before the call.
 	virtual void			ReleaseNativeLock( uint32_t depth ) {}
 
-	// Calls a native the version reaches through a script function instead of a handler, leaving its result in the
-	// context. False for every other native.
-	virtual bool			CallAsTask( uint64_t hash, NativeContext & context ) { return false; }
-
 	NativeInvoker			m_natives;
 
 private:

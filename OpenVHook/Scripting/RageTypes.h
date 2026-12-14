@@ -385,6 +385,13 @@ namespace rage::six {
 
 	typedef void( *NativeHandlerFunction )( NativeFrame * frame );
 
+	// What the title's natives take and return for an entity: two argument slots the engine maps to its object.
+	struct EntityReference
+	{
+		uint64_t	lo;
+		uint64_t	hi;
+	};
+
 	// Lock-free slot pool; object = m_storage + index * m_itemSize. Large pools commit storage lazily in 64 KiB pages,
 	// so only live slots may be dereferenced.
 	struct fwSlotPool

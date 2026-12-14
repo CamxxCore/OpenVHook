@@ -1,6 +1,6 @@
 #include "ScriptEngine.h"
+#include "ScriptExtension.h"
 #include "ScriptManager.h"
-#include "NativeUtilities.h"
 #include "..\Utility\Game.h"
 #include "..\Utility\Hooking.h"
 #include "..\Utility\Log.h"
@@ -14,8 +14,9 @@ using namespace Utility;
 using namespace rage::six;
 
 // RAGE as Grand Theft Auto VI ships it: plugin scripts tick from a hook on the engine's per-frame thread sweep, and every
-// native handler is found in the code by the hash it carries, so the SDK's hash is the engine's own.
-class ScriptEngine_VI final : public ScriptEngine {
+// native handler is found in the code by the hash it carries, so the SDK's hash is the engine's own. The title has no
+// 32-bit entity handles; the SDK's entity calls go to the script extension, and return nothing without one.
+class ScriptEngine_VI final : public ScriptEngine, private TitleRuntimeVI {
 public:
 
 	static ScriptEngine_VI &	Instance();
@@ -35,7 +36,6 @@ protected:
 	int							FindHandle( uint8_t * address ) override;
 	uint32_t					NativeLockDepth() const override;
 	void						ReleaseNativeLock( uint32_t depth ) override;
-	bool						CallAsTask( uint64_t hash, NativeContext & context ) override { return m_legacy.Call( hash, context ); }
 	bool						ShowNotification( const char * text, float seconds ) override;
 
 private:
@@ -45,11 +45,19 @@ private:
 
 	NativeInvoker::HandlerMap	CollectNativeHandlers();
 
+	// TitleRuntimeVI
+	NativeInvoker &				Natives() override { return m_natives; }
+	ScriptFunctions &			Functions() override { return m_functions; }
+	uint8_t *					ResolveEntity( const EntityReference & reference ) override;
+	EntityReference				ReferenceFor( uint8_t * entity ) override;
+	void						VisitEntities( EntityKind kind, bool ( *visit )( uint8_t * entity, void * context ), void * context ) override;
+	ScriptHostTask *			CurrentTask( ActiveThreadHolder *& vm ) override;
+
 	// The engine owns the slot. The plugin owns the fiber and can unregister independently of slot retirement.
 	struct Host {
 		std::weak_ptr<Script>	script;
 		scrThread *				thread;
-		NativeUtilities::Task	task;
+		ScriptHostTask			task;
 	};
 
 	static void					OnConstructPool( uint32_t count );
@@ -57,7 +65,6 @@ private:
 	static void					OnTick( scrThread * thread, uint32_t mode );
 	void						SyncHosts( const ScriptMap & scripts );
 	Host *						FindHost( scrThread * thread );
-	static NativeUtilities::Task * CurrentTask( ActiveThreadHolder *& vm );
 
 	ScriptPool *				m_pool = nullptr;
 	void						( *m_constructPool )( uint32_t ) = nullptr;
@@ -74,21 +81,19 @@ private:
 
 	const uint8_t *								m_holderLoad = nullptr;
 	uint32_t									m_activeThreadTlsOffset = 0;
-	NativeUtilities								m_legacy{ m_natives, CurrentTask };
+	ScriptFunctions								m_functions;
+	ScriptExtension *							m_extension = nullptr;
 	SlotPools									m_pools;
 
-	// A script handle stands for an engine reference that maps to its object; an object is given a reference the
-	// first time a script asks for one.
-	uint8_t *					( *m_resolveReference )( const NativeInvoker::EntityReference * ) = nullptr;
-	void *						( *m_referenceFor )( uint8_t *, NativeInvoker::EntityReference * ) = nullptr;
+	// An engine reference maps to its object; an object is given a reference the first time a script asks for one.
+	uint8_t *					( *m_resolveReference )( const EntityReference * ) = nullptr;
+	void *						( *m_referenceFor )( uint8_t *, EntityReference * ) = nullptr;
 
 	// The HUD feed's plain-text ticker entry: manager, seconds on screen, NUL-terminated UTF-8 text.
 	void **						m_hudManager = nullptr;
 	void						( *m_postTickerText )( void *, float, const char * ) = nullptr;
 	uint32_t					( *m_tickerMilliseconds )( const char * ) = nullptr;
 
-	// The recursive lock most native handlers take: owner thread id in the high half of +0x0, depth at +0x10. The owner
-	// is the thread id the title caches in its TLS block, not the OS one.
 	// The spatial grids the title queries for nearby entities (GET_CLOSEST_VEHICLE uses the vehicle one): position,
 	// radius, up to max results of { grid item, squared distance }; the entity is the tagged pointer just before the
 	// item, at item - 0x6F4 in the vehicle grid and item - 0x20 in the ped grid (GET_CLOSEST_PED).
@@ -102,6 +107,8 @@ private:
 	void **						m_pedGrid = nullptr;
 	bool						IsEntity( uint8_t * object ) const;
 
+	// The recursive lock most native handlers take: owner thread id in the high half of +0x0, depth at +0x10. The owner
+	// is the thread id the title caches in its TLS block, not the OS one.
 	uint8_t *					m_nativeLock = nullptr;
 	uint32_t					m_lockOwnerTlsOffset = 0;
 	void						( *m_releaseNativeLock )( uint8_t * ) = nullptr;
@@ -162,8 +169,8 @@ bool ScriptEngine_VI::Initialize() {
 	m_start						= FindPattern<uint32_t( uint32_t, ScriptStart * )>( "startScript", "56 57 53 48 83 EC 30 E8 ? ? ? ? 31 DB 85 C0 74 7F 48 8D 7C 24 2C 89 C2" );
 	m_findProgram				= FindPattern<void *( uint32_t )>( "findScriptProgram", "89 CA 48 8B 0D ? ? ? ? 4C 8D 05 ? ? ? ? 48 8B 01 48 8B 40 18 4C 39 C0 75 05 E9" );
 
-	m_resolveReference			= FindPattern<uint8_t *( const NativeInvoker::EntityReference * )>( "resolveScriptReference", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 83 39 00" );
-	m_referenceFor				= FindPattern<void *( uint8_t *, NativeInvoker::EntityReference * )>( "scriptReferenceFor", "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ? ? ? ? 8B 15" );
+	m_resolveReference			= FindPattern<uint8_t *( const EntityReference * )>( "resolveScriptReference", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 83 39 00" );
+	m_referenceFor				= FindPattern<void *( uint8_t *, EntityReference * )>( "scriptReferenceFor", "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ? ? ? ? 8B 15" );
 
 	m_hudManager				= FindPatternDispl<void *>( "hudManager", "48 8B 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 48 63 C2 80 BC 01", 3 );
 	m_postTickerText			= FindPattern<void( void *, float, const char * )>( "hudPostTickerText", "41 56 56 57 53 48 81 EC A8 00 00 00 C5 F8 29 B4 24 ? ? ? ? 48 8D 5C 24 ? 48 89 CF 4C 89 C6 C5 F8 28 F1 48 89 D9 E8 ? ? ? ? 4C 8D B4 24 ? ? ? ? 48 89 F2 C5 FA 11 73 ? 4C 89 F1 E8 ? ? ? ? 48 89 F9 48 89 DA 41 C7 46 ? ? ? ? ? E8 ? ? ? ? 49 8B 0E E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 8D 0D ? ? ? ? 49 89 46 ? 49 89 4E ? 49 8B 4E ? 48 85 C9 75" );
@@ -205,7 +212,13 @@ bool ScriptEngine_VI::Attach() {
 		return false;
 	}
 
-	m_legacy.Bind();
+	m_functions.Bind();
+	m_extension = ScriptExtension::Installed();
+	if ( m_extension != nullptr ) {
+		m_extension->Attach( *this );
+		m_natives.SetExtension( m_extension );
+	}
+
 	LOG_PRINT( "VI script pool at attach: %u slots, capacity %u", m_pool->count, m_pool->capacity );
 	return CreateHook( m_tick, &OnTick ) && CreateHook( m_sweep, &OnSweep ) && ApplyHooks();
 }
@@ -238,19 +251,18 @@ bool ScriptEngine_VI::IsEntity( uint8_t * object ) const {
 }
 
 // Every entity of the kind in the vehicle and ped grids, found by a query around the map origin that covers the map.
-int ScriptEngine_VI::GetEntities( EntityKind kind, int * handles, int maxHandles ) {
+void ScriptEngine_VI::VisitEntities( EntityKind kind, bool ( *visit )( uint8_t * entity, void * context ), void * context ) {
 
 	const uint8_t typeOfKind[] = { 2, 3, 4, 0 };
 	const uint8_t wanted = typeOfKind[static_cast<int>( kind )];
-	if ( wanted == 0 || m_queryGrid == nullptr || handles == nullptr ) {
-		return 0;
+	if ( wanted == 0 || m_queryGrid == nullptr ) {
+		return;
 	}
 
 	// The query sorts at most 1600 grid items in its stack scratch, so this covers a whole grid.
 	const int MaxHits = 2048;
 	static GridHit hits[MaxHits];
 	alignas( 16 ) const float origin[4] = {};
-	int count = 0;
 
 	struct GridSource {
 		void **		grid;
@@ -265,26 +277,33 @@ int ScriptEngine_VI::GetEntities( EntityKind kind, int * handles, int maxHandles
 		}
 
 		const int found = m_queryGrid( *grid, origin, 1.0e6f, hits, MaxHits, 0 );
-		for ( int i = 0; i < found && count < maxHandles; i++ ) {
+		for ( int i = 0; i < found; i++ ) {
 
 			uint8_t * entity = EntityOfGridItem( hits[i].item, source.entityOffset, wanted );
-			if ( entity == nullptr || !IsEntity( entity ) ) {
-				continue;
-			}
-
-			const int handle = FindHandle( entity );
-			if ( handle != 0 && std::find( handles, handles + count, handle ) == handles + count ) {
-				handles[count++] = handle;
+			if ( entity != nullptr && IsEntity( entity ) && !visit( entity, context ) ) {
+				return;
 			}
 		}
 	}
+}
 
-	return count;
+int ScriptEngine_VI::GetEntities( EntityKind kind, int * handles, int maxHandles ) {
+
+	return m_extension != nullptr && handles != nullptr ? m_extension->GetEntities( kind, handles, maxHandles ) : 0;
 }
 
 uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
 
-	const NativeInvoker::EntityReference reference = m_natives.GetReference( handle );
+	return m_extension != nullptr ? m_extension->FindEntity( handle ) : nullptr;
+}
+
+int ScriptEngine_VI::FindHandle( uint8_t * address ) {
+
+	return m_extension != nullptr ? m_extension->FindHandle( address ) : 0;
+}
+
+uint8_t * ScriptEngine_VI::ResolveEntity( const EntityReference & reference ) {
+
 	if ( m_resolveReference == nullptr || ( reference.lo == 0 && reference.hi == 0 ) ) {
 		return nullptr;
 	}
@@ -299,6 +318,15 @@ uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
 
 	auto isOfClass = ( *reinterpret_cast<bool( *** )( uint8_t *, uint32_t )>( object ) )[1];
 	return isOfClass( object, EntityClassHash ) ? object : nullptr;
+}
+
+EntityReference ScriptEngine_VI::ReferenceFor( uint8_t * entity ) {
+
+	EntityReference reference = {};
+	if ( m_referenceFor != nullptr && entity != nullptr ) {
+		m_referenceFor( entity, &reference );
+	}
+	return reference;
 }
 
 // Posts on the HUD's ticker channel as the game's own systems do; a non-positive duration takes the game's
@@ -346,16 +374,6 @@ void ScriptEngine_VI::ReleaseNativeLock( uint32_t depth ) {
 	}
 }
 
-int ScriptEngine_VI::FindHandle( uint8_t * address ) {
-
-	if ( m_referenceFor == nullptr ) {
-		return 0;
-	}
-
-	NativeInvoker::EntityReference reference = {};
-	m_referenceFor( address, &reference );
-	return m_natives.GetHandle( reference );
-}
 
 // A handler starts at the unwind-described function holding the check (prologues save up to 0x40 bytes of registers
 // first) or, for leaf handlers without unwind data, at the 16-byte aligned check itself.
@@ -435,7 +453,7 @@ void ScriptEngine_VI::OnTick( scrThread * thread, uint32_t mode ) {
 				return;
 			}
 		}
-		engine.m_legacy.Release( host->task );
+		engine.m_functions.Release( host->task );
 		engine.m_pending = true;
 	}
 	engine.m_tick( thread, mode );
@@ -479,7 +497,7 @@ void ScriptEngine_VI::SyncHosts( const ScriptMap & scripts ) {
 			// Never resume a suspended native call against a recycled VM.
 			script->Reset();
 		}
-		m_legacy.Release( host.task );
+		m_functions.Release( host.task );
 		it = m_hosts.erase( it );
 	}
 
@@ -535,11 +553,10 @@ void ScriptEngine_VI::SyncHosts( const ScriptMap & scripts ) {
 	m_pending = false;
 }
 
-NativeUtilities::Task * ScriptEngine_VI::CurrentTask( ActiveThreadHolder *& vm ) {
+ScriptHostTask * ScriptEngine_VI::CurrentTask( ActiveThreadHolder *& vm ) {
 
-	auto & engine = Instance();
-	vm = ThreadLocalStorage::Get<ActiveThreadHolder *>( engine.m_activeThreadTlsOffset );
-	Host * host = vm ? engine.FindHost( vm->activeThread ) : nullptr;
+	vm = ThreadLocalStorage::Get<ActiveThreadHolder *>( m_activeThreadTlsOffset );
+	Host * host = vm ? FindHost( vm->activeThread ) : nullptr;
 	return host ? &host->task : nullptr;
 }
 

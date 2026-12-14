@@ -1,3 +1,5 @@
+#include "../OpenVHook/Compat/VCompat.h"
+#include "../OpenVHook/Scripting/ScriptManager.h"
 #include "../OpenVHook/Scripting/NativeInvoker.h"
 #include "../OpenVHook/Utility/Game.h"
 #include "../SDK/inc/main.h"
@@ -159,14 +161,29 @@ static void CheckInvocation() {
 	context.Push<uint64_t>( 40 );
 	context.Push<uint64_t>( 2 );
 	const auto native = invoker.Find( 1 );
-	CHECK( native && Is( native->handler, bucket.handlers[0] ) && !native->mapping );
+	CHECK( native && Is( native->handler, bucket.handlers[0] ) && !native->extended );
 	CHECK( invoker.Find( 1 ) == native && !invoker.Find( 2 ) );
 	const auto result = invoker.Invoke( *native, context );
 	CHECK( result[0] == 42 && result[1] == 7 );
 	puts( "PASS: native arguments, result and post-call order" );
 }
 
-static uint32_t g_frameArgCount;
+// The layer's entity creation waits on the plugin fiber, which this test never reaches.
+void ScriptManager::Wait( uint32_t ) {}
+
+// The VI runtime the layer is attached to: the invoker under test and nothing else.
+struct StubRuntime final : TitleRuntimeVI {
+	NativeInvoker &		invoker;
+	ScriptFunctions		functions;
+	explicit StubRuntime( NativeInvoker & natives ) : invoker( natives ) {}
+	NativeInvoker &		Natives() override { return invoker; }
+	ScriptFunctions &	Functions() override { return functions; }
+	uint8_t *			ResolveEntity( const rage::six::EntityReference & ) override { return nullptr; }
+	rage::six::EntityReference ReferenceFor( uint8_t * ) override { return {}; }
+	void				VisitEntities( EntityKind, bool ( * )( uint8_t *, void * ), void * ) override {}
+	ScriptHostTask *	CurrentTask( rage::six::ActiveThreadHolder *& ) override { return nullptr; }
+};
+ uint32_t g_frameArgCount;
 static uint64_t g_frameArgs[2];
 
 // Calls Grand Theft Auto VI handlers by their own hash and by the hash of the Grand Theft Auto V native mapped to them.
@@ -190,23 +207,29 @@ static void CheckMapping() {
 		}
 	}
 	CHECK( mapped != nullptr );
-	CHECK( NativeInvoker::FindMapping( mapped->hashV ) == mapped );
-	CHECK( !NativeInvoker::FindMapping( 0 ) && !NativeInvoker::FindMapping( 1 ) );
+	CHECK( VScriptCompat::FindMapping( mapped->hashV ) == mapped );
+	CHECK( !VScriptCompat::FindMapping( 0 ) && !VScriptCompat::FindMapping( 1 ) );
 
 	NativeInvoker invoker;
 	CHECK( !invoker.Find( mapped->hashVI ) );
 	invoker.Bind( NativeInvoker::HandlerMap{ { mapped->hashVI, handler } } );
 	CHECK( invoker.GetHandlerCount() == 1 && invoker.FindHandler( mapped->hashVI ) && !invoker.FindHandler( mapped->hashV ) );
 
+	StubRuntime runtime( invoker );
+	ScriptExtension * const extension = ScriptExtension::Installed();
+	CHECK( extension != nullptr );
+	extension->Attach( runtime );
+	invoker.SetExtension( extension );
+
 	NativeContext context;
 	context.Push<uint64_t>( 5 );
 	context.Push<uint64_t>( 6 );
 	const auto direct = invoker.Find( mapped->hashVI );
-	CHECK( direct && !direct->mapping );
+	CHECK( direct && !direct->extended );
 	CHECK( invoker.Invoke( *direct, context )[0] == 42 && g_frameArgCount == 2 && g_frameArgs[0] == 5 && g_frameArgs[1] == 6 );
 
 	const auto viaV = invoker.Find( mapped->hashV );
-	CHECK( viaV && viaV->mapping == mapped && viaV->handler == direct->handler );
+	CHECK( viaV && viaV->extended && viaV->handler == direct->handler );
 	CHECK( invoker.Invoke( *viaV, context )[0] == 42 && g_frameArgCount == 1 && g_frameArgs[0] == 5 );
 	puts( "PASS: direct and mapped Grand Theft Auto VI native calls" );
 }

@@ -1,0 +1,93 @@
+#pragma once
+
+#include "NativeMappings.h"
+#include "..\Scripting\ScriptExtension.h"
+
+#include <map>
+#include <unordered_map>
+#include <vector>
+
+// Runs plugins built against the Grand Theft Auto V SDK on Grand Theft Auto VI: their natives that VI lacks are mapped,
+// composed or emulated over VI's, and their 32-bit entity handles and hashes stand for VI's two-slot references and
+// 64-bit hashes.
+class VScriptCompat final : public ScriptExtension {
+public:
+
+	const void *	Resolve( uint64_t hash, void *& handler ) override;
+	uint64_t *		Invoke( const void * native, NativeContext & context ) override;
+
+	void			Attach( TitleRuntimeVI & runtime ) override;
+
+	uint8_t *		FindEntity( int handle ) override;
+	int				FindHandle( uint8_t * entity ) override;
+	int				GetEntities( EntityKind kind, int * handles, int maxHandles ) override;
+
+	// Null for a hash that is no Grand Theft Auto V native or has no Grand Theft Auto VI counterpart. Any revision of
+	// a native's hash finds it.
+	static const NativeMapping *	FindMapping( uint64_t hash );
+
+private:
+
+	friend struct ScriptHostTests;
+
+	using EntityReference = rage::six::EntityReference;
+
+	// A Grand Theft Auto V native whose state Grand Theft Auto VI spreads over the entries of one native, so the call
+	// is composed of several calls to it.
+	enum class Composite : uint8_t {
+		None,
+		GetPedArmour,		// GET_PED_ARMOUR: the sum of the ped's armour slots
+		SetPedArmour,		// SET_PED_ARMOUR: the amount spread over the armour slots, each up to its maximum
+		AddArmourToPed,		// ADD_ARMOUR_TO_PED: SET_PED_ARMOUR to the current sum plus the amount
+	};
+
+	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle };
+
+	struct Native {
+		Kind						kind;
+		Composite					composite = Composite::None;
+		const NativeMapping *		mapping = nullptr;
+		rage::six::NativeHandlerFunction	handler = nullptr;
+	};
+
+	static Composite		FindComposite( uint64_t hash );
+
+	// Whether the native the hash names in any revision is the one SDK/inc/natives.h gives that hash.
+	static bool				IsNative( uint64_t hash, uint64_t sdkHash );
+
+	rage::six::NativeHandlerFunction	Handler( uint64_t hash ) const;
+
+	// Calls the handler on the arguments the script pushed and leaves the results in the context laid out as the
+	// Grand Theft Auto V native returns them.
+	uint64_t *				InvokeMapped( const Native & native, NativeContext & context );
+	uint64_t *				InvokeComposite( Composite composite, NativeContext & context );
+	uint64_t *				InvokeCreation( bool vehicle, NativeContext & context );
+
+	// The handle of the entity made, 0 when none was.
+	int						CreateEntity( bool vehicle, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading );
+
+	// The null reference when the engine has no ped for the index.
+	EntityReference			GetPlayerPed( uint64_t player ) const;
+
+	// 0 for the null reference; a reference keeps its handle for the life of the process.
+	int						GetHandle( const EntityReference & reference );
+
+	// The null reference for a handle that was never given out.
+	EntityReference			GetReference( int handle ) const;
+
+	uint32_t				NarrowHash( uint64_t hash );
+	uint64_t				WidenHash( uint32_t hash ) const;
+
+	TitleRuntimeVI *								m_runtime = nullptr;
+
+	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL, which the armour composites call.
+	rage::six::NativeHandlerFunction				m_armourSlot = nullptr;
+	rage::six::NativeHandlerFunction				m_armourSlotMax = nullptr;
+	rage::six::NativeHandlerFunction				m_setArmourSlot = nullptr;
+
+	std::unordered_map<uint64_t, Native>			m_natives;
+
+	std::vector<EntityReference>					m_references;
+	std::map<std::pair<uint64_t, uint64_t>, int>	m_handles;
+	std::unordered_map<uint32_t, uint64_t>			m_wideHashes;
+};

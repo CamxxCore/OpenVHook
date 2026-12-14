@@ -76,7 +76,10 @@ struct ScriptHostTests {
 		if ( !index ) context.Push( 4 );
 		for ( int value : { index + 10, 11, 0, 12, 13 } ) context.Push( value );
 		const auto hash = index ? 0x546974B676313326ULL : 0xD49F9B0955C367DEULL;
-		assert( ScriptEngine_VI::Instance().m_legacy.Call( hash, context ) );
+		auto & natives = ScriptEngine_VI::Instance().m_natives;
+		const NativeInvoker::Native * native = natives.Find( hash );
+		assert( native && native->extended );
+		natives.Invoke( *native, context );
 		handles[index] = context.GetResult<int>();
 	}
 
@@ -101,7 +104,7 @@ struct ScriptHostTests {
 			}
 		};
 		engine.m_findProgram = []( uint32_t hash ) -> void * { ++lookups; assert( hash == NativeProgram ); return program; };
-		engine.m_legacy.m_unpinScriptObject = []( uint32_t * pin ) -> int64_t { assert( pin[0] == 2 ); ++releases; return 0; };
+		engine.m_functions.m_unpinScriptObject = []( uint32_t * pin ) -> int64_t { assert( pin[0] == 2 ); ++releases; return 0; };
 		engine.m_tick = []( scrThread * thread, uint32_t ) {
 			if ( thread->id == 1 ) ++stock;
 			else thread->state = 4;
@@ -202,12 +205,16 @@ struct ScriptHostTests {
 		memcpy( code + 0x18247, pedCode, sizeof( pedCode ) );
 		const uint8_t vehicleCode[] = { 0x74, 0x2F, 0x7D, 0xF1, 0x3E, 0x5D, 0x85, 0xB0, 0x17, 0x4F, 0xF1, 0xD5, 0xBD, 0xD5, 0x94, 0x1E };
 		memcpy( code + 0x2EC4D, vehicleCode, sizeof( vehicleCode ) );
-		engine.m_legacy.m_creationNatives[0xD49F9B0955C367DE] = false;
-		engine.m_legacy.m_creationNatives[0x546974B676313326] = true;
-		engine.m_legacy.m_getOwningScript = []( uint32_t * id ) -> char { *id = holder.activeThread->id; return 1; };
-		engine.m_legacy.m_enterScriptHeap = []( uint32_t * scope, uint32_t heap ) { assert( heap == 2 ); return scope; };
-		engine.m_legacy.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { return 0; };
-		engine.m_legacy.m_callScriptFunction = []( void * vm, const ScriptFunctionRef * func, uint32_t count, const void * data, void * out, uint32_t results ) -> int64_t {
+		engine.m_functions.m_bound = true;
+		engine.m_natives.Bind( NativeInvoker::HandlerMap{} );
+		engine.m_extension = ScriptExtension::Installed();
+		assert( engine.m_extension );
+		engine.m_extension->Attach( engine );
+		engine.m_natives.SetExtension( engine.m_extension );
+		engine.m_functions.m_getOwningScript = []( uint32_t * id ) -> char { *id = holder.activeThread->id; return 1; };
+		engine.m_functions.m_enterScriptHeap = []( uint32_t * scope, uint32_t heap ) { assert( heap == 2 ); return scope; };
+		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { return 0; };
+		engine.m_functions.m_callScriptFunction = []( void * vm, const ScriptFunctionRef * func, uint32_t count, const void * data, void * out, uint32_t results ) -> int64_t {
 			assert( vm == &holder && func->program == program && results == 1 );
 			auto args = static_cast<const uint64_t *>( data );
 			if ( calls == 1 ) {
@@ -220,7 +227,7 @@ struct ScriptHostTests {
 			*static_cast<uint64_t *>( out ) = reinterpret_cast<uint64_t>( tasks[calls - 1] );
 			return 0;
 		};
-		engine.m_legacy.m_pinScriptObject = []( uint32_t * pin, void * ) -> int64_t { pin[0] = 2; return 0; };
+		engine.m_functions.m_pinScriptObject = []( uint32_t * pin, void * ) -> int64_t { pin[0] = 2; return 0; };
 		g_scriptManager.AddScript( module, Create );
 		g_scriptManager.AddScript( module, Create );
 		assert( g_scriptManager.RegistrationCount() == 2 );
