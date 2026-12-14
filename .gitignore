@@ -160,5 +160,11 @@ vcpkg_installed/
 *.db
 .vs/
 
-# Machine-specific lab routing installed by testbed-init.
+# Local test bed tooling and machine-specific routing; never committed.
 /tools/testbed.json
+/tools/testbed.LICENSE
+/tools/bed.ps1
+/tools/bed-address.ps1
+/tools/lab/
+/testbed/
+CLAUDE.local.md

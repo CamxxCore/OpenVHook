@@ -62,7 +62,7 @@ MinHook is restored from `vcpkg.json` on the first build.
 Open `OpenVHook.sln` and build the `x64` platform. The files land in `Build\<Configuration>`.
 
 ## Bug Reporting
-Report bugs under [Github Issues](https://github.com/attitus3/OpenVHook/issues).
+Report bugs under [Github Issues](https://github.com/CamxxCore/OpenVHook/issues).
 Make sure to include **OpenVHook.log** and **asiloader.log**, which are written next to `ScriptHookV.dll` and
 `dinput8.dll`. If you are reporting an incompatibility, please include the log file of that mod as well.
 
