@@ -221,7 +221,7 @@ static void CheckMapping() {
 	ScriptExtension * const extension = ScriptExtension::Installed();
 	CHECK( extension != nullptr );
 	extension->Attach( runtime );
-	invoker.SetExtension( extension );
+	invoker.Bind( NativeInvoker::HandlerMap{ { mapped->hashVI, handler } }, extension );
 
 	NativeContext context;
 	context.Push<uint64_t>( 5 );

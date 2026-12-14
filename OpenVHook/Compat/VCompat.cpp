@@ -89,9 +89,6 @@ NativeHandlerFunction VScriptCompat::Handler( uint64_t hash ) const {
 void VScriptCompat::Attach( TitleRuntimeVI & runtime ) {
 
 	m_runtime = &runtime;
-	m_armourSlot = Handler( PedArmourSlotNative );
-	m_armourSlotMax = Handler( PedArmourSlotMaxNative );
-	m_setArmourSlot = Handler( SetPedArmourSlotNative );
 
 	if ( !runtime.Functions().IsBound() ) {
 		LOG_WARNING( "CREATE_PED and CREATE_VEHICLE are unavailable" );
@@ -112,6 +109,9 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreateVehicleV ) ) {
 		native.kind = Kind::CreateVehicle;
 	} else if ( const Composite composite = FindComposite( hash ); composite != Composite::None ) {
+		m_armourSlot = Handler( PedArmourSlotNative );
+		m_armourSlotMax = Handler( PedArmourSlotMaxNative );
+		m_setArmourSlot = Handler( SetPedArmourSlotNative );
 		if ( !m_armourSlot || !m_armourSlotMax || !m_setArmourSlot ) {
 			LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
 			return nullptr;

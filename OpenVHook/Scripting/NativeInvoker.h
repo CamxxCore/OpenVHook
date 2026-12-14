@@ -100,11 +100,9 @@ public:
 	// gives them. False for a table in neither known layout.
 	bool					Bind( const rage::five::scrCommandHash & table, int revision, rage::five::NativeHandlerFunction setVectorResults = nullptr );
 
-	// Grand Theft Auto VI: the handlers found in the title's code, each under the hash it carries.
-	void					Bind( HandlerMap handlers );
-
-	// Asked for every hash the title lacks. Hashes resolved before it was set are resolved again.
-	void					SetExtension( NativeExtension * extension );
+	// Grand Theft Auto VI: the handlers found in the title's code, each under the hash it carries, and the extension asked
+	// for every hash the title lacks.
+	void					Bind( HandlerMap handlers, NativeExtension * extension = nullptr );
 
 	// Null for a native neither the running title nor the extension has, and for every native until Bind. Each hash
 	// is resolved once.

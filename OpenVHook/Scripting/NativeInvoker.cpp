@@ -127,6 +127,7 @@ bool NativeInvoker::Bind( const scrCommandHash & table, int revision, five::Nati
 	m_bound = false;
 	m_natives.clear();
 	m_handlers.clear();
+	m_extension = nullptr;
 	m_layout = DetectLayout( table );
 	m_table = &table;
 	m_setVectorResults = setVectorResults;
@@ -135,20 +136,15 @@ bool NativeInvoker::Bind( const scrCommandHash & table, int revision, five::Nati
 	return m_bound;
 }
 
-void NativeInvoker::Bind( HandlerMap handlers ) {
+void NativeInvoker::Bind( HandlerMap handlers, NativeExtension * extension ) {
 
 	m_bound = false;
 	m_natives.clear();
 	m_table = nullptr;
 	m_layout = Layout::Unknown;
 	m_handlers = std::move( handlers );
-	m_bound = true;
-}
-
-void NativeInvoker::SetExtension( NativeExtension * extension ) {
-
 	m_extension = extension;
-	m_natives.clear();
+	m_bound = true;
 }
 
 void * NativeInvoker::FindHandler( uint64_t hash ) const {

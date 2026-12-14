@@ -80,7 +80,8 @@ private:
 
 	TitleRuntimeVI *								m_runtime = nullptr;
 
-	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL, which the armour composites call.
+	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL, which the armour composites call; found when the first
+	// composite is resolved.
 	rage::six::NativeHandlerFunction				m_armourSlot = nullptr;
 	rage::six::NativeHandlerFunction				m_armourSlotMax = nullptr;
 	rage::six::NativeHandlerFunction				m_setArmourSlot = nullptr;

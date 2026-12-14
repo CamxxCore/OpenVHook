@@ -206,11 +206,10 @@ struct ScriptHostTests {
 		const uint8_t vehicleCode[] = { 0x74, 0x2F, 0x7D, 0xF1, 0x3E, 0x5D, 0x85, 0xB0, 0x17, 0x4F, 0xF1, 0xD5, 0xBD, 0xD5, 0x94, 0x1E };
 		memcpy( code + 0x2EC4D, vehicleCode, sizeof( vehicleCode ) );
 		engine.m_functions.m_bound = true;
-		engine.m_natives.Bind( NativeInvoker::HandlerMap{} );
 		engine.m_extension = ScriptExtension::Installed();
 		assert( engine.m_extension );
 		engine.m_extension->Attach( engine );
-		engine.m_natives.SetExtension( engine.m_extension );
+		engine.m_natives.Bind( NativeInvoker::HandlerMap{}, engine.m_extension );
 		engine.m_functions.m_getOwningScript = []( uint32_t * id ) -> char { *id = holder.activeThread->id; return 1; };
 		engine.m_functions.m_enterScriptHeap = []( uint32_t * scope, uint32_t heap ) { assert( heap == 2 ); return scope; };
 		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { return 0; };

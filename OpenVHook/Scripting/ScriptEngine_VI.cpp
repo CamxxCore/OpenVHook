@@ -205,18 +205,17 @@ bool ScriptEngine_VI::Attach() {
 		ThreadLocalStorage::SetAccessor( FollowOperand<char **( )>( m_holderLoad - 8 ) );
 	}
 
-	m_natives.Bind( CollectNativeHandlers() );
-	const size_t natives = m_natives.GetHandlerCount();
-	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
-	if ( natives == 0 ) {
-		return false;
-	}
-
 	m_functions.Bind();
 	m_extension = ScriptExtension::Installed();
 	if ( m_extension != nullptr ) {
 		m_extension->Attach( *this );
-		m_natives.SetExtension( m_extension );
+	}
+
+	m_natives.Bind( CollectNativeHandlers(), m_extension );
+	const size_t natives = m_natives.GetHandlerCount();
+	LOG_PRINT( "%zu native handlers, active thread TLS +0x%X%s", natives, m_activeThreadTlsOffset, ThreadLocalStorage::HasAccessor() ? " (TLS accessor)" : "" );
+	if ( natives == 0 ) {
+		return false;
 	}
 
 	LOG_PRINT( "VI script pool at attach: %u slots, capacity %u", m_pool->count, m_pool->capacity );
