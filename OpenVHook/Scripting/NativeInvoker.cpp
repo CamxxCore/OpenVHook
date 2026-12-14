@@ -148,6 +148,34 @@ uint64_t NativeInvoker::TranslateHash( uint64_t hash, int revision ) {
 	return row ? row[revision] : 0;
 }
 
+NativeInvoker::Composite NativeInvoker::FindComposite( uint64_t hash ) {
+
+	const auto find = []( uint64_t candidate ) {
+
+		for ( const CompositeNative & composite : g_compositeNatives ) {
+			if ( composite.hashV == candidate ) {
+				return composite.composite;
+			}
+		}
+		return Composite::None;
+	};
+
+	if ( const Composite composite = find( hash ); composite != Composite::None ) {
+		return composite;
+	}
+
+	// A script built against a later SDK names the native by another hash of the same row.
+	if ( const uint64_t * row = FindRevisionRow( hash, NativeRevisionCount - 1 ) ) {
+		for ( int i = 0; i < NativeRevisionCount; i++ ) {
+			if ( const Composite composite = row[i] ? find( row[i] ) : Composite::None; composite != Composite::None ) {
+				return composite;
+			}
+		}
+	}
+
+	return Composite::None;
+}
+
 const NativeMapping * NativeInvoker::FindMapping( uint64_t hash ) {
 
 	if ( const NativeMapping * mapping = FindBySdkHash( hash ) ) {
@@ -240,14 +268,13 @@ NativeInvoker::Native NativeInvoker::Resolve( uint64_t hash ) const {
 		return {};
 	}
 
-	for ( const CompositeNative & composite : g_compositeNatives ) {
-		if ( composite.hashV == hash ) {
-			if ( !FindHandler( PedArmourSlotNative ) || !FindHandler( PedArmourSlotMaxNative ) || !FindHandler( SetPedArmourSlotNative ) ) {
-				LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
-				return {};
-			}
-			return { FindHandler( PedArmourSlotNative ), nullptr, composite.composite };
+	const Composite composite = FindComposite( hash );
+	if ( composite != Composite::None ) {
+		if ( !FindHandler( PedArmourSlotNative ) || !FindHandler( PedArmourSlotMaxNative ) || !FindHandler( SetPedArmourSlotNative ) ) {
+			LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
+			return {};
 		}
+		return { FindHandler( PedArmourSlotNative ), nullptr, composite };
 	}
 
 	const NativeMapping * mapping = FindMapping( hash );

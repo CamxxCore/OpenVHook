@@ -92,6 +92,9 @@ public:
 	// of a native's hash finds it.
 	static const NativeMapping *	FindMapping( uint64_t hash );
 
+	// Composite::None for a hash that names no composed native in any revision.
+	static Composite		FindComposite( uint64_t hash );
+
 	// Grand Theft Auto V: natives are looked up in the title's registration table, by the hash the build's revision
 	// gives them. False for a table in neither known layout.
 	bool					Bind( const rage::five::scrCommandHash & table, int revision, rage::five::NativeHandlerFunction setVectorResults = nullptr );
