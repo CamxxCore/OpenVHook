@@ -23,7 +23,7 @@ public:
 	bool						IsPlaying() const override { return true; }
 	int							GetGameVersion() const override { return -1; }
 	uint64_t *					GetGlobal( int ) override { return nullptr; }
-	int							GetEntities( EntityKind kind, int * handles, int maxHandles ) override { return m_pools.CollectHandles( kind, handles, maxHandles ); }
+	int							GetEntities( EntityKind kind, int * handles, int maxHandles ) override;
 	Overlay &					GetOverlay() override;
 
 protected:
@@ -89,6 +89,19 @@ private:
 
 	// The recursive lock most native handlers take: owner thread id in the high half of +0x0, depth at +0x10. The owner
 	// is the thread id the title caches in its TLS block, not the OS one.
+	// The spatial grids the title queries for nearby entities (GET_CLOSEST_VEHICLE uses the vehicle one): position,
+	// radius, up to max results of { grid item, squared distance }; the entity is the tagged pointer just before the
+	// item, at item - 0x6F4 in the vehicle grid and item - 0x20 in the ped grid (GET_CLOSEST_PED).
+	struct GridHit {
+		const uint8_t *	item;
+		float			distanceSquared;
+		uint32_t		pad;
+	};
+	int							( *m_queryGrid )( void *, const float *, float, GridHit *, int, int ) = nullptr;
+	void **						m_vehicleGrid = nullptr;
+	void **						m_pedGrid = nullptr;
+	bool						IsEntity( uint8_t * object ) const;
+
 	uint8_t *					m_nativeLock = nullptr;
 	uint32_t					m_lockOwnerTlsOffset = 0;
 	void						( *m_releaseNativeLock )( uint8_t * ) = nullptr;
@@ -167,6 +180,10 @@ bool ScriptEngine_VI::Initialize() {
 		}
 	}
 
+	m_queryGrid					= FindPattern<int( void *, const float *, float, GridHit *, int, int )>( "querySpatialGrid", "48 83 EC 58 C4 E2 79 18 C2" );
+	m_vehicleGrid				= FindPatternDispl<void *>( "vehicleGrid", "48 8B 0D ? ? ? ? 48 8D 54 24 ? 4C 8D 4C 24 ? C5 F8 28 D6 C6 44 24", 3 );
+	m_pedGrid					= FindPatternDispl<void *>( "pedGrid", "48 8B 0D ? ? ? ? 48 8D 94 24 ? ? ? ? 4C 8D 8C 24 ? ? ? ? C5 F8 28 03", 3 );
+
 	m_pools.Initialize();
 
 	return handleEpochFound && m_holderLoad && m_pool && m_sweep && m_tick && m_runTasks && m_start && m_findProgram;
@@ -191,6 +208,77 @@ bool ScriptEngine_VI::Attach() {
 	m_legacy.Bind();
 	LOG_PRINT( "VI script pool at attach: %u slots, capacity %u", m_pool->count, m_pool->capacity );
 	return CreateHook( m_tick, &OnTick ) && CreateHook( m_sweep, &OnSweep ) && ApplyHooks();
+}
+
+namespace {
+
+	// The entity a grid item belongs to when its entity type byte is the wanted one; null otherwise or when the item
+	// cannot be read.
+	uint8_t * EntityOfGridItem( const uint8_t * item, ptrdiff_t entityOffset, uint8_t wantedType ) {
+
+		__try {
+			auto entity = reinterpret_cast<uint8_t *>( *reinterpret_cast<const uintptr_t *>( item - entityOffset ) & ~uintptr_t( 0xF ) );
+			return entity != nullptr && entity[0x30] == wantedType ? entity : nullptr;
+		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
+			return nullptr;
+		}
+	}
+}
+
+bool ScriptEngine_VI::IsEntity( uint8_t * object ) const {
+
+	const uint32_t EntityClassHash = 0xB1389614;
+
+	__try {
+		auto isOfClass = ( *reinterpret_cast<bool( *** )( uint8_t *, uint32_t )>( object ) )[1];
+		return isOfClass( object, EntityClassHash );
+	} __except ( EXCEPTION_EXECUTE_HANDLER ) {
+		return false;
+	}
+}
+
+// Every entity of the kind in the vehicle and ped grids, found by a query around the map origin that covers the map.
+int ScriptEngine_VI::GetEntities( EntityKind kind, int * handles, int maxHandles ) {
+
+	const uint8_t typeOfKind[] = { 2, 3, 4, 0 };
+	const uint8_t wanted = typeOfKind[static_cast<int>( kind )];
+	if ( wanted == 0 || m_queryGrid == nullptr || handles == nullptr ) {
+		return 0;
+	}
+
+	const int MaxHits = 1024;
+	static GridHit hits[MaxHits];
+	alignas( 16 ) const float origin[4] = {};
+	int count = 0;
+
+	struct GridSource {
+		void **		grid;
+		ptrdiff_t	entityOffset;
+	};
+
+	for ( const GridSource & source : { GridSource{ m_vehicleGrid, 0x6F4 }, GridSource{ m_pedGrid, 0x20 } } ) {
+
+		void ** grid = source.grid;
+		if ( grid == nullptr || *grid == nullptr ) {
+			continue;
+		}
+
+		const int found = m_queryGrid( *grid, origin, 1.0e6f, hits, MaxHits, 0 );
+		for ( int i = 0; i < found && count < maxHandles; i++ ) {
+
+			uint8_t * entity = EntityOfGridItem( hits[i].item, source.entityOffset, wanted );
+			if ( entity == nullptr || !IsEntity( entity ) ) {
+				continue;
+			}
+
+			const int handle = FindHandle( entity );
+			if ( handle != 0 && std::find( handles, handles + count, handle ) == handles + count ) {
+				handles[count++] = handle;
+			}
+		}
+	}
+
+	return count;
 }
 
 uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
