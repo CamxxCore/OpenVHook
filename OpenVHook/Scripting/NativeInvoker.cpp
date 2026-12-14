@@ -400,6 +400,21 @@ uint64_t * NativeInvoker::InvokeMapped( const NativeMapping & mapping, six::Nati
 				break;
 			}
 
+			case ArgumentKind::NameHash: {
+				const char * const text = reinterpret_cast<const char *>( argument( index ) );
+				uint32_t hash = 0;
+				for ( const char * c = text; text != nullptr && *c; ++c ) {
+					hash += static_cast<uint8_t>( *c >= 'A' && *c <= 'Z' ? *c + 32 : *c );
+					hash += hash << 10;
+					hash ^= hash >> 6;
+				}
+				hash += hash << 3;
+				hash ^= hash >> 11;
+				hash += hash << 15;
+				slots[slotCount++] = WidenHash( hash );
+				break;
+			}
+
 			case ArgumentKind::EntityPointer:
 			case ArgumentKind::VectorPointer:
 			case ArgumentKind::HashPointer: {

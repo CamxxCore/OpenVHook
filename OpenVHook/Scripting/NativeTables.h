@@ -24,6 +24,7 @@ enum class ArgumentKind : uint8_t {
 	HighHalf,		// the low four bytes of one slot, as the high four bytes of the slot before
 	Control,		// a Grand Theft Auto V control index, as the action hash of the same input name
 	Thousandth,		// one float slot, divided by 1000
+	NameHash,		// a pointer to a string, as the 64-bit joaat hash of its lower-case text
 };
 
 enum class ResultKind : uint8_t {

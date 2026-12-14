@@ -30,7 +30,7 @@ MAX_SLOTS_VI = 64
 MAX_REFERENCES = 8
 
 # Step kinds and result kinds; NativeTables.h declares the same values.
-SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH = range(13)
+SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH, NAME_HASH = range(14)
 RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH, RESULT_THOUSANDFOLD = range(5)
 RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold")
 
@@ -113,6 +113,8 @@ def match_step(v_type, vi_type):
     if v_type.endswith("*"):
         pointee = v_type[:-1]
         if pointee == "char":
+            if vi_type == "Hash":
+                return NAME_HASH, False
             return (SLOT, vi_type == "char*") if vi_type in ("char*", "Any", "Any*", "void*") else None
         if not pointer_vi:
             return (SLOT, False) if v_type == "Any*" and vi_type == "Any" else None
