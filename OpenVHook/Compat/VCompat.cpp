@@ -1,5 +1,6 @@
 #include "VCompat.h"
 #include "..\Utility\Log.h"
+#include "..\Utility\Pattern.h"
 
 #include <algorithm>
 
@@ -18,6 +19,11 @@ namespace {
 	constexpr uint64_t PedArmourSlotNative = 0x8A0D044446E8FB87;
 	constexpr uint64_t PedArmourSlotMaxNative = 0x9B2B5774602469A3;
 	constexpr uint64_t SetPedArmourSlotNative = 0xC3357AF4A6E5DEC9;
+
+	constexpr uint64_t DisableControlActionNative = 0xF863094301664992;
+
+	// VI's search of its input action table by hash: lea rdx, [table] at +4, cmp rax, count at +0x18.
+	constexpr const char * ActionTableSearch = "85 C9 74 ? 48 8D 15 ? ? ? ? 31 C0 39 0A 74 ? 48 FF C0 48 83 C2 04 48 3D ? ? ? ?";
 
 	const NativeMapping * FindBySdkHash( uint64_t hash ) {
 
@@ -61,6 +67,7 @@ VScriptCompat::Composite VScriptCompat::FindComposite( uint64_t hash ) {
 		{ 0x9483AF821605B1D8, Composite::GetPedArmour },
 		{ 0xCEA04D83135264CC, Composite::SetPedArmour },
 		{ 0x5BA652A0CD14DF2F, Composite::AddArmourToPed },
+		{ 0x5F4B6931816E599B, Composite::DisableAllControls },
 	};
 
 	const CompositeNative * found = FindInRow( hash, []( uint64_t candidate ) -> const CompositeNative * {
@@ -108,7 +115,23 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 		native.kind = Kind::CreatePed;
 	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreateVehicleV ) ) {
 		native.kind = Kind::CreateVehicle;
-	} else if ( const Composite composite = FindComposite( hash ); composite != Composite::None ) {
+	} else if ( const Composite composite = FindComposite( hash ); composite == Composite::DisableAllControls ) {
+		if ( m_actions == nullptr ) {
+			if ( const uint8_t * search = Utility::FindOptionalPattern<uint8_t>( "inputActionTableSearch", ActionTableSearch ) ) {
+				m_actions = reinterpret_cast<const uint32_t *>( search + 11 + *reinterpret_cast<const int32_t *>( search + 7 ) );
+				m_actionCount = *reinterpret_cast<const uint32_t *>( search + 26 );
+			}
+		}
+		m_disableAction = Handler( DisableControlActionNative );
+		if ( m_actions == nullptr || m_disableAction == nullptr ) {
+			LOG_WARNING( "Native %llX needs VI's input action table and DISABLE_CONTROL_ACTION, which this build lacks; calls do nothing", hash );
+			return nullptr;
+		}
+		LOG_DEBUG( "DISABLE_ALL_CONTROL_ACTIONS disables each of %u VI input actions", m_actionCount );
+		native.kind = Kind::Composite;
+		native.composite = composite;
+		handler = reinterpret_cast<void *>( m_disableAction );
+	} else if ( composite != Composite::None ) {
 		m_armourSlot = Handler( PedArmourSlotNative );
 		m_armourSlotMax = Handler( PedArmourSlotMaxNative );
 		m_setArmourSlot = Handler( SetPedArmourSlotNative );

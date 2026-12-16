@@ -73,6 +73,20 @@ uint64_t * VScriptCompat::InvokeComposite( Composite composite, NativeContext & 
 
 	const uint64_t * const pushed = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
 	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
+
+	if ( composite == Composite::DisableAllControls ) {
+
+		const uint64_t group = pushedCount > 0 ? pushed[0] & 0xFFFFFFFF : 0;
+		for ( uint32_t i = 0; i < m_actionCount; i++ ) {
+			uint64_t slots[3 + MaxResultSlots] = { group, m_actions[i], 0 };
+			NativeFrame frame = { slots, slots + 3, 3, 0 };
+			m_disableAction( &frame );
+		}
+
+		context.ClearResult();
+		return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+	}
+
 	const EntityReference ped = GetReference( pushedCount > 0 ? static_cast<int>( pushed[0] ) : 0 );
 	const int amount = pushedCount > 1 ? static_cast<int>( pushed[1] ) : 0;
 

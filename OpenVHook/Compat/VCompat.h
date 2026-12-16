@@ -39,6 +39,7 @@ private:
 		GetPedArmour,		// GET_PED_ARMOUR: the sum of the ped's armour slots
 		SetPedArmour,		// SET_PED_ARMOUR: the amount spread over the armour slots, each up to its maximum
 		AddArmourToPed,		// ADD_ARMOUR_TO_PED: SET_PED_ARMOUR to the current sum plus the amount
+		DisableAllControls,	// DISABLE_ALL_CONTROL_ACTIONS: DISABLE_CONTROL_ACTION for every action VI registers
 	};
 
 	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle };
@@ -82,6 +83,12 @@ private:
 
 	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL, which the armour composites call; found when the first
 	// composite is resolved.
+	// VI's DISABLE_CONTROL_ACTION and its table of every registered input action, which DISABLE_ALL_CONTROL_ACTIONS
+	// walks: VI's own DISABLE_ALL_CONTROL_ACTIONS disables the inputs bound to one action, not every action.
+	rage::six::NativeHandlerFunction				m_disableAction = nullptr;
+	const uint32_t *								m_actions = nullptr;
+	uint32_t										m_actionCount = 0;
+
 	rage::six::NativeHandlerFunction				m_armourSlot = nullptr;
 	rage::six::NativeHandlerFunction				m_armourSlotMax = nullptr;
 	rage::six::NativeHandlerFunction				m_setArmourSlot = nullptr;
