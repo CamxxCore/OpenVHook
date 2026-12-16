@@ -15,6 +15,9 @@ namespace {
 	// IS_CONTROL_RELEASED, which holds for a control only when it holds for every action the control reads from.
 	constexpr uint64_t ControlReleasedNative = 0x0C7788229B711C18;
 
+	constexpr uint64_t ControlPressedNative = 0x6A8DA5B50C5DE432;
+	constexpr uint64_t ControlJustReleasedNative = 0x62C7BE19AF06BFDA;
+
 	// IS_CONTROL_PRESSED, IS_CONTROL_JUST_PRESSED, IS_CONTROL_JUST_RELEASED, IS_CONTROL_RELEASED and GET_CONTROL_NORMAL:
 	// the natives that read a control, which ask every action the control reads from.
 	constexpr uint64_t ControlReadNatives[] = {
@@ -288,11 +291,36 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 		const ControlAlternate * const end = g_controlAlternates + g_controlAlternateCount;
 		const ControlAlternate * alternate = std::lower_bound( g_controlAlternates, end, control, []( const ControlAlternate & entry, uint32_t value ) { return entry.control < value; } );
 
+		const ControlAlternate * const first = alternate;
 		for ( ; alternate != end && alternate->control == control && ( slots[slotCount] & 0xFFFFFFFF ) == idle; ++alternate ) {
 			slots[controlSlot] = WidenHash( alternate->action );
 			std::fill_n( slots + slotCount, MaxResultSlots, 0 );
 			frame = { slots, slots + slotCount, slotCount, 0 };
 			native.handler( &frame );
+		}
+
+		// A release of one action is not a release of the control while another of its actions is still pressed.
+		const NativeHandlerFunction pressed = mapping.hashVI == ControlJustReleasedNative && ( slots[slotCount] & 0xFFFFFFFF ) != 0 ? Handler( ControlPressedNative ) : nullptr;
+		if ( pressed != nullptr && first != end && first->control == control ) {
+
+			const uint32_t primary = control < static_cast<uint32_t>( g_controlActionCount ) ? g_controlActions[control] : control;
+			bool held = false;
+			for ( const ControlAlternate * action = nullptr; !held; ) {
+				const uint32_t hash = action == nullptr ? primary : action->action;
+				uint64_t probe[2 + MaxResultSlots] = { slots[0], WidenHash( hash ) };
+				NativeFrame probeFrame = { probe, probe + 2, 2, 0 };
+				pressed( &probeFrame );
+				held = ( probe[2] & 0xFFFFFFFF ) != 0;
+
+				action = action == nullptr ? first : action + 1;
+				if ( action == end || action->control != control ) {
+					break;
+				}
+			}
+
+			if ( held ) {
+				slots[slotCount] = 0;
+			}
 		}
 	}
 
