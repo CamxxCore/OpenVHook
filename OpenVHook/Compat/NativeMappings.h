@@ -49,5 +49,15 @@ extern const uint16_t		g_nativeMappingSteps[];
 extern const uint32_t		g_controlActions[];
 extern const int			g_controlActionCount;
 
+// A further Grand Theft Auto VI action a Grand Theft Auto V control reads as pressed from, sorted by control index. Which
+// action a key drives follows the game's active control context.
+struct ControlAlternate {
+	uint16_t		control;
+	uint32_t		action;
+};
+
+extern const ControlAlternate	g_controlAlternates[];
+extern const int				g_controlAlternateCount;
+
 // The Grand Theft Auto VI native that gives the ped of a player index.
 extern const uint64_t		g_playerPedNative;

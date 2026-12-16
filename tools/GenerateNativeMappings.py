@@ -43,20 +43,23 @@ THOUSAND_SCALE_ARGUMENTS = {"SET_VEHICLE_ENGINE_HEALTH": 1, "SET_VEHICLE_BODY_HE
 # and VI has no palette index, so the pair is left unmapped.
 UNMAPPABLE = {"GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index"}
 
-# V menu navigation controls, read as the VI action the same key drives while the player is in control. VI registers no
-# cellphone actions (its action table at 0x146191240), and its frontend arrows are bound only inside its own menus; in
-# play the arrow keys drive the script pad, Enter game_menu_accept and Backspace game_menu_cancel.
+# V menu navigation controls, read as pressed when any of these VI actions is. VI registers no cellphone actions (its
+# action table at 0x146191240), and which action a key drives follows VI's active control context: the arrow keys drive
+# the script pad in one and game_menu and frontend in another. The first action is the one a write (disable, enable,
+# set) goes to.
 CONTROL_ACTION_OVERRIDES = {
-    "INPUT_CELLPHONE_UP": "INPUT_SCRIPT_PAD_UP",
-    "INPUT_CELLPHONE_DOWN": "INPUT_SCRIPT_PAD_DOWN",
-    "INPUT_CELLPHONE_LEFT": "INPUT_SCRIPT_PAD_LEFT",
-    "INPUT_CELLPHONE_RIGHT": "INPUT_SCRIPT_PAD_RIGHT",
-    "INPUT_CELLPHONE_SELECT": "INPUT_GAME_MENU_ACCEPT",
-    "INPUT_CELLPHONE_CANCEL": "INPUT_GAME_MENU_CANCEL",
-    "INPUT_FRONTEND_UP": "INPUT_SCRIPT_PAD_UP",
-    "INPUT_FRONTEND_DOWN": "INPUT_SCRIPT_PAD_DOWN",
-    "INPUT_FRONTEND_LEFT": "INPUT_SCRIPT_PAD_LEFT",
-    "INPUT_FRONTEND_RIGHT": "INPUT_SCRIPT_PAD_RIGHT",
+    "INPUT_CELLPHONE_UP": ("INPUT_SCRIPT_PAD_UP", "INPUT_GAME_MENU_UP", "INPUT_FRONTEND_UP"),
+    "INPUT_CELLPHONE_DOWN": ("INPUT_SCRIPT_PAD_DOWN", "INPUT_GAME_MENU_DOWN", "INPUT_FRONTEND_DOWN"),
+    "INPUT_CELLPHONE_LEFT": ("INPUT_SCRIPT_PAD_LEFT", "INPUT_GAME_MENU_LEFT", "INPUT_FRONTEND_LEFT"),
+    "INPUT_CELLPHONE_RIGHT": ("INPUT_SCRIPT_PAD_RIGHT", "INPUT_GAME_MENU_RIGHT", "INPUT_FRONTEND_RIGHT"),
+    "INPUT_CELLPHONE_SELECT": ("INPUT_GAME_MENU_ACCEPT", "INPUT_FRONTEND_ACCEPT"),
+    "INPUT_CELLPHONE_CANCEL": ("INPUT_GAME_MENU_CANCEL", "INPUT_FRONTEND_CANCEL"),
+    "INPUT_FRONTEND_UP": ("INPUT_FRONTEND_UP", "INPUT_GAME_MENU_UP", "INPUT_SCRIPT_PAD_UP"),
+    "INPUT_FRONTEND_DOWN": ("INPUT_FRONTEND_DOWN", "INPUT_GAME_MENU_DOWN", "INPUT_SCRIPT_PAD_DOWN"),
+    "INPUT_FRONTEND_LEFT": ("INPUT_FRONTEND_LEFT", "INPUT_GAME_MENU_LEFT", "INPUT_SCRIPT_PAD_LEFT"),
+    "INPUT_FRONTEND_RIGHT": ("INPUT_FRONTEND_RIGHT", "INPUT_GAME_MENU_RIGHT", "INPUT_SCRIPT_PAD_RIGHT"),
+    "INPUT_FRONTEND_ACCEPT": ("INPUT_FRONTEND_ACCEPT", "INPUT_GAME_MENU_ACCEPT"),
+    "INPUT_FRONTEND_CANCEL": ("INPUT_FRONTEND_CANCEL", "INPUT_GAME_MENU_CANCEL"),
 }
 
 DECLARATION = re.compile(
@@ -488,9 +491,14 @@ def main():
                 if line.strip() and not line.startswith("#")]
     lines += ["};", "", "const uint32_t g_controlActions[] = {"]
     for start in range(0, len(controls), 8):
-        lines.append("    " + ", ".join("0x%08X" % joaat(CONTROL_ACTION_OVERRIDES.get(name, name))
+        lines.append("    " + ", ".join("0x%08X" % joaat(CONTROL_ACTION_OVERRIDES.get(name, (name,))[0])
                                         for name in controls[start:start + 8]) + ",")
     lines += ["};", "", "const int g_controlActionCount = %d;" % len(controls)]
+    alternates = [(index, action) for index, name in enumerate(controls)
+                  for action in CONTROL_ACTION_OVERRIDES.get(name, ())[1:]]
+    lines += ["", "const ControlAlternate g_controlAlternates[] = {"]
+    lines += ["    {%d, 0x%08X}, // %s as %s" % (index, joaat(action), controls[index], action) for index, action in alternates]
+    lines += ["};", "", "const int g_controlAlternateCount = %d;" % len(alternates)]
     lines += ["", "const uint64_t g_playerPedNative = 0x%016X;" % vi_by_name["GET_PLAYER_PED"]["hash"], ""]
     if len(pool) > 0xFFFF:
         sys.exit("step pool exceeds a 16-bit offset")

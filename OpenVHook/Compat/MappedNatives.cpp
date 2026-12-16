@@ -12,6 +12,15 @@ namespace {
 	constexpr uint32_t MaxResultSlots = 4;
 	constexpr int MaxPointers = 8;
 
+	// IS_CONTROL_RELEASED, which holds for a control only when it holds for every action the control reads from.
+	constexpr uint64_t ControlReleasedNative = 0x0C7788229B711C18;
+
+	// IS_CONTROL_PRESSED, IS_CONTROL_JUST_PRESSED, IS_CONTROL_JUST_RELEASED, IS_CONTROL_RELEASED and GET_CONTROL_NORMAL:
+	// the natives that read a control, which ask every action the control reads from.
+	constexpr uint64_t ControlReadNatives[] = {
+		0x6A8DA5B50C5DE432, 0xE224B6D0A7FBE8EF, 0x62C7BE19AF06BFDA, ControlReleasedNative, 0xACD84A9C13C36472,
+	};
+
 	// An absent armour slot reads -1 and ignores writes.
 	constexpr int PedArmourSlotCount = 6;
 
@@ -157,6 +166,8 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 	uint32_t slotCount = 0;
 	Pointer pointers[MaxPointers];
 	int pointerCount = 0;
+	int controlSlot = -1;
+	uint32_t control = 0;
 
 	for ( uint32_t i = 0; i < mapping.stepCount; i++ ) {
 
@@ -210,7 +221,8 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 				break;
 
 			case ArgumentKind::Control: {
-				const uint32_t control = static_cast<uint32_t>( argument( index ) );
+				control = static_cast<uint32_t>( argument( index ) );
+				controlSlot = static_cast<int>( slotCount );
 				slots[slotCount++] = WidenHash( control < static_cast<uint32_t>( g_controlActionCount ) ? g_controlActions[control] : control );
 				break;
 			}
@@ -254,6 +266,21 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 	std::fill_n( slots + slotCount, MaxResultSlots, 0 );
 	NativeFrame frame = { slots, slots + slotCount, slotCount, 0 };
 	native.handler( &frame );
+
+	// A control read also asks the control's other actions, until one answers differently from an idle control.
+	if ( controlSlot >= 0 && std::ranges::find( ControlReadNatives, mapping.hashVI ) != std::end( ControlReadNatives ) ) {
+
+		const uint64_t idle = mapping.hashVI == ControlReleasedNative ? 1 : 0;
+		const ControlAlternate * const end = g_controlAlternates + g_controlAlternateCount;
+		const ControlAlternate * alternate = std::lower_bound( g_controlAlternates, end, control, []( const ControlAlternate & entry, uint32_t value ) { return entry.control < value; } );
+
+		for ( ; alternate != end && alternate->control == control && ( slots[slotCount] & 0xFFFFFFFF ) == idle; ++alternate ) {
+			slots[controlSlot] = WidenHash( alternate->action );
+			std::fill_n( slots + slotCount, MaxResultSlots, 0 );
+			frame = { slots, slots + slotCount, slotCount, 0 };
+			native.handler( &frame );
+		}
+	}
 
 	for ( int i = 0; i < pointerCount; i++ ) {
 
