@@ -74,6 +74,19 @@ EntityReference VScriptCompat::GetPlayerPed( uint64_t player ) const {
 
 uint64_t * VScriptCompat::InvokeComposite( Composite composite, NativeContext & context ) {
 
+	switch ( composite ) {
+
+		case Composite::ClosestVehicleNode:
+		case Composite::ClosestVehicleNodeWithHeading:
+		case Composite::GroundZ:
+		case Composite::RandomInt:
+		case Composite::RandomFloat:
+			return InvokeWorld( composite, context );
+
+		default:
+			break;
+	}
+
 	const uint64_t * const pushed = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
 	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
 
@@ -158,7 +171,7 @@ uint64_t * VScriptCompat::InvokeComposite( Composite composite, NativeContext & 
 			spread( total() + static_cast<float>( amount ) );
 			break;
 
-		case Composite::None:
+		default:
 			break;
 	}
 

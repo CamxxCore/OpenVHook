@@ -25,6 +25,10 @@ namespace {
 	// VI's search of its input action table by hash: lea rdx, [table] at +4, cmp rax, count at +0x18.
 	constexpr const char * ActionTableSearch = "85 C9 74 ? 48 8D 15 ? ? ? ? 31 C0 39 0A 74 ? 48 FF C0 48 83 C2 04 48 3D ? ? ? ?";
 
+	constexpr uint64_t VehicleNodeIdNative = 0x58088992BEEB1557;
+	constexpr uint64_t VehicleNodePositionNative = 0xDB211E0471728D00;
+	constexpr uint64_t GroundZNative = 0x9CE61954D5D63565;
+
 	const NativeMapping * FindBySdkHash( uint64_t hash ) {
 
 		const NativeMapping * const end = g_nativeMappings + g_nativeMappingCount;
@@ -68,6 +72,11 @@ VScriptCompat::Composite VScriptCompat::FindComposite( uint64_t hash ) {
 		{ 0xCEA04D83135264CC, Composite::SetPedArmour },
 		{ 0x5BA652A0CD14DF2F, Composite::AddArmourToPed },
 		{ 0x5F4B6931816E599B, Composite::DisableAllControls },
+		{ 0xE50E52416CCF948B, Composite::ClosestVehicleNode },
+		{ 0x80CA6A8B6C094CC4, Composite::ClosestVehicleNodeWithHeading },
+		{ 0xC906A7DAB05C8D2B, Composite::GroundZ },
+		{ 0xD53343AA4FB7DD28, Composite::RandomInt },
+		{ 0x313CE5879CEB6FCD, Composite::RandomFloat },
 	};
 
 	const CompositeNative * found = FindInRow( hash, []( uint64_t candidate ) -> const CompositeNative * {
@@ -102,6 +111,39 @@ void VScriptCompat::Attach( TitleRuntimeVI & runtime ) {
 	}
 }
 
+bool VScriptCompat::BindComposite( Composite composite ) {
+
+	switch ( composite ) {
+
+		case Composite::GetPedArmour:
+		case Composite::SetPedArmour:
+		case Composite::AddArmourToPed:
+			m_armourSlot = Handler( PedArmourSlotNative );
+			m_armourSlotMax = Handler( PedArmourSlotMaxNative );
+			m_setArmourSlot = Handler( SetPedArmourSlotNative );
+			return m_armourSlot && m_armourSlotMax && m_setArmourSlot;
+
+		case Composite::ClosestVehicleNode:
+		case Composite::ClosestVehicleNodeWithHeading:
+			m_vehicleNodeId = Handler( VehicleNodeIdNative );
+			m_vehicleNodePosition = Handler( VehicleNodePositionNative );
+			return m_vehicleNodeId && m_vehicleNodePosition;
+
+		case Composite::GroundZ:
+			m_groundZ = Handler( GroundZNative );
+			return m_groundZ != nullptr;
+
+		case Composite::RandomInt:
+		case Composite::RandomFloat:
+			return true;
+
+		default:
+			break;
+	}
+
+	return false;
+}
+
 // Asked only for hashes Grand Theft Auto VI has no handler for, which are taken for Grand Theft Auto V natives.
 const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 
@@ -132,16 +174,12 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 		native.composite = composite;
 		handler = reinterpret_cast<void *>( m_disableAction );
 	} else if ( composite != Composite::None ) {
-		m_armourSlot = Handler( PedArmourSlotNative );
-		m_armourSlotMax = Handler( PedArmourSlotMaxNative );
-		m_setArmourSlot = Handler( SetPedArmourSlotNative );
-		if ( !m_armourSlot || !m_armourSlotMax || !m_setArmourSlot ) {
+		if ( !BindComposite( composite ) ) {
 			LOG_WARNING( "Native %llX is composed of natives this build lacks; calls return zero", hash );
 			return nullptr;
 		}
 		native.kind = Kind::Composite;
 		native.composite = composite;
-		handler = reinterpret_cast<void *>( m_armourSlot );
 	} else {
 		const NativeMapping * mapping = FindMapping( hash );
 		if ( mapping == nullptr ) {

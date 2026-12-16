@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -99,6 +99,7 @@
     <ClCompile Include="Input\InputHook.cpp" />
     <ClCompile Include="Compat\EntityCreation.cpp" />
     <ClCompile Include="Compat\MappedNatives.cpp" />
+    <ClCompile Include="Compat\WorldNatives.cpp" />
     <ClCompile Include="Compat\NativeMappings.cpp" />
     <ClCompile Include="Compat\VCompat.cpp" />
     <ClCompile Include="Scripting\NativeRevisions.cpp" />

@@ -5,6 +5,7 @@
 
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 // Runs plugins built against the Grand Theft Auto V SDK on Grand Theft Auto VI: their natives that VI lacks are mapped,
@@ -40,6 +41,11 @@ private:
 		SetPedArmour,		// SET_PED_ARMOUR: the amount spread over the armour slots, each up to its maximum
 		AddArmourToPed,		// ADD_ARMOUR_TO_PED: SET_PED_ARMOUR to the current sum plus the amount
 		DisableAllControls,	// DISABLE_ALL_CONTROL_ACTIONS: DISABLE_CONTROL_ACTION for every action VI registers
+		ClosestVehicleNode,	// GET_NTH_CLOSEST_VEHICLE_NODE: the node's id, then its position
+		ClosestVehicleNodeWithHeading,	// GET_NTH_CLOSEST_VEHICLE_NODE_WITH_HEADING: the same, with the id's heading and lanes
+		GroundZ,			// GET_GROUND_Z_FOR_3D_COORD: the ground height of GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD
+		RandomInt,			// GET_RANDOM_INT_IN_RANGE: no counterpart, drawn here
+		RandomFloat,		// GET_RANDOM_FLOAT_IN_RANGE: no counterpart, drawn here
 	};
 
 	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle };
@@ -62,7 +68,13 @@ private:
 	// Grand Theft Auto V native returns them.
 	uint64_t *				InvokeMapped( const Native & native, NativeContext & context );
 	uint64_t *				InvokeComposite( Composite composite, NativeContext & context );
+	uint64_t *				InvokeWorld( Composite composite, NativeContext & context );
+
+	// Finds the natives the composite calls; false when the build lacks one.
+	bool					BindComposite( Composite composite );
 	uint64_t *				InvokeCreation( bool vehicle, NativeContext & context );
+
+	uint64_t				SubstituteModel( bool vehicle, uint64_t model );
 
 	// The handle of the entity made, 0 when none was.
 	int						CreateEntity( bool vehicle, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading );
@@ -93,9 +105,17 @@ private:
 	rage::six::NativeHandlerFunction				m_armourSlotMax = nullptr;
 	rage::six::NativeHandlerFunction				m_setArmourSlot = nullptr;
 
+	// GET_NTH_CLOSEST_VEHICLE_NODE_ID_WITH_HEADING, GET_VEHICLE_NODE_POSITION and GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD.
+	rage::six::NativeHandlerFunction				m_vehicleNodeId = nullptr;
+	rage::six::NativeHandlerFunction				m_vehicleNodePosition = nullptr;
+	rage::six::NativeHandlerFunction				m_groundZ = nullptr;
+
 	std::unordered_map<uint64_t, Native>			m_natives;
 
 	std::vector<EntityReference>					m_references;
 	std::map<std::pair<uint64_t, uint64_t>, int>	m_handles;
 	std::unordered_map<uint32_t, uint64_t>			m_wideHashes;
+
+	// The models already reported as replaced.
+	std::unordered_set<uint64_t>					m_substitutedModels;
 };

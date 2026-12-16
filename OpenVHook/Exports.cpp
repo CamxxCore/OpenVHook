@@ -172,6 +172,11 @@ DLL_EXPORT void presentCallbackUnregister(PresentCallback cb)
 	ScriptEngine::Get().GetOverlay().RemoveCallback(cb);
 }
 
+extern "C" OPENVHOOK_API void OpenVHook_SetThreadWait( void ( *wait )( uint32_t milliseconds ) ) {
+
+	ScriptManager::SetThreadWait( wait );
+}
+
 extern "C" OPENVHOOK_API BOOL OpenVHook_GetGameInfo( OpenVHookGameInfo * info ) {
 
 	using namespace Utility;

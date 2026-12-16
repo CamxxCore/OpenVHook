@@ -36,3 +36,8 @@ struct OpenVHookGameInfo {
 
 // FALSE until the title has been identified.
 extern "C" OPENVHOOK_API BOOL OpenVHook_GetGameInfo( OpenVHookGameInfo * info );
+
+// For a plugin that calls natives on threads of its own while its script fiber is blocked. A native that needs the
+// game to advance calls the function on such a thread; it returns on that thread once the game ran for at least the
+// given milliseconds. Null removes it.
+extern "C" OPENVHOOK_API void OpenVHook_SetThreadWait( void ( *wait )( uint32_t milliseconds ) );

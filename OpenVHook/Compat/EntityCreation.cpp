@@ -3,6 +3,7 @@
 #include "..\Utility\Log.h"
 
 #include <cstring>
+#include <random>
 
 using namespace Utility;
 using namespace rage::six;
@@ -21,6 +22,11 @@ namespace {
 	const uint32_t EntityScriptHeap = 2;
 	const int TaskFinished = 5;
 	const uint64_t CreationTimeoutMs = 15000;
+
+	// IS_MODEL_VALID and GET_ENTITY_MODEL.
+	const uint64_t ModelValidNative = 0xF848F103C6D37271;
+	const uint64_t EntityModelNative = 0x6DEF2C9A2589560C;
+	const int MaxModelCandidates = 64;
 
 	// A task keeps its status in the byte at +0x12 and its result, an entity reference, at +0x28.
 	bool ReadTask( uint64_t task, int * status, uint64_t * reference ) {
@@ -48,12 +54,69 @@ uint64_t * VScriptCompat::InvokeCreation( bool vehicle, NativeContext & context 
 		arguments[i] = pushed[first + i];
 	}
 
-	const int handle = CreateEntity( vehicle, WidenHash( static_cast<uint32_t>( arguments[0] ) ),
+	const int handle = CreateEntity( vehicle, SubstituteModel( vehicle, WidenHash( static_cast<uint32_t>( arguments[0] ) ) ),
 		( arguments[1] & 0xFFFFFFFF ) | ( arguments[2] << 32 ), arguments[3] & 0xFFFFFFFF, arguments[4] & 0xFFFFFFFF );
 
 	context.ClearResult();
 	*reinterpret_cast<uint64_t *>( context.GetResultPointer() ) = static_cast<uint32_t>( handle );
 	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+}
+
+// Grand Theft Auto V's models are not in Grand Theft Auto VI. One it lacks is replaced by the model of an entity of
+// the same kind that is in the world, which is loaded; the player's own model is the last choice.
+uint64_t VScriptCompat::SubstituteModel( bool vehicle, uint64_t model ) {
+
+	const NativeHandlerFunction isValid = Handler( ModelValidNative );
+	const NativeHandlerFunction entityModel = Handler( EntityModelNative );
+	if ( !isValid || !entityModel ) {
+		return model;
+	}
+
+	uint64_t validSlots[1 + 4] = { model };
+	NativeFrame validFrame = { validSlots, validSlots + 1, 1, 0 };
+	isValid( &validFrame );
+	if ( validSlots[1] & 0xFF ) {
+		return model;
+	}
+
+	int handles[MaxModelCandidates];
+	const int count = GetEntities( vehicle ? EntityKind::Vehicle : EntityKind::Ped, handles, MaxModelCandidates );
+	const EntityReference player = GetPlayerPed( 0 );
+	uint64_t candidates[MaxModelCandidates];
+	int candidateCount = 0;
+	uint64_t playerModel = 0;
+
+	for ( int i = 0; i < count; i++ ) {
+
+		const EntityReference reference = GetReference( handles[i] );
+		uint64_t slots[2 + 4] = { reference.lo, reference.hi };
+		NativeFrame frame = { slots, slots + 2, 2, 0 };
+		entityModel( &frame );
+
+		if ( slots[2] == 0 ) {
+			continue;
+		}
+		if ( reference.lo == player.lo && reference.hi == player.hi ) {
+			playerModel = slots[2];
+		} else {
+			candidates[candidateCount++] = slots[2];
+		}
+	}
+
+	if ( candidateCount == 0 && playerModel != 0 ) {
+		candidates[candidateCount++] = playerModel;
+	}
+	if ( candidateCount == 0 ) {
+		LOG_WARNING( "Entity creation: model %llX is not in this game and the world has no %s to take a model from", model, vehicle ? "vehicle" : "ped" );
+		return model;
+	}
+
+	static std::mt19937 generator( std::random_device{}() );
+	const uint64_t substitute = candidates[std::uniform_int_distribution<int>( 0, candidateCount - 1 )( generator )];
+	if ( m_substitutedModels.insert( model ).second ) {
+		LOG_WARNING( "Entity creation: model %llX is not in this game; its %s are created from the models of ones in the world (this one from %llX)", model, vehicle ? "vehicles" : "peds", substitute );
+	}
+	return substitute;
 }
 
 int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading ) {
@@ -62,7 +125,10 @@ int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t position
 	ActiveThreadHolder * vm = nullptr;
 	ScriptHostTask * host = m_runtime->CurrentTask( vm );
 	uint32_t owner = 0;
-	if ( !host || host->pin[0] || !functions.ReadOwningScript( &owner ) || !owner ) return 0;
+	if ( !host || host->pin[0] || !functions.ReadOwningScript( &owner ) || !owner ) {
+		LOG_WARNING( "Entity creation: no script host to create from (host %p, pinned %u, owning script %u, VM %p, active script %u, thread %lu)", host, host ? host->pin[0] : 0, owner, vm, vm && vm->activeThread ? vm->activeThread->id : 0, GetCurrentThreadId() );
+		return 0;
+	}
 
 	void * program = vm->activeThread->program;
 	const auto code = *reinterpret_cast<const uint8_t * const *>( static_cast<const char *>( program ) + 0xE8 );
@@ -93,6 +159,7 @@ int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t position
 			}
 			if ( status == TaskFinished ) {
 				handle = GetHandle( { reference[0], reference[1] } );
+				if ( !handle ) LOG_WARNING( "Entity creation: the game made no %s for model %llX", vehicle ? "vehicle" : "ped", model );
 				break;
 			}
 			if ( GetTickCount64() >= deadline ) {

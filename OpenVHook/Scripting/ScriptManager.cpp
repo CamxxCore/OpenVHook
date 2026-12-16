@@ -7,6 +7,7 @@
 #include "..\Input\InputHook.h"
 
 #include <algorithm>
+#include <atomic>
 
 using namespace Utility;
 
@@ -328,7 +329,25 @@ void ScriptManager::RemoveScript( HMODULE module ) {
 	m_scriptsChanged = true;
 }
 
+static std::atomic<void ( * )( uint32_t )> g_threadWait;
+
+void ScriptManager::SetThreadWait( void ( *wait )( uint32_t time ) ) {
+
+	g_threadWait = wait;
+}
+
 void ScriptManager::Wait( uint32_t time ) {
+
+	// A plugin thread can carry the game thread's thread-local storage, so the thread itself says whether it can
+	// switch fibers.
+	if ( !IsThreadAFiber() ) {
+		if ( const auto wait = g_threadWait.load() ) {
+			wait( time );
+		} else {
+			Sleep( time );
+		}
+		return;
+	}
 
 	// Off a script fiber there is nothing to yield to, so the calling thread waits instead.
 	if ( g_currentScript == nullptr ) {

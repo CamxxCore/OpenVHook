@@ -85,6 +85,9 @@ public:
 
 	// Puts the calling script to sleep for that long; MAXDWORD for good.
 	static void				Wait( uint32_t time );
+
+	// The way Wait lets the game run when it is called on a thread that is not a script fiber; null for none.
+	static void				SetThreadWait( void ( *wait )( uint32_t time ) );
 };
 
 extern ScriptManager	g_scriptManager;

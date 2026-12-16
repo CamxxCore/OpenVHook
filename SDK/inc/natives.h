@@ -896,7 +896,7 @@ namespace MISC {
 	static int GET_FRAME_COUNT() { return invoke<int>( 0x030EFF3E882056A7 ); } // 0x030EFF3E882056A7
 	static float GET_FRAME_TIME() { return invoke<float>( 0xEB31C3C7A18DFDD6 ); } // 0xEB31C3C7A18DFDD6
 	static int GET_GAME_TIMER() { return invoke<int>( 0x582C0998B0981713 ); } // 0x582C0998B0981713
-	static BOOL GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD( Vector3 coords, Vector3* groundZ, Vector3* normal ) { return invoke<BOOL>( 0x9CE61954D5D63565, coords, groundZ, normal ); } // 0x9CE61954D5D63565
+	static BOOL GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD( Vector3 coords, float* groundZ, Vector3* normal ) { return invoke<BOOL>( 0x9CE61954D5D63565, coords, groundZ, normal ); } // 0x9CE61954D5D63565
 	static Hash GET_HASH_KEY( const char* string ) { return invoke<Hash>( 0x36D40BF6D8EA1B16, string ); } // 0x36D40BF6D8EA1B16
 	static float GET_HEADING_FROM_VECTOR_2D( float dx, float dy ) { return invoke<float>( 0x06D8E39DC72ADFD0, dx, dy ); } // 0x06D8E39DC72ADFD0
 	static BOOL GET_LINE_PLANE_INTERSECTION( Vector3 vec0, Vector3 vec1, Vector3 vec2, Vector3 vec3, float* p12 ) { return invoke<BOOL>( 0x3BD7DA745495FB31, vec0, vec1, vec2, vec3, p12 ); } // 0x3BD7DA745495FB31
@@ -1107,7 +1107,7 @@ namespace PATHFIND {
 	static BOOL GET_GPS_BLIP_ROUTE_FOUND() { return invoke<BOOL>( 0x41605FF979625534 ); } // 0x41605FF979625534
 	static int GET_GPS_BLIP_ROUTE_LENGTH() { return invoke<int>( 0x0A37557A444BA3C3 ); } // 0x0A37557A444BA3C3
 	static BOOL GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION( Vector3 coords, Vector3 desired, int nthClosest, int nodetype, Entity p10, int p11 ) { return invoke<BOOL>( 0x9F9D0EB5D053DCA5, coords, desired, nthClosest, nodetype, p10, p11 ); } // 0x9F9D0EB5D053DCA5
-	static int GET_NTH_CLOSEST_VEHICLE_NODE_ID_WITH_HEADING( Vector3 coords, int nthClosest, float* outHeading, int* outNumLanes, int nodeFlags, float zMeasureMult, BOOL b6 ) { return invoke<int>( 0x58088992BEEB1557, coords, nthClosest, outHeading, outNumLanes, nodeFlags, zMeasureMult, b6 ); } // 0x58088992BEEB1557
+	static int GET_NTH_CLOSEST_VEHICLE_NODE_ID_WITH_HEADING( Vector3 coords, int nthClosest, float* outHeading, int* outNumLanes, int nodeFlags ) { return invoke<int>( 0x58088992BEEB1557, coords, nthClosest, outHeading, outNumLanes, nodeFlags ); } // 0x58088992BEEB1557
 	static BOOL GET_POSITION_BY_SIDE_OF_ROAD( Vector3 coords, int p3, Vector3* outPosition ) { return invoke<BOOL>( 0x737FF61BE90B904E, coords, p3, outPosition ); } // 0x737FF61BE90B904E
 	static BOOL GET_RANDOM_VEHICLE_NODE( Vector3 coords, float radius, BOOL p4, BOOL p5, BOOL p6, Vector3* outPosition, int* nodeId ) { return invoke<BOOL>( 0xBF48C5826C1F247B, coords, radius, p4, p5, p6, outPosition, nodeId ); } // 0xBF48C5826C1F247B
 	static BOOL GET_SAFE_COORD_FOR_PED( Vector3 coords, BOOL onGround, Vector3* outPosition, int flags ) { return invoke<BOOL>( 0x75BE663549E37178, coords, onGround, outPosition, flags ); } // 0x75BE663549E37178
@@ -1142,7 +1142,7 @@ namespace PATHFIND {
 }
 
 namespace PED {
-	static BOOL ADD_RELATIONSHIP_GROUP( int name, Hash* groupHash ) { return invoke<BOOL>( 0xD6A6DBC9C781CF9A, name, groupHash ); } // 0xD6A6DBC9C781CF9A
+	static BOOL ADD_RELATIONSHIP_GROUP( Hash32 name, Hash32* groupHash ) { return invoke<BOOL>( 0xD6A6DBC9C781CF9A, name, groupHash ); } // 0xD6A6DBC9C781CF9A
 	static void APPLY_DAMAGE_TO_PED( Ped ped, int damageAmount, int p2, Entity entity3, BOOL p3, Hash weaponType ) { invoke<Void>( 0x29C0E72B968EA831, ped, damageAmount, p2, entity3, p3, weaponType ); } // 0x29C0E72B968EA831
 	static void APPLY_PED_BLOOD_DAMAGE_BY_ZONE( Ped ped, float p1, float p2, float p3, float p4 ) { invoke<Void>( 0x4D5D9DF525455468, ped, p1, p2, p3, p4 ); } // 0x4D5D9DF525455468
 	static void APPLY_PED_DAMAGE_PACK( Ped ped, Hash damagePackHash, float damage, float mult ) { invoke<Void>( 0x7734F6C0B9206E78, ped, damagePackHash, damage, mult ); } // 0x7734F6C0B9206E78
@@ -1743,15 +1743,15 @@ namespace STATS {
 namespace STREAMING {
 	static void CLEAR_FOCUS() { invoke<Void>( 0x1B6C104179335083 ); } // 0x1B6C104179335083
 	static void CLEAR_HD_AREA() { invoke<Void>( 0xB1AD8D7227C4DDBC ); } // 0xB1AD8D7227C4DDBC
-	static BOOL DOES_ANIM_DICT_EXIST( int animDict ) { return invoke<BOOL>( 0xF280EAF2AC80BB34, animDict ); } // 0xF280EAF2AC80BB34
+	static BOOL DOES_ANIM_DICT_EXIST( Hash32 animDict ) { return invoke<BOOL>( 0xF280EAF2AC80BB34, animDict ); } // 0xF280EAF2AC80BB34
 	static Hash GET_IDEAL_PLAYER_SWITCH_TYPE( Vector3 vec0, Vector3 vec1 ) { return invoke<Hash>( 0xD301044DAD16B74D, vec0, vec1 ); } // 0xD301044DAD16B74D Grand Theft Auto V native, by hash
 	static Hash GET_NUMBER_OF_STREAMING_REQUESTS() { return invoke<Hash>( 0x5E5F5D677AF55278 ); } // 0x5E5F5D677AF55278
 	static int GET_PLAYER_SHORT_SWITCH_STATE() { return invoke<int>( 0x619D2A7C39F89B95 ); } // 0x619D2A7C39F89B95 Grand Theft Auto V native, by hash
 	static int GET_PLAYER_SWITCH_STATE() { return invoke<int>( 0xF138ABC713B17A4C ); } // 0xF138ABC713B17A4C Grand Theft Auto V native, by hash
 	static int GET_PLAYER_SWITCH_TYPE() { return invoke<int>( 0x749C90C786F9A031 ); } // 0x749C90C786F9A031 Grand Theft Auto V native, by hash
-	static BOOL HAS_ANIM_DICT_LOADED( int animDict ) { return invoke<BOOL>( 0xFF64BF35D8009017, animDict ); } // 0xFF64BF35D8009017
+	static BOOL HAS_ANIM_DICT_LOADED( Hash32 animDict ) { return invoke<BOOL>( 0xFF64BF35D8009017, animDict ); } // 0xFF64BF35D8009017
 	static BOOL HAS_ANIM_SET_LOADED( int animSet ) { return invoke<BOOL>( 0xAA54B6477A470FBA, animSet ); } // 0xAA54B6477A470FBA
-	static BOOL HAS_CLIP_SET_LOADED( int clipSet ) { return invoke<BOOL>( 0x25E33C4DE0DC2949, clipSet ); } // 0x25E33C4DE0DC2949
+	static BOOL HAS_CLIP_SET_LOADED( Hash32 clipSet ) { return invoke<BOOL>( 0x25E33C4DE0DC2949, clipSet ); } // 0x25E33C4DE0DC2949
 	static BOOL HAS_COLLISION_FOR_MODEL_LOADED( Hash model, Ped ped1 ) { return invoke<BOOL>( 0xAF22F749C8DEC91C, model, ped1 ); } // 0xAF22F749C8DEC91C
 	static BOOL HAS_MODEL_LOADED( Hash model ) { return invoke<BOOL>( 0x622A2E49ED7C4747, model ); } // 0x622A2E49ED7C4747
 	static BOOL HAS_NAMED_PTFX_ASSET_LOADED( Hash fxNameHash ) { return invoke<BOOL>( 0x6EC70A299A448D0D, fxNameHash ); } // 0x6EC70A299A448D0D
@@ -1769,14 +1769,14 @@ namespace STREAMING {
 	static BOOL NEW_LOAD_SCENE_START_SPHERE( Vector3 coords, float radius, int p4 ) { return invoke<BOOL>( 0x40D0E830AEC0755A, coords, radius, p4 ); } // 0x40D0E830AEC0755A
 	static void NEW_LOAD_SCENE_STOP() { invoke<Void>( 0x63C1863CA574FEE6 ); } // 0x63C1863CA574FEE6
 	static void OVERRIDE_LODSCALE_THIS_FRAME( float f0 ) { invoke<Void>( 0x903D65451CCA559A, f0 ); } // 0x903D65451CCA559A Grand Theft Auto V _0xA76359FC80B2438E, by hash
-	static void REMOVE_ANIM_DICT( int animDict ) { invoke<Void>( 0xAC5CC2B9B89CEBAF, animDict ); } // 0xAC5CC2B9B89CEBAF
+	static void REMOVE_ANIM_DICT( Hash32 animDict ) { invoke<Void>( 0xAC5CC2B9B89CEBAF, animDict ); } // 0xAC5CC2B9B89CEBAF
 	static void REMOVE_ANIM_SET( int animSet ) { invoke<Void>( 0x8FBDCB9F60CB7219, animSet ); } // 0x8FBDCB9F60CB7219
-	static void REMOVE_CLIP_SET( int clipSet ) { invoke<Void>( 0x1183290F7E805E4E, clipSet ); } // 0x1183290F7E805E4E
+	static void REMOVE_CLIP_SET( Hash32 clipSet ) { invoke<Void>( 0x1183290F7E805E4E, clipSet ); } // 0x1183290F7E805E4E
 	static void REMOVE_IPL( const char* iplName ) { invoke<Void>( 0x4BFEB469A5C1A308, iplName ); } // 0x4BFEB469A5C1A308
 	static void REMOVE_NAMED_PTFX_ASSET( Hash fxNameHash ) { invoke<Void>( 0x61E37E5D0DF7997D, fxNameHash ); } // 0x61E37E5D0DF7997D was _REMOVE_NAMED_PTFX_ASSET
 	static void REQUEST_ADDITIONAL_COLLISION_AT_COORD( Vector3 coords ) { invoke<Void>( 0xAF2E76B07C5728E9, coords ); } // 0xAF2E76B07C5728E9
-	static void REQUEST_ANIM_DICT( int animDict ) { invoke<Void>( 0xCDE06B4B579D5D52, animDict ); } // 0xCDE06B4B579D5D52
-	static void REQUEST_CLIP_SET( int clipSet ) { invoke<Void>( 0x857DFED91089EE4A, clipSet ); } // 0x857DFED91089EE4A
+	static void REQUEST_ANIM_DICT( Hash32 animDict ) { invoke<Void>( 0xCDE06B4B579D5D52, animDict ); } // 0xCDE06B4B579D5D52
+	static void REQUEST_CLIP_SET( Hash32 clipSet ) { invoke<Void>( 0x857DFED91089EE4A, clipSet ); } // 0x857DFED91089EE4A
 	static void REQUEST_COLLISION_AT_COORD( Vector3 coords ) { invoke<Void>( 0x9D5FCC36F5C8DF0E, coords ); } // 0x9D5FCC36F5C8DF0E
 	static void REQUEST_COLLISION_FOR_MODEL( Hash model ) { invoke<Void>( 0x8C866061FC2240D2, model ); } // 0x8C866061FC2240D2
 	static void REQUEST_IPL_HASH( Hash iplHash ) { invoke<Void>( 0x85651925A68983A5, iplHash ); } // 0x85651925A68983A5
@@ -4183,10 +4183,10 @@ namespace AI {
 	static void TASK_LOOK_AT_COORD( Entity entity, float x, float y, float z, float duration, Any p5, Any p6 ) { invoke<Void>( 0x6FA46612594F7973, entity, x, y, z, duration, p5, p6 ); } // 0x6FA46612594F7973 0x7B784DD8
 	static void TASK_LOOK_AT_ENTITY( Ped pedHandle, Entity lookAt, int duration, int unknown1, int unknown2 ) { invoke<Void>( 0x69F4BE8C8CC4796C, pedHandle, lookAt, duration, unknown1, unknown2 ); } // 0x69F4BE8C8CC4796C 0x991D6619
 	static void TASK_CLEAR_LOOK_AT( Ped playerPed ) { invoke<Void>( 0x0F804F1DB19B9689, playerPed ); } // 0x0F804F1DB19B9689 0x60EB4054
-	static void OPEN_SEQUENCE_TASK( Object* taskSequence ) { invoke<Void>( 0xE8854A4326B9E12B, taskSequence ); } // 0xE8854A4326B9E12B 0xABA6923E
-	static void CLOSE_SEQUENCE_TASK( Object taskSequence ) { invoke<Void>( 0x39E72BC99E6360CB, taskSequence ); } // 0x39E72BC99E6360CB 0x1A7CEBD0
-	static void TASK_PERFORM_SEQUENCE( Ped ped, Object taskSequence ) { invoke<Void>( 0x5ABA3986D90D8A3B, ped, taskSequence ); } // 0x5ABA3986D90D8A3B 0x4D9FBD11
-	static void CLEAR_SEQUENCE_TASK( Object* taskSequence ) { invoke<Void>( 0x3841422E9C488D8C, taskSequence ); } // 0x3841422E9C488D8C 0x47ED03CE
+	static void OPEN_SEQUENCE_TASK( int* taskSequence ) { invoke<Void>( 0xE8854A4326B9E12B, taskSequence ); } // 0xE8854A4326B9E12B 0xABA6923E
+	static void CLOSE_SEQUENCE_TASK( int taskSequence ) { invoke<Void>( 0x39E72BC99E6360CB, taskSequence ); } // 0x39E72BC99E6360CB 0x1A7CEBD0
+	static void TASK_PERFORM_SEQUENCE( Ped ped, int taskSequence ) { invoke<Void>( 0x5ABA3986D90D8A3B, ped, taskSequence ); } // 0x5ABA3986D90D8A3B 0x4D9FBD11
+	static void CLEAR_SEQUENCE_TASK( int* taskSequence ) { invoke<Void>( 0x3841422E9C488D8C, taskSequence ); } // 0x3841422E9C488D8C 0x47ED03CE
 	static void SET_SEQUENCE_TO_REPEAT( Object taskSequence, BOOL repeat ) { invoke<Void>( 0x58C70CF3A41E4AE7, taskSequence, repeat ); } // 0x58C70CF3A41E4AE7 0xCDDF1508
 	static int GET_SEQUENCE_PROGRESS( Ped ped ) { return invoke<int>( 0x00A9010CFE1E3533, ped ); } // 0x00A9010CFE1E3533 0xA3419909
 	static BOOL GET_IS_TASK_ACTIVE( Ped ped, int taskNumber ) { return invoke<BOOL>( 0xB0760331C7AA4155, ped, taskNumber ); } // 0xB0760331C7AA4155 0x86FDDF55
