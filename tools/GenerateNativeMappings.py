@@ -45,19 +45,20 @@ UNMAPPABLE = {"GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index"}
 
 # V menu navigation controls, read as pressed when any of these VI actions is. VI registers no cellphone actions (its
 # action table at 0x146191240), and which action a key drives follows VI's active control context: the arrow keys drive
-# the script pad in one and game_menu and frontend in another. The first action is the one a write (disable, enable,
-# set) goes to.
+# the script pad in one and frontend in another. VI's game_menu and frontend_nav arrows hold for one frame of a held
+# key and so read just-released while it is down; they are left out so a held arrow reads one press. The first action
+# is the one a write (disable, enable, set) goes to.
 CONTROL_ACTION_OVERRIDES = {
-    "INPUT_CELLPHONE_UP": ("INPUT_SCRIPT_PAD_UP", "INPUT_GAME_MENU_UP", "INPUT_FRONTEND_UP"),
-    "INPUT_CELLPHONE_DOWN": ("INPUT_SCRIPT_PAD_DOWN", "INPUT_GAME_MENU_DOWN", "INPUT_FRONTEND_DOWN"),
-    "INPUT_CELLPHONE_LEFT": ("INPUT_SCRIPT_PAD_LEFT", "INPUT_GAME_MENU_LEFT", "INPUT_FRONTEND_LEFT"),
-    "INPUT_CELLPHONE_RIGHT": ("INPUT_SCRIPT_PAD_RIGHT", "INPUT_GAME_MENU_RIGHT", "INPUT_FRONTEND_RIGHT"),
+    "INPUT_CELLPHONE_UP": ("INPUT_SCRIPT_PAD_UP", "INPUT_FRONTEND_UP"),
+    "INPUT_CELLPHONE_DOWN": ("INPUT_SCRIPT_PAD_DOWN", "INPUT_FRONTEND_DOWN"),
+    "INPUT_CELLPHONE_LEFT": ("INPUT_SCRIPT_PAD_LEFT", "INPUT_FRONTEND_LEFT"),
+    "INPUT_CELLPHONE_RIGHT": ("INPUT_SCRIPT_PAD_RIGHT", "INPUT_FRONTEND_RIGHT"),
     "INPUT_CELLPHONE_SELECT": ("INPUT_GAME_MENU_ACCEPT", "INPUT_FRONTEND_ACCEPT"),
     "INPUT_CELLPHONE_CANCEL": ("INPUT_GAME_MENU_CANCEL", "INPUT_FRONTEND_CANCEL"),
-    "INPUT_FRONTEND_UP": ("INPUT_FRONTEND_UP", "INPUT_GAME_MENU_UP", "INPUT_SCRIPT_PAD_UP"),
-    "INPUT_FRONTEND_DOWN": ("INPUT_FRONTEND_DOWN", "INPUT_GAME_MENU_DOWN", "INPUT_SCRIPT_PAD_DOWN"),
-    "INPUT_FRONTEND_LEFT": ("INPUT_FRONTEND_LEFT", "INPUT_GAME_MENU_LEFT", "INPUT_SCRIPT_PAD_LEFT"),
-    "INPUT_FRONTEND_RIGHT": ("INPUT_FRONTEND_RIGHT", "INPUT_GAME_MENU_RIGHT", "INPUT_SCRIPT_PAD_RIGHT"),
+    "INPUT_FRONTEND_UP": ("INPUT_FRONTEND_UP", "INPUT_SCRIPT_PAD_UP"),
+    "INPUT_FRONTEND_DOWN": ("INPUT_FRONTEND_DOWN", "INPUT_SCRIPT_PAD_DOWN"),
+    "INPUT_FRONTEND_LEFT": ("INPUT_FRONTEND_LEFT", "INPUT_SCRIPT_PAD_LEFT"),
+    "INPUT_FRONTEND_RIGHT": ("INPUT_FRONTEND_RIGHT", "INPUT_SCRIPT_PAD_RIGHT"),
     "INPUT_FRONTEND_ACCEPT": ("INPUT_FRONTEND_ACCEPT", "INPUT_GAME_MENU_ACCEPT"),
     "INPUT_FRONTEND_CANCEL": ("INPUT_FRONTEND_CANCEL", "INPUT_GAME_MENU_CANCEL"),
 }
