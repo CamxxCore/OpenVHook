@@ -185,11 +185,12 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
 	const auto argument = [=]( uint32_t index ) { return index < pushedCount ? pushed[index] : 0; };
 
-	// A pointer argument points the native at a converted copy, which is converted back after the call.
+	// A pointer argument points the native at a converted copy, which is converted back after the call. The copy is
+	// aligned for the 16-byte stores the engine writes vectors with.
 	struct Pointer {
 		ArgumentKind	kind;
 		void *			target;
-		uint64_t		value[2];
+		alignas( 16 ) uint64_t	value[2];
 	};
 
 	uint64_t slots[MaxSlots + MaxResultSlots];

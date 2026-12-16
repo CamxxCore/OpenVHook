@@ -62,8 +62,6 @@ CONTROL_ACTION_OVERRIDES = {
     "INPUT_FRONTEND_ACCEPT": ("INPUT_FRONTEND_ACCEPT", "INPUT_GAME_MENU_ACCEPT"),
     "INPUT_FRONTEND_CANCEL": ("INPUT_FRONTEND_CANCEL", "INPUT_GAME_MENU_CANCEL"),
 }
-# The last V arguments of these have no VI slot and the VI handler reads nothing in their place.
-TRAILING_DROPPED = {"TASK_GO_TO_ENTITY": 2}
 
 DECLARATION = re.compile(
     r"^\s*static\s+(.+?)\s*\b(\w+)\(\s*(.*?)\s*\)\s*\{.*?invoke<\s*[\w\*\s]+?\s*>\(\s*(0x[0-9A-Fa-f]+)")
@@ -403,8 +401,7 @@ def main():
         renamed = target["name"] != native["name"]
         result = match_result(native["result"], target["result"])
         # Only a declaration with a struct is written from the native's handler, so only its names place an argument.
-        v_params = native["params"][:len(native["params"]) - TRAILING_DROPPED.get(native["name"], 0)]
-        aligned = (align_named if target["structs"] else align)(v_params, target["params"])
+        aligned = (align_named if target["structs"] else align)(native["params"], target["params"])
         moved = False
         if aligned is None:
             aligned = reorder_by_name(native["params"], target["params"])
