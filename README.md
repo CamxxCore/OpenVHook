@@ -74,3 +74,9 @@ Make sure to include **OpenVHook.log** and **asiloader.log**, which are written 
 [FiveM](https://fivem.net/) For their hashmap and patterns.
 
 [Alexander Blade](http://www.dev-c.com/) For the ScriptHookV SDK files which can also be used with OpenVHook.
+
+ScriptHook VI NativeDB (`modpapi/scripthook-vi`, commit `505c54a`) For Grand Theft Auto VI native names and argument types, used in `SDK/inc/natives.h` and `examples/NativeTrainer/natives.h` with changes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+[OnlyMoisties/gta6-native-db](https://github.com/OnlyMoisties/gta6-native-db) by XeMo For Grand Theft Auto VI native names.
+
+VISE by letilav0 and [ViceHook](https://github.com/0x000NULL/vicehook) by Ethan Aldrich, both MIT, For the name of `_BLIP_SET_TEXT_BY_HASH`.

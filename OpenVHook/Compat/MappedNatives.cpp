@@ -1,3 +1,4 @@
+#include "Angles.h"
 #include "VCompat.h"
 
 #include <algorithm>
@@ -228,6 +229,19 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 				slots[slotCount++] = ScaleFloatSlot( argument( index ), 0.001f );
 				break;
 
+			case ArgumentKind::Radians:
+				slots[slotCount++] = RadiansSlot( argument( index ) );
+				break;
+
+			case ArgumentKind::TaskHeading:
+				slots[slotCount++] = TaskHeadingSlot( argument( index ) );
+				break;
+
+			case ArgumentKind::RadiansVector:
+				slots[slotCount++] = PackVectorXY( RadiansSlot( argument( index ) ), RadiansSlot( argument( index + 1 ) ) );
+				slots[slotCount++] = RadiansSlot( argument( index + 2 ) );
+				break;
+
 			case ArgumentKind::Entity: {
 				const EntityReference reference = GetReference( static_cast<int>( argument( index ) ) );
 				slots[slotCount++] = reference.lo;
@@ -264,7 +278,8 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 
 			case ArgumentKind::EntityPointer:
 			case ArgumentKind::VectorPointer:
-			case ArgumentKind::HashPointer: {
+			case ArgumentKind::HashPointer:
+			case ArgumentKind::HeadingPointer: {
 
 				void * const target = reinterpret_cast<void *>( argument( index ) );
 				if ( target == nullptr ) {
@@ -284,6 +299,8 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 					const uint64_t * vector = static_cast<uint64_t *>( target );
 					pointer.value[0] = PackVectorXY( vector[0], vector[1] );
 					pointer.value[1] = vector[2] & 0xFFFFFFFF;
+				} else if ( kind == ArgumentKind::HeadingPointer ) {
+					pointer.value[0] = 0;
 				} else {
 					pointer.value[0] = WidenHash( *static_cast<uint32_t *>( target ) );
 				}
@@ -349,6 +366,10 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 			vector[0] = pointer.value[0] & 0xFFFFFFFF;
 			vector[1] = pointer.value[0] >> 32;
 			vector[2] = pointer.value[1] & 0xFFFFFFFF;
+		} else if ( pointer.kind == ArgumentKind::HeadingPointer ) {
+			float heading;
+			std::memcpy( &heading, pointer.value, sizeof( heading ) );
+			*static_cast<float *>( pointer.target ) = HeadingDegrees( heading );
 		} else {
 			*static_cast<uint32_t *>( pointer.target ) = NarrowHash( pointer.value[0] );
 		}
@@ -381,6 +402,25 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 
 		case ResultKind::Thousandfold:
 			results[0] = ScaleFloatSlot( produced[0], 1000.0f );
+			break;
+
+		case ResultKind::Degrees:
+			results[0] = ScaleFloatSlot( produced[0], DegreesPerRadian );
+			break;
+
+		case ResultKind::Heading: {
+			float heading;
+			std::memcpy( &heading, produced, sizeof( heading ) );
+			heading = HeadingDegrees( heading );
+			results[0] = 0;
+			std::memcpy( results, &heading, sizeof( heading ) );
+			break;
+		}
+
+		case ResultKind::DegreesVector:
+			results[0] = ScaleFloatSlot( produced[0], DegreesPerRadian );
+			results[1] = ScaleFloatSlot( produced[0] >> 32, DegreesPerRadian );
+			results[2] = ScaleFloatSlot( produced[1], DegreesPerRadian );
 			break;
 	}
 

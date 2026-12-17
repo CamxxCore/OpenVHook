@@ -1,7 +1,10 @@
 // Standalone Windows test. Link the production objects except ScriptEngine_VI, ScriptEngine,
 // OpenVHook and Exports. The engine calls and TLS accessor below stand in for the title.
 #include "../OpenVHook/Scripting/ScriptEngine_VI.cpp"
+#include "../OpenVHook/Compat/VCompat.h"
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 
 ScriptEngine & ScriptEngine::Get() {
@@ -22,6 +25,108 @@ struct ScriptHostTests {
 	static inline int first, second, stock, releases, lookups, starts;
 	static inline int leaves, faults, faultHandle = -1;
 	static inline uint8_t nativeLock[0x20]{};
+
+	static constexpr float QuarterTurn = 1.5707964f;
+	static inline uint64_t mappedArgs[16]{};
+	static inline float mappedResults[4]{};
+
+	// Keeps the slots a mapped native gets and gives it mappedResults.
+	static void RecordMapped( rage::six::NativeFrame * frame ) {
+		memcpy( mappedArgs, frame->args, frame->argCount * sizeof( uint64_t ) );
+		memcpy( frame->results, mappedResults, sizeof( mappedResults ) );
+	}
+
+	static void WriteHeading( rage::six::NativeFrame * frame ) {
+		**reinterpret_cast<float **>( static_cast<uint64_t *>( frame->args ) + 3 ) = -1.5707964f;
+	}
+
+	static bool Near( float value, float expected ) {
+		return std::fabs( value - expected ) < 0.001f;
+	}
+
+	static float Float( uint64_t slot ) {
+		float value;
+		memcpy( &value, &slot, sizeof( value ) );
+		return value;
+	}
+
+	static NativeContext & CallMapped( NativeContext & context, uint64_t hash, rage::six::NativeHandlerFunction handler = RecordMapped ) {
+		VScriptCompat::Native native{};
+		native.mapping = VScriptCompat::FindMapping( hash );
+		assert( native.mapping );
+		native.handler = handler;
+		static_cast<VScriptCompat *>( ScriptExtension::Installed() )->InvokeMapped( native, context );
+		return context;
+	}
+
+	// Grand Theft Auto V scripts use degrees and the title's natives radians.
+	static void Angles() {
+
+		for ( auto [radians, degrees] : { std::pair{ 0.0f, 0.0f }, { 1.5707964f, 90.0f }, { -1.5707964f, 270.0f }, { 3.1415927f, 180.0f } } ) {
+			NativeContext context;
+			context.Push( 0.0f );
+			context.Push( 1.0f );
+			mappedResults[0] = radians;
+			assert( Near( CallMapped( context, 0x2FFB6B224F4B2926 ).GetResult<float>(), degrees ) );	// GET_HEADING_FROM_VECTOR_2D
+		}
+
+		// A pitch keeps its sign.
+		NativeContext pitch;
+		mappedResults[0] = -0.5235988f;
+		assert( Near( CallMapped( pitch, 0x3A6867B4845BEDA2 ).GetResult<float>(), -30.0f ) );	// GET_GAMEPLAY_CAM_RELATIVE_PITCH
+
+		NativeContext rotation;
+		rotation.Push( 2 );
+		mappedResults[0] = 0.5235988f;
+		mappedResults[1] = -0.5235988f;
+		mappedResults[2] = 3.1415927f;
+		const float * vector = reinterpret_cast<const float *>( CallMapped( rotation, 0x837765A25378F0BB ).GetResultPointer() );	// GET_GAMEPLAY_CAM_ROT
+		assert( Near( vector[0], 30.0f ) && Near( vector[2], -30.0f ) && Near( vector[4], 180.0f ) );
+
+		NativeContext camera;
+		camera.Push( 7 );
+		for ( float angle : { 90.0f, -90.0f, 180.0f } ) camera.Push( angle );
+		camera.Push( 2 );
+		CallMapped( camera, 0x85973643155D0B07 );	// SET_CAM_ROT
+		assert( mappedArgs[0] == 7 && Near( Float( mappedArgs[1] ), 1.5707964f ) && Near( Float( mappedArgs[1] >> 32 ), -1.5707964f ) );
+		assert( Near( Float( mappedArgs[2] ), 3.1415927f ) && mappedArgs[3] == 2 );
+
+		NativeContext spun;
+		spun.Push( 7 );
+		for ( float angle : { 0.0f, 0.0f, 40320.0f } ) spun.Push( angle );
+		spun.Push( 2 );
+		CallMapped( spun, 0x85973643155D0B07 );	// SET_CAM_ROT
+		assert( Near( Float( mappedArgs[2] ), 703.7168f ) );
+
+		// 40000 asks a task for any heading and is no angle.
+		for ( auto [degrees, expected] : { std::pair{ 90.0f, QuarterTurn }, { 40000.0f, 40000.0f } } ) {
+			NativeContext task;
+			for ( int i = 0; i < 4; ++i ) task.Push( 0 );
+			task.Push( 1.0f );
+			task.Push( 5000 );
+			task.Push( degrees );
+			task.Push( 0.5f );
+			CallMapped( task, 0xD76B57B44F1E6F8B );	// TASK_GO_STRAIGHT_TO_COORD
+			assert( std::any_of( mappedArgs, mappedArgs + 16, [=]( uint64_t slot ) { return slot >> 32 == 0 && Near( Float( slot ), expected ); } ) );
+		}
+
+		NativeContext turn;
+		turn.Push( 0 );
+		turn.Push( 90.0f );
+		turn.Push( 6000 );
+		CallMapped( turn, 0x93B93A37987F1F3D );	// TASK_ACHIEVE_HEADING
+		assert( Near( Float( mappedArgs[2] ), QuarterTurn ) && mappedArgs[3] == 6000 );
+
+		uint64_t position[3]{};
+		float heading = 0.0f;
+		NativeContext node;
+		for ( int i = 0; i < 3; ++i ) node.Push( 1.0f );
+		node.Push( &position );
+		node.Push( &heading );
+		for ( int i = 0; i < 3; ++i ) node.Push( 0 );
+		CallMapped( node, 0xFF071FB798B803B0, WriteHeading );	// GET_CLOSEST_VEHICLE_NODE_WITH_HEADING
+		assert( Near( heading, 270.0f ) );
+	}
 
 	static char ** Tls() {
 		static auto block = reinterpret_cast<char *>( &current );
@@ -76,7 +181,8 @@ struct ScriptHostTests {
 		assert( index < 2 );
 		NativeContext context;
 		if ( !index ) context.Push( 4 );
-		for ( int value : { index + 10, 11, 0, 12, 13 } ) context.Push( value );
+		for ( int value : { index + 10, 11, 0, 12 } ) context.Push( value );
+		context.Push( 90.0f );
 		const auto hash = index ? 0x546974B676313326ULL : 0xD49F9B0955C367DEULL;
 		auto & natives = ScriptEngine_VI::Instance().m_natives;
 		const NativeInvoker::Native * native = natives.Find( hash );
@@ -239,6 +345,7 @@ struct ScriptHostTests {
 		assert( engine.m_extension );
 		engine.m_extension->Attach( engine );
 		engine.m_natives.Bind( NativeInvoker::HandlerMap{}, engine.m_extension );
+		Angles();
 		engine.m_functions.m_getOwningScript = []( uint32_t * id ) -> char { *id = holder.activeThread->id; return 1; };
 		engine.m_functions.m_enterScriptHeap = []( uint32_t * scope, uint32_t heap ) { assert( heap == 2 ); return scope; };
 		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { return 0; };
@@ -247,10 +354,10 @@ struct ScriptHostTests {
 			auto args = static_cast<const uint64_t *>( data );
 			if ( calls == 1 ) {
 				assert( func->offset == 0x18247 && count == 13 );
-				assert( args[0] == 10 && args[1] == 11 && args[2] == 12 && args[3] == 13 && args[6] && args[10] );
+				assert( args[0] == 10 && args[1] == 11 && args[2] == 12 && Near( Float( args[3] ), QuarterTurn ) && args[6] && args[10] );
 			} else {
 				assert( func->offset == 0x2EC4D && count == 9 );
-				assert( args[1] == 11 && args[3] == 11 && args[4] == 12 && args[5] == 13 && args[6] == 0x44 );
+				assert( args[1] == 11 && args[3] == 11 && args[4] == 12 && Near( Float( args[5] ), QuarterTurn ) && args[6] == 0x44 );
 			}
 			*static_cast<uint64_t *>( out ) = reinterpret_cast<uint64_t>( tasks[calls - 1] );
 			return 0;

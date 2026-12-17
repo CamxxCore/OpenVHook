@@ -19,6 +19,10 @@ enum class ArgumentKind : uint8_t {
 	Control,		// a Grand Theft Auto V control index, as the action hash of the same input name
 	Thousandth,		// one float slot, divided by 1000
 	NameHash,		// a pointer to a string, as the 64-bit joaat hash of its lower-case text
+	Radians,		// one float slot in degrees, as radians
+	RadiansVector,	// three float slots in degrees, as a two-slot vector in radians
+	HeadingPointer,	// a pointer to a heading the native writes, read by the script in degrees
+	TaskHeading,	// Radians, with 40000 kept as "any heading"
 };
 
 enum class ResultKind : uint8_t {
@@ -27,6 +31,9 @@ enum class ResultKind : uint8_t {
 	Vector,
 	Hash,
 	Thousandfold,	// a float, multiplied by 1000
+	Degrees,		// a float in radians, as degrees
+	Heading,		// a float in radians, as degrees from 0 up to 360
+	DegreesVector,	// a vector in radians, as degrees
 };
 
 // A Grand Theft Auto V native and the Grand Theft Auto VI native that took its place. Arguments no step reads are

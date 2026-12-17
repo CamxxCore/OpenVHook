@@ -1,3 +1,4 @@
+#include "Angles.h"
 #include "VCompat.h"
 #include "..\Scripting\ScriptManager.h"
 #include "..\Utility\Log.h"
@@ -55,7 +56,7 @@ uint64_t * VScriptCompat::InvokeCreation( bool vehicle, NativeContext & context 
 	}
 
 	const int handle = CreateEntity( vehicle, SubstituteModel( vehicle, WidenHash( static_cast<uint32_t>( arguments[0] ) ) ),
-		( arguments[1] & 0xFFFFFFFF ) | ( arguments[2] << 32 ), arguments[3] & 0xFFFFFFFF, arguments[4] & 0xFFFFFFFF );
+		( arguments[1] & 0xFFFFFFFF ) | ( arguments[2] << 32 ), arguments[3] & 0xFFFFFFFF, RadiansSlot( arguments[4] ) );
 
 	context.ClearResult();
 	*reinterpret_cast<uint64_t *>( context.GetResultPointer() ) = static_cast<uint32_t>( handle );

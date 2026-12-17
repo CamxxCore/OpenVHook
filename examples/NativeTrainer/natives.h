@@ -123,26 +123,26 @@ namespace natives {
 // Prototypes derived from handler code; void * marks an 8-byte slot whose meaning is not known yet.
 namespace natives {
 
-	inline void * _0xBE0F39BFDF49C015() { return call::Invoke<void *>( 0xBE0F39BFDF49C015 ); } // call 0x1418343E0
-	inline int _0x4566E7F729CA9638( int p0 ) { return call::Invoke<int>( 0x4566E7F729CA9638, p0 ); } // call 0x1410344E0
-	inline void _0x967A55034874451C( int p0, int p1 ) { call::InvokeVoid( 0x967A55034874451C, p0, p1 ); } // call 0x1429D13B0
+	inline void * _GET_STREAMING_FOCUS_ENTITY() { return call::Invoke<void *>( 0xBE0F39BFDF49C015 ); } // call 0x1418343E0
+	inline int _SCRIPT_GET_THREAD_RESOURCE_COUNT_BY_TYPE( int p0 ) { return call::Invoke<int>( 0x4566E7F729CA9638, p0 ); } // call 0x1410344E0
+	inline void _SCRIPT_CLEAR_THREAD_RESOURCE_ENTRY( int p0, int p1 ) { call::InvokeVoid( 0x967A55034874451C, p0, p1 ); } // call 0x1429D13B0
 	inline bool _0x584E70EE794A16F5( void * p0, bool p1, int p2 ) { return call::Invoke<int>( 0x584E70EE794A16F5, p0, p1, p2 ) != 0; } // call 0x1429CE220
-	inline bool _0x5C5835CC943D0D9B( int p0, void * p1, const Guid & p2 ) { return call::Invoke<int>( 0x5C5835CC943D0D9B, p0, p1, p2 ) != 0; } // call 0x140EE5F70
-	inline Guid _0x3669B73C80DCFA53( int p0, int p1 ) { return call::Invoke<Guid>( 0x3669B73C80DCFA53, p0, p1 ); } // call 0x1429CE1F0
+	inline bool _SCRIPT_FILL_RESOURCE_IDS_BY_TYPE( int p0, void * p1, const Guid & p2 ) { return call::Invoke<int>( 0x5C5835CC943D0D9B, p0, p1, p2 ) != 0; } // call 0x140EE5F70
+	inline Guid _SCRIPT_POP_RESOURCE_ID( int p0, int p1 ) { return call::Invoke<Guid>( 0x3669B73C80DCFA53, p0, p1 ); } // call 0x1429CE1F0
 	inline int _0xB43C52820BB931FC( int p0, int p1, void * p2, int p3 ) { return call::Invoke<int>( 0xB43C52820BB931FC, p0, p1, p2, p3 ); } // call 0x1409D4270
-	inline bool _0x53DA7F430ADB8710( int p0, int p1 ) { return call::Invoke<int>( 0x53DA7F430ADB8710, p0, p1 ) != 0; } // call 0x1429CDFC0
-	inline void * _0x57CD9BE02CC675FC( int p0, int p1, void * p2 ) { return call::Invoke<void *>( 0x57CD9BE02CC675FC, p0, p1, p2 ); } // call 0x1429CD780
-	inline Guid _0x14854FAF0156CE5F( int p0, int p1 ) { return call::Invoke<Guid>( 0x14854FAF0156CE5F, p0, p1 ); } // call 0x1429CD450
-	inline void _0x1E5CB67576A79F57( int p0, const Guid & p1 ) { call::InvokeVoid( 0x1E5CB67576A79F57, p0, p1 ); } // call 0x1429CCDD0
-	inline void _0x50F5DDF10038C824( void * p0 ) { call::InvokeVoid( 0x50F5DDF10038C824, p0 ); } // call 0x141825350
-	inline void _0xC148E39994ED217E( int p0, int p1 ) { call::InvokeVoid( 0xC148E39994ED217E, p0, p1 ); } // call 0x14124C980
-	inline void _0x36A8BA7B778D681D( int p0, int p1 ) { call::InvokeVoid( 0x36A8BA7B778D681D, p0, p1 ); } // call 0x1411F9690
-	inline void * _0xDF8574FFC713A109( void * p0 ) { return call::Invoke<void *>( 0xDF8574FFC713A109, p0 ); } // call 0x1429CC6E0
-	inline bool _0x7E4128590A47CC92( const Guid & p0 ) { return call::Invoke<int>( 0x7E4128590A47CC92, p0 ) != 0; } // call 0x142B7BC90
-	inline bool _0xAB22C6F2876507BD( const Guid & p0 ) { return call::Invoke<int>( 0xAB22C6F2876507BD, p0 ) != 0; } // call 0x142B7BC30
-	inline void _0xCF82A1E0E40A9013( const Guid & p0 ) { call::InvokeVoid( 0xCF82A1E0E40A9013, p0 ); } // call 0x142B7BB80
-	inline void _0xF4CDF374E3EB9E69( const Guid & p0, int p1 ) { call::InvokeVoid( 0xF4CDF374E3EB9E69, p0, p1 ); } // call 0x142B7BAB0
-	inline void _0x017A5FD5D6677F0C( const Guid & p0, int p1 ) { call::InvokeVoid( 0x017A5FD5D6677F0C, p0, p1 ); } // call 0x142B7B9E0
+	inline bool _SCRIPT_HAS_RESOURCE_ENTRY( int p0, int p1 ) { return call::Invoke<int>( 0x53DA7F430ADB8710, p0, p1 ) != 0; } // call 0x1429CDFC0
+	inline void * _SCRIPT_EXECUTE_RESOURCE_FUNC_WITH_RETURN( int p0, int p1, void * p2 ) { return call::Invoke<void *>( 0x57CD9BE02CC675FC, p0, p1, p2 ); } // call 0x1429CD780
+	inline Guid _SCRIPT_GET_RESOURCE_ID( int p0, int p1 ) { return call::Invoke<Guid>( 0x14854FAF0156CE5F, p0, p1 ); } // call 0x1429CD450
+	inline void _SCRIPT_REGISTER_RESOURCE_ID( int p0, const Guid & p1 ) { call::InvokeVoid( 0x1E5CB67576A79F57, p0, p1 ); } // call 0x1429CCDD0
+	inline void _SCRIPT_SET_THREAD_CONTEXT_VALUE( void * p0 ) { call::InvokeVoid( 0x50F5DDF10038C824, p0 ); } // call 0x141825350
+	inline void _SCRIPT_ADD_THREAD_RESOURCE_REF( int p0, int p1 ) { call::InvokeVoid( 0xC148E39994ED217E, p0, p1 ); } // call 0x14124C980
+	inline void _SCRIPT_REMOVE_THREAD_RESOURCE_REF( int p0, int p1 ) { call::InvokeVoid( 0x36A8BA7B778D681D, p0, p1 ); } // call 0x1411F9690
+	inline void * _SCRIPT_CREATE_RESOURCE_WRAPPER( void * p0 ) { return call::Invoke<void *>( 0xDF8574FFC713A109, p0 ); } // call 0x1429CC6E0
+	inline bool _NETWORK_IS_ENTITY_SCRIPT_CONTROLLED_OR_FREE( const Guid & p0 ) { return call::Invoke<int>( 0x7E4128590A47CC92, p0 ) != 0; } // call 0x142B7BC90
+	inline bool _NETWORK_IS_ENTITY_NETWORK_CONTROL_ALLOWED( const Guid & p0 ) { return call::Invoke<int>( 0xAB22C6F2876507BD, p0 ) != 0; } // call 0x142B7BC30
+	inline void _NETWORK_REQUEST_ENTITY_SCRIPT_CONTROL_PATH( const Guid & p0 ) { call::InvokeVoid( 0xCF82A1E0E40A9013, p0 ); } // call 0x142B7BB80
+	inline void _NETWORK_CLEAR_ENTITY_CONTROL_FLAG( const Guid & p0, int p1 ) { call::InvokeVoid( 0xF4CDF374E3EB9E69, p0, p1 ); } // call 0x142B7BAB0
+	inline void _NETWORK_SET_ENTITY_CONTROL_FLAG( const Guid & p0, int p1 ) { call::InvokeVoid( 0x017A5FD5D6677F0C, p0, p1 ); } // call 0x142B7B9E0
 	inline bool _0x282FA1C2890CEA5F( const Guid & p0, int p1, void * p2 ) { return call::Invoke<int>( 0x282FA1C2890CEA5F, p0, p1, p2 ) != 0; } // call 0x142B7B970
 	inline bool _0x6E0B2C1768B0DA7B( const Guid & p0, int p1, void * p2 ) { return call::Invoke<int>( 0x6E0B2C1768B0DA7B, p0, p1, p2 ) != 0; } // call 0x142B7B530
 	inline float _0xC2A9EC39C422A806( const Guid & p0 ) { return call::Invoke<float>( 0xC2A9EC39C422A806, p0 ); } // call 0x142B7B4D0
@@ -154,25 +154,25 @@ namespace natives {
 	inline float _0xB682036E53B403BE( const Guid & p0 ) { return call::Invoke<float>( 0xB682036E53B403BE, p0 ); } // call 0x142B7AFA0
 	inline float _0x5D3957FD8E8CFC2D( const Guid & p0, int p1 ) { return call::Invoke<float>( 0x5D3957FD8E8CFC2D, p0, p1 ); } // call 0x142B7AEF0
 	inline void _0x41281B362479E5A8( const Guid & p0, void * p1, int p2 ) { call::InvokeVoid( 0x41281B362479E5A8, p0, p1, p2 ); } // call 0x142B7A160
-	inline void _0x39BF898F1305D8F6( const Guid & p0, int p1 ) { call::InvokeVoid( 0x39BF898F1305D8F6, p0, p1 ); } // call 0x142B7A080
+	inline void _APPLY_SCRIPT_THREAD_INT( const Guid & p0, int p1 ) { call::InvokeVoid( 0x39BF898F1305D8F6, p0, p1 ); } // call 0x142B7A080
 	inline void _SET_VEHICLE_FIXED_2( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE645C63385285F13, p0, p1 ); } // call 0x145A9E360
 	inline bool _0xD525D75318B2353C( const Guid & p0, int p1, int p2 ) { return call::Invoke<int>( 0xD525D75318B2353C, p0, p1, p2 ) != 0; } // call 0x142B79F40
-	inline void _0x4206462198644846( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4206462198644846, p0, p1 ); } // call 0x142B79E80
-	inline void _0x763A381E2860FF6B( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x763A381E2860FF6B, p0, p1 ); } // call 0x142B79DC0
-	inline void _0x5F3B5E8B3A87F93A( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x5F3B5E8B3A87F93A, p0, p1 ); } // call 0x142B79D00
+	inline void _SET_THREAD_FLAG_B1( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4206462198644846, p0, p1 ); } // call 0x142B79E80
+	inline void _SET_THREAD_FLAG_B2( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x763A381E2860FF6B, p0, p1 ); } // call 0x142B79DC0
+	inline void _SET_THREAD_FLAG_B0( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x5F3B5E8B3A87F93A, p0, p1 ); } // call 0x142B79D00
 	inline void _0x51DC189B5D8AEC27( const Guid & p0, int p1, int p2, bool p3, const Guid & p4, int p5 ) { call::InvokeVoid( 0x51DC189B5D8AEC27, p0, p1, p2, p3, p4, p5 ); } // call 0x142B79BA0
 	inline void _0x7D6D6C67FD875D32( const Guid & p0, int p1, float p2, bool p3, int p4, const Guid & p5, int p6 ) { call::InvokeVoid( 0x7D6D6C67FD875D32, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x142B79A20
 	inline void _0x3D6794180DCB4191( const Guid & p0, int p1, int p2, bool p3, const Guid & p4, int p5 ) { call::InvokeVoid( 0x3D6794180DCB4191, p0, p1, p2, p3, p4, p5 ); } // call 0x142B798E0
 	inline void _0xAE3C5DD8D5A27CA5( const Guid & p0, int p1, float p2, bool p3, int p4, const Guid & p5, int p6 ) { call::InvokeVoid( 0xAE3C5DD8D5A27CA5, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x145B3B140
-	inline void _0xE328B8CEB1FC19FA( const Guid & p0, int p1, float p2 ) { call::InvokeVoid( 0xE328B8CEB1FC19FA, p0, p1, p2 ); } // call 0x142B79710
-	inline bool _0x610E49FFC0081A6C( const Guid & p0, int p1, int p2, void * p3 ) { return call::Invoke<int>( 0x610E49FFC0081A6C, p0, p1, p2, p3 ) != 0; } // call 0x145AD72B0
-	inline void * _0x9278B505EEAE400F( void * p0, void * p1 ) { return call::Invoke<void *>( 0x9278B505EEAE400F, p0, p1 ); } // call 0x14081B9A0
+	inline void SET_PED_MICRO_MORPH( const Guid & p0, int p1, float p2 ) { call::InvokeVoid( 0xE328B8CEB1FC19FA, p0, p1, p2 ); } // call 0x142B79710
+	inline bool _QUERY_PED_COMMAND_ENTRY( const Guid & p0, int p1, int p2, void * p3 ) { return call::Invoke<int>( 0x610E49FFC0081A6C, p0, p1, p2, p3 ) != 0; } // call 0x145AD72B0
+	inline void * _UGC_REQUEST_CONTENT_DATA( void * p0, void * p1 ) { return call::Invoke<void *>( 0x9278B505EEAE400F, p0, p1 ); } // call 0x14081B9A0
 	inline void * _0x07951F625AC95F4E( void * p0, void * p1 ) { return call::Invoke<void *>( 0x07951F625AC95F4E, p0, p1 ); } // call 0x14081B9A0
 	inline void * _0x43B7B995FD682F72( void * p0, void * p1 ) { return call::Invoke<void *>( 0x43B7B995FD682F72, p0, p1 ); } // call 0x14081B9A0
 	inline void * _0x0644E68779ADDFB5( void * p0, void * p1 ) { return call::Invoke<void *>( 0x0644E68779ADDFB5, p0, p1 ); } // call 0x14081B9A0
 	inline void * _0xA64EB6AE4C2C9799( void * p0, void * p1 ) { return call::Invoke<void *>( 0xA64EB6AE4C2C9799, p0, p1 ); } // call 0x14081B9A0
-	inline void _0xCE97EBA619D25DA6( int p0, int p1, void * p2, int p3, void * p4, bool p5 ) { call::InvokeVoid( 0xCE97EBA619D25DA6, p0, p1, p2, p3, p4, p5 ); } // call 0x145B58A30
-	inline void * _0xC4B8BF0E06733F78( int p0 ) { return call::Invoke<void *>( 0xC4B8BF0E06733F78, p0 ); } // call 0x142BB2D70
+	inline void _QUEUE_NETWORK_EVENT_ENTRY( int p0, int p1, void * p2, int p3, void * p4, bool p5 ) { call::InvokeVoid( 0xCE97EBA619D25DA6, p0, p1, p2, p3, p4, p5 ); } // call 0x145B58A30
+	inline void * _LOOKUP_NETWORK_EVENT_ENTRY( int p0 ) { return call::Invoke<void *>( 0xC4B8BF0E06733F78, p0 ); } // call 0x142BB2D70
 	inline void * _0xCB8C91AA3CBCB939( const Guid & p0, int p1, int p2, int p3, int p4 ) { return call::Invoke<void *>( 0xCB8C91AA3CBCB939, p0, p1, p2, p3, p4 ); } // call 0x142E12160
 	inline void * _0xADD7AE02C8476ACD( int p0 ) { return call::Invoke<void *>( 0xADD7AE02C8476ACD, p0 ); } // call 0x142E0FE70
 	inline bool _0x709FD3E754324D2A( int p0, void * p1 ) { return call::Invoke<int>( 0x709FD3E754324D2A, p0, p1 ) != 0; } // call 0x1414A4930
@@ -187,23 +187,23 @@ namespace natives {
 	inline void _0x532057B50B55360F( void * p0, float p1, float p2 ) { call::InvokeVoid( 0x532057B50B55360F, p0, p1, p2 ); } // call 0x143182C40
 	inline void _0x1E250D26787BFAE6( void * p0, float p1, float p2 ) { call::InvokeVoid( 0x1E250D26787BFAE6, p0, p1, p2 ); } // call 0x143182BE0
 	inline void _0x0FB59CA149FB9AD1( void * p0, float p1, float p2 ) { call::InvokeVoid( 0x0FB59CA149FB9AD1, p0, p1, p2 ); } // call 0x143182B80
-	inline void _0xC42E612F78EF8E8D( void * p0, const Guid & p1 ) { call::InvokeVoid( 0xC42E612F78EF8E8D, p0, p1 ); } // call 0x143182B00
-	inline void _0x25AB2756110D7FD8( void * p0, const Guid & p1 ) { call::InvokeVoid( 0x25AB2756110D7FD8, p0, p1 ); } // call 0x144E58610
-	inline void * _0x077C944C9453210E() { return call::Invoke<void *>( 0x077C944C9453210E ); } // call 0x14321C0E0
+	inline void _APPLY_BUFFER_ENTRIES_WITH_VECTOR( void * p0, const Guid & p1 ) { call::InvokeVoid( 0xC42E612F78EF8E8D, p0, p1 ); } // call 0x143182B00
+	inline void _APPLY_BUFFER_ENTRIES( void * p0, const Guid & p1 ) { call::InvokeVoid( 0x25AB2756110D7FD8, p0, p1 ); } // call 0x144E58610
+	inline void * _GET_SCRIPT_COMMAND_MODULE() { return call::Invoke<void *>( 0x077C944C9453210E ); } // call 0x14321C0E0
 	inline void * _0x30362AF8D0FB8956() { return call::Invoke<void *>( 0x30362AF8D0FB8956 ); } // call 0x143219F40
 	inline void * _0x44231ADF1D912AB4() { return call::Invoke<void *>( 0x44231ADF1D912AB4 ); } // call 0x143218750
 	inline void * _0x890F22D957C86D4B() { return call::Invoke<void *>( 0x890F22D957C86D4B ); } // call 0x141CBD830
 	inline void * _0x4E5018D56E5FBB01() { return call::Invoke<void *>( 0x4E5018D56E5FBB01 ); } // call 0x143216940
 	inline void * _0xAC1459FCF4E74606() { return call::Invoke<void *>( 0xAC1459FCF4E74606 ); } // call 0x143215D00
 	inline void * _0x15235934F23A5F99() { return call::Invoke<void *>( 0x15235934F23A5F99 ); } // call 0x141B50BD0
-	inline void * _0x78F783259F24AAFF() { return call::Invoke<void *>( 0x78F783259F24AAFF ); } // call 0x145B57CA0
+	inline void * _GET_OBJECT_IF_AVAILABLE() { return call::Invoke<void *>( 0x78F783259F24AAFF ); } // call 0x145B57CA0
 	inline void * _0x973D9118C2C1C3D6() { return call::Invoke<void *>( 0x973D9118C2C1C3D6 ); } // call 0x143214450
 	inline void * _0xC0D92276715AAD62() { return call::Invoke<void *>( 0xC0D92276715AAD62 ); } // call 0x143213B40
 	inline void * _0x4801FE7000EA8EFD() { return call::Invoke<void *>( 0x4801FE7000EA8EFD ); } // call 0x143212D00
-	inline void * _0xEA1B663679B66ED1( void * p0 ) { return call::Invoke<void *>( 0xEA1B663679B66ED1, p0 ); } // call 0x143759820
-	inline void * _0xF6A70862450D627C() { return call::Invoke<void *>( 0xF6A70862450D627C ); } // call 0x141BDD7E0
-	inline void * _0xD6D72999D007EBF0( int p0 ) { return call::Invoke<void *>( 0xD6D72999D007EBF0, p0 ); } // call 0x143759660
-	inline void * _0x6A8A4B809BEC56D9( int p0, int p1, void * p2 ) { return call::Invoke<void *>( 0x6A8A4B809BEC56D9, p0, p1, p2 ); } // call 0x143759410
+	inline void * _RESOLVE_HANDLE_TO_OBJECT( void * p0 ) { return call::Invoke<void *>( 0xEA1B663679B66ED1, p0 ); } // call 0x143759820
+	inline void * _GET_GLOBAL_SINGLETON_OBJECT() { return call::Invoke<void *>( 0xF6A70862450D627C ); } // call 0x141BDD7E0
+	inline void * _GET_MANAGER_OBJECT_BY_INDEX( int p0 ) { return call::Invoke<void *>( 0xD6D72999D007EBF0, p0 ); } // call 0x143759660
+	inline void * _GET_OBJECT_BY_INDEX_AND_KEY( int p0, int p1, void * p2 ) { return call::Invoke<void *>( 0x6A8A4B809BEC56D9, p0, p1, p2 ); } // call 0x143759410
 	inline void * _0xC353F42F8DF7CA46( int p0, int p1, void * p2, void * p3 ) { return call::Invoke<void *>( 0xC353F42F8DF7CA46, p0, p1, p2, p3 ); } // call 0x143758B00
 	inline void * _0x2383CE86E9D52467( int p0, int p1, void * p2 ) { return call::Invoke<void *>( 0x2383CE86E9D52467, p0, p1, p2 ); } // call 0x143758AE0
 	inline bool _0x018EAFFAA2C501E5( void * p0 ) { return call::Invoke<int>( 0x018EAFFAA2C501E5, p0 ) != 0; } // call 0x141323480
@@ -230,7 +230,7 @@ namespace natives {
 	inline void _ADD_BLOOD_POOLS_FOR_PED( const Guid & p0 ) { call::InvokeVoid( 0x0C1416C020317316, p0 ); } // call 0x143C39370
 	inline void _0xB08642659114809D( int p0, int p1, int p2 ) { call::InvokeVoid( 0xB08642659114809D, p0, p1, p2 ); } // call 0x143C39360
 	inline int _0xD5FD8059A5ADD7F7( void * p0 ) { return call::Invoke<int>( 0xD5FD8059A5ADD7F7, p0 ); } // call 0x143C390B0
-	inline int _0xDB107A3FA834D989( int p0, const Guid & p1, const Guid & p2, const Guid & p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, float p11, int p12, int p13, int p14, int p15 ) { return call::Invoke<int>( 0xDB107A3FA834D989, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15 ); } // call 0x143C38E20
+	inline int ADD_DECAL( int p0, const Guid & p1, const Guid & p2, const Guid & p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, float p11, int p12, int p13, int p14, int p15 ) { return call::Invoke<int>( 0xDB107A3FA834D989, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15 ); } // call 0x143C38E20
 	inline void _0xCB597BC119FC3BCE( const Guid & p0, int p1 ) { call::InvokeVoid( 0xCB597BC119FC3BCE, p0, p1 ); } // call 0x143C38D70
 	inline void _0xE949D65FD9A8E239( const Guid & p0, const Guid & p1, int p2 ) { call::InvokeVoid( 0xE949D65FD9A8E239, p0, p1, p2 ); } // call 0x143C38C90
 	inline void _ADD_ENTITY_TO_ENTITY_MASK_WITH_INTENSITY( const Guid & p0, int p1, float p2 ) { call::InvokeVoid( 0xCAC3F6CA6A721426, p0, p1, p2 ); } // call 0x143C38C00
@@ -246,12 +246,12 @@ namespace natives {
 	inline void _0xEB4BDA9D2F48B992( float p0, float p1, float p2 ) { call::InvokeVoid( 0xEB4BDA9D2F48B992, p0, p1, p2 ); } // call 0x143C38510
 	inline void _0x56DA22EEE710CD38( const Guid & p0, const Guid & p1, float p2, float p3, float p4, float p5 ) { call::InvokeVoid( 0x56DA22EEE710CD38, p0, p1, p2, p3, p4, p5 ); } // call 0x143C38390
 	inline float _0x1901FB8088931194( const Guid & p0, const Guid & p1, float p2, float p3, float p4 ) { return call::Invoke<float>( 0x1901FB8088931194, p0, p1, p2, p3, p4 ); } // call 0x143C38090
-	inline int _0xF64ADA162607BAAB( int p0, const Guid & p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, const Guid & p9, float p10, int p11, int p12 ) { return call::Invoke<int>( 0xF64ADA162607BAAB, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12 ); } // call 0x143C37EC0
-	inline int _0x89076BDD80270C41( int p0, const Guid & p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, const Guid & p9, float p10, float p11, int p12, int p13, int p14 ) { return call::Invoke<int>( 0x89076BDD80270C41, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14 ); } // call 0x143C37C50
+	inline int ADD_SHOCKING_EVENT_AT_POSITION( int p0, const Guid & p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, const Guid & p9, float p10, int p11, int p12 ) { return call::Invoke<int>( 0xF64ADA162607BAAB, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12 ); } // call 0x143C37EC0
+	inline int ADD_SHOCKING_EVENT_FOR_ENTITY( int p0, const Guid & p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, const Guid & p9, float p10, float p11, int p12, int p13, int p14 ) { return call::Invoke<int>( 0x89076BDD80270C41, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14 ); } // call 0x143C37C50
 	inline void _0x4867B623E50FD1C3( const Guid & p0, float p1 ) { call::InvokeVoid( 0x4867B623E50FD1C3, p0, p1 ); } // call 0x143C37C30
 	inline void _0x2193BF6A96393F03( int p0, int p1, int p2 ) { call::InvokeVoid( 0x2193BF6A96393F03, p0, p1, p2 ); } // call 0x143C37C20
-	inline void _0x581750061E0C2116( int p0, int p1 ) { call::InvokeVoid( 0x581750061E0C2116, p0, p1 ); } // call 0x143C37C10
-	inline void _0x22FB932ECB86D078( int p0, int p1 ) { call::InvokeVoid( 0x22FB932ECB86D078, p0, p1 ); } // call 0x143C37C00
+	inline void ADD_PATROL_ROUTE_LINK( int p0, int p1 ) { call::InvokeVoid( 0x581750061E0C2116, p0, p1 ); } // call 0x143C37C10
+	inline void _ADD_UNIQUE_HASH_OVERRIDE( int p0, int p1 ) { call::InvokeVoid( 0x22FB932ECB86D078, p0, p1 ); } // call 0x143C37C00
 	inline int ADD_VEG_MODIFIER_SPHERE( const Guid & p0, float p1, int p2, int p3, const Guid & p4 ) { return call::Invoke<int>( 0xA88BA18B05AF086D, p0, p1, p2, p3, p4 ); } // call 0x143C37AF0
 	inline int _ADD_VEG_MODIFIER_ZONE( int p0, int p1, int p2, const Guid & p3 ) { return call::Invoke<int>( 0xE17466CC42CCDBD7, p0, p1, p2, p3 ); } // call 0x143C37760
 	inline void _0x1790CCB4DF2EC0CF( int p0, int p1, int p2 ) { call::InvokeVoid( 0x1790CCB4DF2EC0CF, p0, p1, p2 ); } // call 0x143C37750
@@ -279,7 +279,7 @@ namespace natives {
 	inline bool BEGIN_TAKE_HIGH_QUALITY_PHOTO() { return call::Invoke<int>( 0x5FE4CB1E5EA4003F ) != 0; } // call 0x143C368F0
 	inline void _0x33CEBBB25F6FBF3B( const Guid & p0, int p1 ) { call::InvokeVoid( 0x33CEBBB25F6FBF3B, p0, p1 ); } // call 0x143C368A0
 	inline void _0x8E362010C40045F2( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x8E362010C40045F2, p0, p1, p2 ); } // call 0x143C36730
-	inline void _0x0BB4E5BDAF5B995F( bool p0 ) { call::InvokeVoid( 0x0BB4E5BDAF5B995F, p0 ); } // call 0x143C36720
+	inline void CASCADE_SHADOWS_ENABLE_FREEZER( bool p0 ) { call::InvokeVoid( 0x0BB4E5BDAF5B995F, p0 ); } // call 0x143C36720
 	inline void _BLOCK_PICKUP_OBJECT_LIGHT( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xEE61E22EAF3EBCD7, p0, p1 ); } // call 0x143C36680
 	inline void _0x6794003CE830F2E7( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x6794003CE830F2E7, p0, p1, p2 ); } // call 0x143C364B0
 	inline void _0x9F0DA767C013CCBF( int p0, const Guid & p1 ) { call::InvokeVoid( 0x9F0DA767C013CCBF, p0, p1 ); } // call 0x143C364A0
@@ -289,7 +289,7 @@ namespace natives {
 	inline void _0xAFEF6B9511D9DE3A( int p0 ) { call::InvokeVoid( 0xAFEF6B9511D9DE3A, p0 ); } // call 0x143C363B0
 	inline void _0xD0D6F56EB6EA0DB8( int p0, int p1 ) { call::InvokeVoid( 0xD0D6F56EB6EA0DB8, p0, p1 ); } // call 0x143C363A0
 	inline void _0x1EF22F2F686C14C4( const Guid & p0 ) { call::InvokeVoid( 0x1EF22F2F686C14C4, p0 ); } // call 0x143C36350
-	inline void _0x90AC4FB7C2836E4D( const Guid & p0 ) { call::InvokeVoid( 0x90AC4FB7C2836E4D, p0 ); } // call 0x143C36300
+	inline void BLIP_SIREN( const Guid & p0 ) { call::InvokeVoid( 0x90AC4FB7C2836E4D, p0 ); } // call 0x143C36300
 	inline void _0x71510E0E24F643D8( const Guid & p0, int p1 ) { call::InvokeVoid( 0x71510E0E24F643D8, p0, p1 ); } // call 0x143C362B0
 	inline void _0x5F1BAD05D88F4B02( const Guid & p0, int p1 ) { call::InvokeVoid( 0x5F1BAD05D88F4B02, p0, p1 ); } // call 0x143C36260
 	inline void _0xD92FEE40335611E3( const Guid & p0, int p1 ) { call::InvokeVoid( 0xD92FEE40335611E3, p0, p1 ); } // call 0x143C36210
@@ -332,13 +332,13 @@ namespace natives {
 	inline void DESTROY_TRACKED_POINT( int p0 ) { call::InvokeVoid( 0xEF6070E3C85A66DD, p0 ); } // call 0x143C352C0
 	inline void DETACH_ENTITY( const Guid & p0, bool p1, bool p2 ) { call::InvokeVoid( 0x4071352C9B321629, p0, p1, p2 ); } // call 0x143C351A0
 	inline void _0xAC69B7B41EFE003A( bool p0 ) { call::InvokeVoid( 0xAC69B7B41EFE003A, p0 ); } // call 0x143C35160
-	inline void _0x32745BC262D684F9( bool p0 ) { call::InvokeVoid( 0x32745BC262D684F9, p0 ); } // call 0x143C35120
+	inline void SET_PARTICLE_FX_BLOOD_SCALE( bool p0 ) { call::InvokeVoid( 0x32745BC262D684F9, p0 ); } // call 0x143C35120
 	inline void DISABLE_ENTITYMASK() { call::InvokeVoid( 0x5C23C2F2A366875D ); } // call 0x143C35110
 	inline void _0xCC2F12410497F564( bool p0 ) { call::InvokeVoid( 0xCC2F12410497F564, p0 ); } // call 0x143C350E0
 	inline void _DISABLE_FAR_ARTIFICIAL_LIGHTS( bool p0 ) { call::InvokeVoid( 0x953D811632D7B1D0, p0 ); } // call 0x143C350D0
-	inline void _0xC242E7CD0E84F211( bool p0 ) { call::InvokeVoid( 0xC242E7CD0E84F211, p0 ); } // call 0x143C350A0
+	inline void _DISABLE_REGION_VFX( bool p0 ) { call::InvokeVoid( 0xC242E7CD0E84F211, p0 ); } // call 0x143C350A0
 	inline void _0x9E6374B199417259( bool p0 ) { call::InvokeVoid( 0x9E6374B199417259, p0 ); } // call 0x145EFBD40
-	inline void _0x2E0E737BE23808C2() { call::InvokeVoid( 0x2E0E737BE23808C2 ); } // inline
+	inline void DISABLE_VEHICLE_DISTANTLIGHTS() { call::InvokeVoid( 0x2E0E737BE23808C2 ); } // inline
 	inline bool DOES_ENTITY_BELONG_TO_THIS_SCRIPT( const Guid & p0 ) { return call::Invoke<int>( 0x341ECCCD9DD4E67F, p0 ) != 0; } // call 0x143C35030
 	inline bool DOES_ENTITY_EXIST( const Guid & p0 ) { return call::Invoke<int>( 0xD1F0E9882BD42914, p0 ) != 0; } // call 0x140437490
 	inline bool DOES_ENTITY_HAVE_DRAWABLE( const Guid & p0 ) { return call::Invoke<int>( 0x5650E9B5DFB780F2, p0 ) != 0; } // call 0x140350170
@@ -351,7 +351,7 @@ namespace natives {
 	inline bool _0xAC2DB18EE255D205( int p0 ) { return call::Invoke<int>( 0xAC2DB18EE255D205, p0 ) != 0; } // call 0x143C34E50
 	inline bool _0x918BC0E7BB2C0EA6( const Guid & p0, float p1 ) { return call::Invoke<int>( 0x918BC0E7BB2C0EA6, p0, p1 ) != 0; } // call 0x143C34DE0
 	inline bool _DOES_THREAD_OWN_THIS_ENTITY( const Guid & p0 ) { return call::Invoke<int>( 0xF272CA4D7752933E, p0 ) != 0; } // call 0x141400AE0
-	inline int _0x08659E40A09AAA6C( const Guid & p0 ) { return call::Invoke<int>( 0x08659E40A09AAA6C, p0 ); } // call 0x143C29630, always 0
+	inline int DOES_VEHICLE_HAVE_CREW_EMBLEM( const Guid & p0 ) { return call::Invoke<int>( 0x08659E40A09AAA6C, p0 ); } // call 0x143C29630, always 0
 	inline void DRAW_BINK_MOVIE( int p0, float p1, float p2, float p3, float p4, float p5, int p6, int p7, int p8, int p9 ) { call::InvokeVoid( 0xC55C0C33D58CEC75, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 ); } // call 0x143C34CC0
 	inline void DRAW_LIGHT_WITH_RANGE( const Guid & p0, int p1, int p2, int p3, float p4, float p5 ) { call::InvokeVoid( 0xF206D80B2D261FB3, p0, p1, p2, p3, p4, p5 ); } // call 0x143C34B80
 	inline void _0x9F47B86CD5A28148( void * p0, int p1, float p2, float p3, float p4, float p5, float p6, int p7, int p8, int p9, int p10, float p11, float p12, float p13, float p14 ) { call::InvokeVoid( 0x9F47B86CD5A28148, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14 ); } // call 0x143C34A60
@@ -401,7 +401,7 @@ namespace natives {
 	inline bool _0x480B3D4C08C4EA8E( int p0, void * p1 ) { return call::Invoke<int>( 0x480B3D4C08C4EA8E, p0, p1 ) != 0; } // call 0x143C31620
 	inline bool GET_CLOSEST_FIRE_POS( void * p0, const Guid & p1 ) { return call::Invoke<int>( 0x80BB7D9E49B9049A, p0, p1 ) != 0; } // call 0x143C315E0
 	inline float _GET_COLLISION_INTENSITY( const Guid & p0 ) { return call::Invoke<float>( 0x9DDC7D7B92A7E980, p0 ); } // call 0x143C31580
-	inline Guid _0xC4BEC4FE44FB40C6( const Guid & p0 ) { return call::Invoke<Guid>( 0xC4BEC4FE44FB40C6, p0 ); } // call 0x143C314B0
+	inline Guid GET_COLLISION_NORMAL_OF_LAST_HIT_FOR_ENTITY( const Guid & p0 ) { return call::Invoke<Guid>( 0xC4BEC4FE44FB40C6, p0 ); } // call 0x143C314B0
 	inline Guid _0x204BCBA2DC0FB235( int p0, int p1 ) { return call::Invoke<Guid>( 0x204BCBA2DC0FB235, p0, p1 ); } // call 0x143C31440
 	inline int _0x8FEF5D9811B475D3( int p0 ) { return call::Invoke<int>( 0x8FEF5D9811B475D3, p0 ); } // call 0x143C31430
 	inline void _0x90AF79FF69428A0E( void * p0 ) { call::InvokeVoid( 0x90AF79FF69428A0E, p0 ); } // call 0x143C31410
@@ -409,12 +409,12 @@ namespace natives {
 	inline Guid _0xA411D12C1B516328() { return call::Invoke<Guid>( 0xA411D12C1B516328 ); } // call 0x143C313A0
 	inline void _0x22844464E328C28F( void * p0 ) { call::InvokeVoid( 0x22844464E328C28F, p0 ); } // call 0x145EFBD10
 	inline int _GET_CURRENT_NUMBER_OF_LOCAL_PHOTOS() { return call::Invoke<int>( 0x84E2FFF3873A9475 ); } // call 0x143C31380
-	inline int _0x3AD0964A4EA29E71( int p0 ) { return call::Invoke<int>( 0x3AD0964A4EA29E71, p0 ); } // call 0x143C31370
+	inline int GET_COMMERCE_ITEM_NUM_CATS( int p0 ) { return call::Invoke<int>( 0x3AD0964A4EA29E71, p0 ); } // call 0x143C31370
 	inline int _0x5A1D052797B8F304( int p0, const Guid & p1, float p2 ) { return call::Invoke<int>( 0x5A1D052797B8F304, p0, p1, p2 ); } // call 0x143C31340
 	inline int _0x4382DFD9B5266CA6( const Guid & p0, int p1, float p2 ) { return call::Invoke<int>( 0x4382DFD9B5266CA6, p0, p1, p2 ); } // call 0x143C312C0
 	inline int _GET_OPTIMAL_CARRY_CONFIG( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x1B73B694CB0FF758, p0, p1 ); } // call 0x143C31250
 	inline int _0x97A994169AF43049() { return call::Invoke<int>( 0x97A994169AF43049 ); } // call 0x143C31240
-	inline int _0x92C93F43E72CA7D7() { return call::Invoke<int>( 0x92C93F43E72CA7D7 ); } // inline, always 0
+	inline int GET_DEFAULT_SCRIPT_RENDERTARGET_RENDER_ID() { return call::Invoke<int>( 0x92C93F43E72CA7D7 ); } // inline, always 0
 	inline int GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0xC4007492FEC69C85, p0, p1 ); } // call 0x143C311C0
 	inline int _GET_CONSTRUCTED_DISCOVERED_CHARACTER_NAME( void * p0, int p1, int p2 ) { return call::Invoke<int>( 0xDC3E99DC717BEE65, p0, p1, p2 ); } // call 0x143C31170
 	inline int _0xDA2DD28D9463378A( void * p0 ) { return call::Invoke<int>( 0xDA2DD28D9463378A, p0 ); } // call 0x1416D1E40
@@ -461,7 +461,7 @@ namespace natives {
 	inline float GET_ENTITY_SUBMERGED_LEVEL( const Guid & p0 ) { return call::Invoke<float>( 0xC02617CEB5883C08, p0 ); } // call 0x1420849C0
 	inline int GET_ENTITY_TYPE( const Guid & p0 ) { return call::Invoke<int>( 0x5B994B1F68096953, p0 ); } // call 0x145DAB0D0
 	inline float GET_ENTITY_UPRIGHT_VALUE( const Guid & p0 ) { return call::Invoke<float>( 0xAE9F3C41A9C67419, p0 ); } // call 0x142084980
-	inline Vec3 VI_GET_ENTITY_BONE_POSITION_PACKED( const Guid & p0, int p1 ) { return call::Invoke<Vec3>( 0x27306B56B7FA2D4E, p0, p1 ); } // call 0x140A9D5A0
+	inline Vec3 GET_ENTITY_VELOCITY( const Guid & p0, int p1 ) { return call::Invoke<Vec3>( 0x27306B56B7FA2D4E, p0, p1 ); } // call 0x140A9D5A0
 	inline void _GET_ENTITY_WORLD_POSITION_OF_DIMENSIONS( const Guid & p0, void * p1, void * p2 ) { call::InvokeVoid( 0xE85EAEBA0C025659, p0, p1, p2 ); } // call 0x145DAAF30
 	inline int _0x29D25E8CEB64B77F( int p0 ) { return call::Invoke<int>( 0x29D25E8CEB64B77F, p0 ); } // call 0x143C2F9D0
 	inline bool _0x6FE0A6811EB17395( int p0 ) { return call::Invoke<int>( 0x6FE0A6811EB17395, p0 ) != 0; } // call 0x143C2F9C0
@@ -529,7 +529,7 @@ namespace natives {
 	inline bool _0x57CF6D095691C719( void * p0 ) { return call::Invoke<int>( 0x57CF6D095691C719, p0 ) != 0; } // call 0x145BF5930
 	inline int _0xA465BA109B2A16B7( int p0, int p1 ) { return call::Invoke<int>( 0xA465BA109B2A16B7, p0, p1 ); } // call 0x143C2DD10
 	inline float _0xA1522E40CA1C2973() { return call::Invoke<float>( 0xA1522E40CA1C2973 ); } // call 0x143C2DD00
-	inline int _0x8F3A432BAA08CFCE( void * p0 ) { return call::Invoke<int>( 0x8F3A432BAA08CFCE, p0 ); } // call 0x145EFBCF0, always 1
+	inline int GET_SCREEN_RESOLUTION( void * p0 ) { return call::Invoke<int>( 0x8F3A432BAA08CFCE, p0 ); } // call 0x145EFBCF0, always 1
 	inline bool _0x6D8EA72D59D06D57( int p0, int p1, void * p2 ) { return call::Invoke<int>( 0x6D8EA72D59D06D57, p0, p1, p2 ) != 0; } // call 0x143C2DCF0
 	inline int GET_STATUS_OF_SAVE_HIGH_QUALITY_PHOTO() { return call::Invoke<int>( 0x8BF6DC7C2999C13C ); } // call 0x143C2DCE0
 	inline int GET_STATUS_OF_SORTED_LIST_OPERATION() { return call::Invoke<int>( 0x8BF742F34D776B32 ); } // call 0x143C2DCD0
@@ -669,7 +669,7 @@ namespace natives {
 	inline void _ANIMPOSTFX_PRELOAD_POSTFX_BY_STACKHASH( int p0 ) { call::InvokeVoid( 0xD4042B270C1FC6CD, p0 ); } // call 0x145B13C40
 	inline void _0x67F1BF9C5E9C0AA1( int p0 ) { call::InvokeVoid( 0x67F1BF9C5E9C0AA1, p0 ); } // call 0x143C2AC60
 	inline void _0xFB52909D66F4178B( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xFB52909D66F4178B, p0, p1 ); } // call 0x143C2AC10
-	inline void _0xB3184092721004CE( const Guid & p0 ) { call::InvokeVoid( 0xB3184092721004CE, p0 ); } // call 0x143C2ABB0
+	inline void PROCESS_ENTITY_ATTACHMENTS( const Guid & p0 ) { call::InvokeVoid( 0xB3184092721004CE, p0 ); } // call 0x143C2ABB0
 	inline int _0x505C1435D0F8B556( int p0, void * p1 ) { return call::Invoke<int>( 0x505C1435D0F8B556, p0, p1 ); } // call 0x143C2AB90
 	inline bool _0xD53C9847DDA58665( const Guid & p0, int p1, void * p2 ) { return call::Invoke<int>( 0xD53C9847DDA58665, p0, p1, p2 ) != 0; } // call 0x14130D330
 	inline bool _0x2479A6CCC3FDE36C( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x2479A6CCC3FDE36C, p0, p1 ) != 0; } // call 0x143C2AA10
@@ -738,7 +738,7 @@ namespace natives {
 	inline bool _0x38CDAD58BEC805F2( int p0, bool p1 ) { return call::Invoke<int>( 0x38CDAD58BEC805F2, p0, p1 ) != 0; } // call 0x143C294C0
 	inline void _0x4C1B2FDA9FA72AB4( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4C1B2FDA9FA72AB4, p0, p1 ); } // call 0x143C293F0
 	inline void _0xD3DC4A2C27EBE4E7( const Guid & p0, void * p1, bool p2 ) { call::InvokeVoid( 0xD3DC4A2C27EBE4E7, p0, p1, p2 ); } // call 0x143C29240
-	inline void REQUEST_STREAMED_TEXTURE_DICT( void * p0, bool p1 ) { call::InvokeVoid( 0x7564A64B94C1FF5E, p0, p1 ); } // call 0x143C29170
+	inline void _0x7564A64B94C1FF5E( void * p0, bool p1 ) { call::InvokeVoid( 0x7564A64B94C1FF5E, p0, p1 ); } // call 0x143C29170
 	inline void _0xC402774945653AA1( int p0 ) { call::InvokeVoid( 0xC402774945653AA1, p0 ); } // call 0x143C29160
 	inline void _0x96C64CAEA84EF45C() { call::InvokeVoid( 0x96C64CAEA84EF45C ); } // call 0x143C29150
 	inline bool _0xC00942940C1601B1( int p0, bool p1 ) { return call::Invoke<int>( 0xC00942940C1601B1, p0, p1 ) != 0; } // call 0x143C29110
@@ -821,7 +821,7 @@ namespace natives {
 	inline void SET_ENTITY_DYNAMIC( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x09931CBB0403BB8C, p0, p1 ); } // call 0x143C278B0
 	inline bool _0xCA229D42023CE3E4( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xCA229D42023CE3E4, p0, p1 ) != 0; } // call 0x1417EB040
 	inline void _SET_ENTITY_FADE_IN( const Guid & p0 ) { call::InvokeVoid( 0xBBFB173656E19306, p0 ); } // call 0x143C27870
-	inline void _0xA0C567B69BADE54D( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xA0C567B69BADE54D, p0, p1 ); } // call 0x143C27800
+	inline void SET_ENTITY_FLAG_RENDER_SMALL_SHADOW( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xA0C567B69BADE54D, p0, p1 ); } // call 0x143C27800
 	inline void _SET_ENTITY_FULLY_LOOTED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x700167729430A0C2, p0, p1 ); } // call 0x145DAA9C0
 	inline void _0x26DDBE5C164B6E62( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x26DDBE5C164B6E62, p0, p1 ); } // call 0x145DAA970
 	inline void SET_ENTITY_HAS_GRAVITY( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x5EF7C058F31248D7, p0, p1 ); } // call 0x143C277B0
@@ -862,7 +862,7 @@ namespace natives {
 	inline void SET_ENTITY_ONLY_DAMAGED_BY_RELATIONSHIP_GROUP( const Guid & p0, bool p1, int p2 ) { call::InvokeVoid( 0x0F522EFB93E0955D, p0, p1, p2 ); } // call 0x143C26190
 	inline void _0x0E710EB3F36CCAC4( const Guid & p0, void * p1 ) { call::InvokeVoid( 0x0E710EB3F36CCAC4, p0, p1 ); } // call 0x140350170
 	inline void SET_ENTITY_PROOFS( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x9076F4470511F663, p0, p1, p2 ); } // call 0x145BF2B60
-	inline void _0xA209FC5638E6AE66() { call::InvokeVoid( 0xA209FC5638E6AE66 ); } // inline
+	inline void SET_ENTITY_RECORDS_COLLISIONS() { call::InvokeVoid( 0xA209FC5638E6AE66 ); } // inline
 	inline void _0x9FBD092A5F0B2ED2( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x9FBD092A5F0B2ED2, p0, p1 ); } // call 0x143C26130
 	inline void _0x1490BD4CB4A1F498( const Guid & p0, void * p1, void * p2, void * p3, void * p4, int p5, int p6, int p7 ) { call::InvokeVoid( 0x1490BD4CB4A1F498, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x140350170
 	inline void _SET_ENTITY_ROTATION_PARALLEL_TO_LINE( const Guid & p0, const Vec3 & p1, const Vec3 & p2, bool p3 ) { call::InvokeVoid( 0xAC03F3022BA44764, p0, p1, p2, p3 ); } // call 0x143C25EC0
@@ -899,7 +899,7 @@ namespace natives {
 	inline void _0xA07CFB5742F38176( int p0, int p1, bool p2 ) { call::InvokeVoid( 0xA07CFB5742F38176, p0, p1, p2 ); } // call 0x143C24A90
 	inline void _SET_MATERIAL_FILL_LEVEL_FOR_ENTITY( const Guid & p0, int p1, int p2, float p3 ) { call::InvokeVoid( 0x4D610E569969AA00, p0, p1, p2, p3 ); } // call 0x143C249E0
 	inline void _0x81DAE8386FD92B07( const Guid & p0, int p1, int p2, const Guid & p3 ) { call::InvokeVoid( 0x81DAE8386FD92B07, p0, p1, p2, p3 ); } // call 0x143C24930
-	inline void _0x2F40D851A5AE175E( bool p0 ) { call::InvokeVoid( 0x2F40D851A5AE175E, p0 ); } // call 0x143C248E0
+	inline void SET_NIGHTVISION( bool p0 ) { call::InvokeVoid( 0x2F40D851A5AE175E, p0 ); } // call 0x143C248E0
 	inline void SET_PARTICLE_FX_OVERRIDE( int p0, int p1 ) { call::InvokeVoid( 0x6163816A418EE5E9, p0, p1 ); } // call 0x143C248B0
 	inline void _0xCA1DD9726ADFE8A4( const Guid & p0, int p1 ) { call::InvokeVoid( 0xCA1DD9726ADFE8A4, p0, p1 ); } // call 0x143C24870
 	inline void _0x21A3A4042A77F3DC() { call::InvokeVoid( 0x21A3A4042A77F3DC ); } // call 0x143C24860
@@ -954,7 +954,7 @@ namespace natives {
 	inline void _0x5A8659E2BE07757A( float p0 ) { call::InvokeVoid( 0x5A8659E2BE07757A, p0 ); } // call 0x143C23240
 	inline void START_ENTITY_FIRE( const Guid & p0, float p1, int p2, int p3 ) { call::InvokeVoid( 0x5BB297DD3B238BE7, p0, p1, p2, p3 ); } // call 0x140350170
 	inline void START_PETROL_TRAIL_DECALS( int p0, float p1 ) { call::InvokeVoid( 0xAFB0FFCEB90DB929, p0, p1 ); } // call 0x143C23140
-	inline int _0x98DF1D7AC33CD18C( int p0, const Guid & p1, const Guid & p2, float p3, int p4, int p5, int p6, void * p7, int p8 ) { return call::Invoke<int>( 0x98DF1D7AC33CD18C, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x143C230B0
+	inline int START_PARTICLE_FX_LOOPED_AT_COORD( int p0, const Guid & p1, const Guid & p2, float p3, int p4, int p5, int p6, void * p7, int p8 ) { return call::Invoke<int>( 0x98DF1D7AC33CD18C, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x143C230B0
 	inline int _0x4F8D9BFB6F7973B3( int p0, const Guid & p1, int p2, const Guid & p3, const Guid & p4, float p5, int p6, int p7, int p8, void * p9, int p10 ) { return call::Invoke<int>( 0x4F8D9BFB6F7973B3, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10 ); } // call 0x143C23010
 	inline int _0x5841BD5608DDAE5F( int p0, const Guid & p1, const Guid & p2, const Guid & p3, float p4, int p5, int p6, int p7, void * p8, int p9 ) { return call::Invoke<int>( 0x5841BD5608DDAE5F, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 ); } // call 0x143C22E40
 	inline int START_SCRIPT_FIRE( const Guid & p0, float p1, void * p2, float p3, int p4 ) { return call::Invoke<int>( 0xFBAFC777947C9E81, p0, p1, p2, p3, p4 ); } // call 0x143C22D80
@@ -1279,7 +1279,7 @@ namespace natives {
 	inline int _0x8292BC7DDD7DFB5C( int p0, int p1 ) { return call::Invoke<int>( 0x8292BC7DDD7DFB5C, p0, p1 ); } // call 0x143CE31F0
 	inline int _0xBCB25652C4E6398B( int p0, int p1 ) { return call::Invoke<int>( 0xBCB25652C4E6398B, p0, p1 ); } // call 0x143CE31E0
 	inline Vec3 GET_CAM_COORD( int p0 ) { return call::Invoke<Vec3>( 0xD560FCBB94ED0EE3, p0 ); } // call 0x145854FD0
-	inline float _0xA26E871147659F51( int p0 ) { return call::Invoke<float>( 0xA26E871147659F51, p0 ); } // call 0x143CE31A0
+	inline float GET_CAM_FAR_CLIP( int p0 ) { return call::Invoke<float>( 0xA26E871147659F51, p0 ); } // call 0x143CE31A0
 	inline float GET_CAM_FOV( int p0 ) { return call::Invoke<float>( 0xF594F09F7EFE2CD5, p0 ); } // call 0x143CE3160
 	inline Vec3 GET_CAM_ROT( int p0, int p1 ) { return call::Invoke<Vec3>( 0xDAB18776640694A8, p0, p1 ); } // call 0x145DAD6F0
 	inline float GET_CITY_DENSITY() { return call::Invoke<float>( 0x026AE368712401DA ); } // call 0x14208DCF0
@@ -1369,9 +1369,9 @@ namespace natives {
 	inline Guid _0x205E220513E8BBD1( int p0 ) { return call::Invoke<Guid>( 0x205E220513E8BBD1, p0 ); } // call 0x143CE1AF0
 	inline Guid _0x6CE28DBD0B767812( int p0 ) { return call::Invoke<Guid>( 0x6CE28DBD0B767812, p0 ); } // call 0x143CE1AB0
 	inline Vec3 GET_FINAL_RENDERED_CAM_COORD() { return call::Invoke<Vec3>( 0x13D4BE90ACAD1FDA ); } // call 0x14208DC20
-	inline float _0x8F2AF5909D142522() { return call::Invoke<float>( 0x8F2AF5909D142522 ); } // call 0x143CE1AA0
+	inline float GET_FINAL_RENDERED_CAM_FAR_CLIP() { return call::Invoke<float>( 0x8F2AF5909D142522 ); } // call 0x143CE1AA0
 	inline float GET_FINAL_RENDERED_CAM_FOV() { return call::Invoke<float>( 0xE1AF7095FB508868 ); } // call 0x143CE1A90
-	inline float _0x5C1AA3DF0CD60C71() { return call::Invoke<float>( 0x5C1AA3DF0CD60C71 ); } // call 0x143CE1A80
+	inline float GET_FINAL_RENDERED_CAM_NEAR_CLIP() { return call::Invoke<float>( 0x5C1AA3DF0CD60C71 ); } // call 0x143CE1A80
 	inline Vec3 GET_FINAL_RENDERED_CAM_ROT( int p0 ) { return call::Invoke<Vec3>( 0x7A22D9359FD97A42, p0 ); } // call 0x143CE1A50
 	inline int _0xB33E8AB4585E4033( int p0, int p1, int p2 ) { return call::Invoke<int>( 0xB33E8AB4585E4033, p0, p1, p2 ); } // call 0x143CE1A00
 	inline Guid _0x99F2649F4A35382E( int p0 ) { return call::Invoke<Guid>( 0x99F2649F4A35382E, p0 ); } // call 0x143CE1980
@@ -1525,7 +1525,7 @@ namespace natives {
 	inline void SET_CAM_PARAMS( int p0, const Guid & p1, const Guid & p2, float p3, int p4, int p5, int p6, int p7, int p8, int p9 ) { call::InvokeVoid( 0x47C2B2F55B844000, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 ); } // call 0x143CDE750
 	inline void SET_CAM_ROT( int p0, const Guid & p1, int p2, bool p3 ) { call::InvokeVoid( 0xF52878E69C20597E, p0, p1, p2, p3 ); } // call 0x145BD74D0
 	inline void _0xFA5A25197421F11B( float p0 ) { call::InvokeVoid( 0xFA5A25197421F11B, p0 ); } // call 0x143CDE730
-	inline void _0x353680C7EFF988BE( float p0 ) { call::InvokeVoid( 0x353680C7EFF988BE, p0 ); } // call 0x143CDE700
+	inline void SET_CINEMATIC_CAM_SHAKE_AMPLITUDE( float p0 ) { call::InvokeVoid( 0x353680C7EFF988BE, p0 ); } // call 0x143CDE700
 	inline void SET_CLOCK_DATE( int p0, int p1, int p2 ) { call::InvokeVoid( 0xA9D6BE1DFD52CF6D, p0, p1, p2 ); } // call 0x143CDE6F0
 	inline void _0xB8D92EFD5703A770( float p0, bool p1 ) { call::InvokeVoid( 0xB8D92EFD5703A770, p0, p1 ); } // call 0x143CDE620
 	inline void SET_COMBAT_FLOAT( const Guid & p0, int p1, float p2 ) { call::InvokeVoid( 0xBE1267E300BE4B4E, p0, p1, p2 ); } // call 0x14208DAD0
@@ -1616,7 +1616,7 @@ namespace natives {
 	inline void SHAKE_CAM( int p0, int p1, float p2 ) { call::InvokeVoid( 0x2FAF2B180658430A, p0, p1, p2 ); } // call 0x143CDC640
 	inline void SHAKE_CINEMATIC_CAM( int p0, float p1 ) { call::InvokeVoid( 0x5C4C3EF3514BE106, p0, p1 ); } // call 0x143CDC600
 	inline void SHAKE_GAMEPLAY_CAM( int p0, float p1 ) { call::InvokeVoid( 0xAFADFAD6264CE4B9, p0, p1 ); } // call 0x143CDC5C0
-	inline void _0x3AE90DD31506F196( int p0, float p1 ) { call::InvokeVoid( 0x3AE90DD31506F196, p0, p1 ); } // call 0x143CDC580
+	inline void SHAKE_SCRIPT_GLOBAL( int p0, float p1 ) { call::InvokeVoid( 0x3AE90DD31506F196, p0, p1 ); } // call 0x143CDC580
 	inline void _0xBAF8F65A463DFB9E( int p0, const Guid & p1, int p2 ) { call::InvokeVoid( 0xBAF8F65A463DFB9E, p0, p1, p2 ); } // call 0x143CDC560
 	inline void _0x16BDCCE79127C2CE( int p0, const Guid & p1 ) { call::InvokeVoid( 0x16BDCCE79127C2CE, p0, p1 ); } // call 0x143CDC540
 	inline void _0x47ED6DBD9052004A( void * p0, float p1, bool p2 ) { call::InvokeVoid( 0x47ED6DBD9052004A, p0, p1, p2 ); } // call 0x143CDC4F0
@@ -1629,12 +1629,12 @@ namespace natives {
 	inline bool _0x82206BF62D26A401( const Guid & p0 ) { return call::Invoke<int>( 0x82206BF62D26A401, p0 ) != 0; } // call 0x143CDC1B0
 	inline void STOP_CAM_POINTING( int p0 ) { call::InvokeVoid( 0xCA838E0E35E4CF5C, p0 ); } // call 0x143CDC160
 	inline void STOP_CAM_SHAKING( int p0, bool p1 ) { call::InvokeVoid( 0x8F99EB4F48733B4B, p0, p1 ); } // call 0x143CDC110
-	inline void _0xE785627253B5B4E5( bool p0 ) { call::InvokeVoid( 0xE785627253B5B4E5, p0 ); } // call 0x143CDC0F0
+	inline void STOP_CINEMATIC_CAM_SHAKING( bool p0 ) { call::InvokeVoid( 0xE785627253B5B4E5, p0 ); } // call 0x143CDC0F0
 	inline void _0x2FD87D99797956E1( bool p0 ) { call::InvokeVoid( 0x2FD87D99797956E1, p0 ); } // call 0x143CDC0D0
 	inline void STOP_GAMEPLAY_CAM_SHAKING( bool p0 ) { call::InvokeVoid( 0x6F049A061F21BC2D, p0 ); } // call 0x145DAD0F0
 	inline void _0xEE35B42DB169C5D0( bool p0, float p1, int p2, int p3, int p4 ) { call::InvokeVoid( 0xEE35B42DB169C5D0, p0, p1, p2, p3, p4 ); } // call 0x143CDC0A0
 	inline void STOP_RENDERING_SCRIPT_CAMS_USING_CATCH_UP( bool p0, float p1, int p2, bool p3 ) { call::InvokeVoid( 0x30F1AEAC73838008, p0, p1, p2, p3 ); } // call 0x143CDBFB0
-	inline void _0x06AE570AB66D82EB( bool p0 ) { call::InvokeVoid( 0x06AE570AB66D82EB, p0 ); } // call 0x143CDBF90
+	inline void STOP_SCRIPT_GLOBAL_SHAKING( bool p0 ) { call::InvokeVoid( 0x06AE570AB66D82EB, p0 ); } // call 0x143CDBF90
 	inline bool _0xD439F72934628532( const Guid & p0 ) { return call::Invoke<int>( 0xD439F72934628532, p0 ) != 0; } // call 0x143CDBF40
 	inline bool _0xC3485200EFB3AAFE( int p0 ) { return call::Invoke<int>( 0xC3485200EFB3AAFE, p0 ) != 0; } // call 0x143CDBDF0
 	inline void _0xE464B64A5E486E31( void * p0, int p1, int p2, int p3, int p4, int p5, int p6 ) { call::InvokeVoid( 0xE464B64A5E486E31, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x145DAD050
@@ -1702,12 +1702,12 @@ namespace natives {
 	inline void _0x075570F6E288FDC5( int p0 ) { call::InvokeVoid( 0x075570F6E288FDC5, p0 ); } // call 0x143EB9680
 	inline void _0x9E1672BF38BA217A( int p0, int p1 ) { call::InvokeVoid( 0x9E1672BF38BA217A, p0, p1 ); } // call 0x143EB9650
 	inline int _0x428C3B6501DBFE54( int p0 ) { return call::Invoke<int>( 0x428C3B6501DBFE54, p0 ); } // call 0x143EB9620
-	inline int _0x55DF89ED587EA8DF( const Guid & p0, float p1 ) { return call::Invoke<int>( 0x55DF89ED587EA8DF, p0, p1 ); } // call 0x143EB9600
+	inline int _INSERT_DISPATCH_BLOCKING_SPHERE( const Guid & p0, float p1 ) { return call::Invoke<int>( 0x55DF89ED587EA8DF, p0, p1 ); } // call 0x143EB9600
 	inline int _ADD_DISPATCH_SPAWN_BLOCKING_AREA( int p0 ) { return call::Invoke<int>( 0xF7BDEBD95D2A5D9D, p0 ); } // call 0x143EB95D0
 	inline int _0x8575899695989DB0( int p0, void * p1 ) { return call::Invoke<int>( 0x8575899695989DB0, p0, p1 ); } // call 0x143EB95A0
 	inline bool _0x702229C7017811F7( int p0, void * p1 ) { return call::Invoke<int>( 0x702229C7017811F7, p0, p1 ) != 0; } // call 0x143EB9560
 	inline bool _0x3E3C457F9E0D201B( int p0, int p1, void * p2 ) { return call::Invoke<int>( 0x3E3C457F9E0D201B, p0, p1, p2 ) != 0; } // call 0x143EB94C0
-	inline int _0x2E89A454BD6A8373() { return call::Invoke<int>( 0x2E89A454BD6A8373 ); } // inline, always 18446744073709551615
+	inline int _INSERT_POP_MULTIPLIER_SPHERE() { return call::Invoke<int>( 0x2E89A454BD6A8373 ); } // inline, always 18446744073709551615
 	inline void SET_STUNT_JUMPS_CAN_TRIGGER( bool p0 ) { call::InvokeVoid( 0x58B086DFD377A745, p0 ); } // call 0x143EB94A0
 	inline void SET_THIS_SCRIPT_CAN_BE_PAUSED( bool p0 ) { call::InvokeVoid( 0x860915E7CDEAC891, p0 ); } // call 0x143EB9470
 	inline void * _0xCB938A84ADA7AA53( const Guid & p0, int p1, void * p2, int p3 ) { return call::Invoke<void *>( 0xCB938A84ADA7AA53, p0, p1, p2, p3 ); } // call 0x143EB9110
@@ -1723,7 +1723,7 @@ namespace natives {
 	inline int _0x7F5ACEFFA35F1771() { return call::Invoke<int>( 0x7F5ACEFFA35F1771 ); } // call 0x143EB8E00
 	inline void * _0x1AF16A33F5E8CA9A( void * p0, const Guid & p1, const Guid & p2 ) { return call::Invoke<void *>( 0x1AF16A33F5E8CA9A, p0, p1, p2 ); } // call 0x143EB8AA0
 	inline bool _0xF67692D39CA33C5A( bool p0 ) { return call::Invoke<int>( 0xF67692D39CA33C5A, p0 ) != 0; } // call 0x143EB8870
-	inline void _0xF5035A70634ED585() { call::InvokeVoid( 0xF5035A70634ED585 ); } // call 0x143EB8850
+	inline void CANCEL_STUNT_JUMP() { call::InvokeVoid( 0xF5035A70634ED585 ); } // call 0x143EB8850
 	inline void _0x9C98EADF5915924A() { call::InvokeVoid( 0x9C98EADF5915924A ); } // call 0x1458A37F0
 	inline void CLEAR_AREA( const Guid & p0, float p1, void * p2 ) { call::InvokeVoid( 0x15882A4EC477D569, p0, p1, p2 ); } // call 0x145A9A300
 	inline void _0xDE5E897C76041647( const Guid & p0, int p1 ) { call::InvokeVoid( 0xDE5E897C76041647, p0, p1 ); } // call 0x143EB8810
@@ -1740,7 +1740,7 @@ namespace natives {
 	inline void _CLEAR_VOLUME_AREA( int p0, void * p1 ) { call::InvokeVoid( 0xC681A377D032AD75, p0, p1 ); } // call 0x143EB8590
 	inline void _0xA117AF47CF2C2E11() { call::InvokeVoid( 0xA117AF47CF2C2E11 ); } // call 0x143EB8500
 	inline Guid GET_CLOSEST_POINT_ON_LINE( const Guid & p0, const Guid & p1, const Guid & p2, int p3 ) { return call::Invoke<Guid>( 0x65313A107C5339A2, p0, p1, p2, p3 ); } // call 0x145EFF550
-	inline float _0xC1E9863F280D9A9B( const Guid & p0, const Guid & p1, const Guid & p2, bool p3 ) { return call::Invoke<float>( 0xC1E9863F280D9A9B, p0, p1, p2, p3 ); } // call 0x143EB8440
+	inline float GET_RATIO_OF_CLOSEST_POINT_ON_LINE( const Guid & p0, const Guid & p1, const Guid & p2, bool p3 ) { return call::Invoke<float>( 0xC1E9863F280D9A9B, p0, p1, p2, p3 ); } // call 0x143EB8440
 	inline bool _0xC4A66B60B1AB2291( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xC4A66B60B1AB2291, p0, p1 ) != 0; } // call 0x143EB83C0
 	inline bool _0xFE3B247C095DE5E5( int p0, int p1, int p2 ) { return call::Invoke<int>( 0xFE3B247C095DE5E5, p0, p1, p2 ) != 0; } // call 0x143EB83B0
 	inline bool _0x01905CE10F8F2159( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x01905CE10F8F2159, p0, p1 ) != 0; } // call 0x143EB8330
@@ -1767,8 +1767,8 @@ namespace natives {
 	inline void _0xC7EEFE169F131B1B( int p0, bool p1 ) { call::InvokeVoid( 0xC7EEFE169F131B1B, p0, p1 ); } // call 0x143EB60C0
 	inline bool _0x1C1C58030AAA1665( int p0, int p1, int p2 ) { return call::Invoke<int>( 0x1C1C58030AAA1665, p0, p1, p2 ) != 0; } // call 0x143EB60B0
 	inline void _0x393BEE86D6E94CF2() { call::InvokeVoid( 0x393BEE86D6E94CF2 ); } // inline
-	inline void _0x8D8F3FA93F9BF140( float p0 ) { call::InvokeVoid( 0x8D8F3FA93F9BF140, p0 ); } // call 0x143EB60A0
-	inline void _0x2AD2076436266599( float p0 ) { call::InvokeVoid( 0x2AD2076436266599, p0 ); } // call 0x143EB6090
+	inline void _FADE_IN_WEATHER_EFFECT( float p0 ) { call::InvokeVoid( 0x8D8F3FA93F9BF140, p0 ); } // call 0x143EB60A0
+	inline void _FADE_OUT_WEATHER_EFFECT( float p0 ) { call::InvokeVoid( 0x2AD2076436266599, p0 ); } // call 0x143EB6090
 	inline void * _0x7CB2C44217AD78A0( int p0, void * p1, int p2 ) { return call::Invoke<void *>( 0x7CB2C44217AD78A0, p0, p1, p2 ); } // call 0x143EB5E50
 	inline bool _0x28C06A9D385C0DAE( int p0, void * p1, void * p2, void * p3, bool p4, void * p5, int p6 ) { return call::Invoke<int>( 0x28C06A9D385C0DAE, p0, p1, p2, p3, p4, p5, p6 ) != 0; } // call 0x143EB50E0
 	inline bool _0xA490361132B4E30A( int p0, void * p1, void * p2, bool p3, void * p4, int p5 ) { return call::Invoke<int>( 0xA490361132B4E30A, p0, p1, p2, p3, p4, p5 ) != 0; } // call 0x143EB4230
@@ -1880,7 +1880,7 @@ namespace natives {
 	inline bool _0x720E1FEEB8C2F549() { return call::Invoke<int>( 0x720E1FEEB8C2F549 ) != 0; } // call 0x143EB0870
 	inline Guid _GET_PED_FROM_INDEXED_ITEM( int p0 ) { return call::Invoke<Guid>( 0xBF98232BC004EAAC, p0 ); } // call 0x143EB07B0
 	inline Guid _0xBD9503EBA72EEA97( int p0 ) { return call::Invoke<Guid>( 0xBD9503EBA72EEA97, p0 ); } // call 0x143EB0750
-	inline bool _0xDDDB538E4C474272() { return call::Invoke<int>( 0xDDDB538E4C474272 ) != 0; } // call 0x143EB0740
+	inline bool _GET_PLAYER_CHARACTER_SWAP_ACTIVE() { return call::Invoke<int>( 0xDDDB538E4C474272 ) != 0; } // call 0x143EB0740
 	inline bool _0x7F8ADB0301DBABC2( int p0, int p1, void * p2 ) { return call::Invoke<int>( 0x7F8ADB0301DBABC2, p0, p1, p2 ) != 0; } // call 0x143EB0680
 	inline float _0xD3772573BB676DDD( int p0 ) { return call::Invoke<float>( 0xD3772573BB676DDD, p0 ); } // call 0x143EB0670
 	inline bool _0xB6A912351184D06A( int p0, void * p1, void * p2, void * p3 ) { return call::Invoke<int>( 0xB6A912351184D06A, p0, p1, p2, p3 ) != 0; } // call 0x143EB0600
@@ -1958,7 +1958,7 @@ namespace natives {
 	inline bool _HAS_PLAYER_BEEN_FOUND_BY_LAW_ACTIVE_SEARCH( const Guid & p0, int p1, int p2 ) { return call::Invoke<int>( 0xAD75FD1766BA5C1D, p0, p1, p2 ) != 0; } // call 0x143EAEE00
 	inline bool HAS_BULLET_IMPACTED_IN_AREA( const Guid & p0, float p1, bool p2, bool p3 ) { return call::Invoke<int>( 0x30BEE7EB3EAC1A43, p0, p1, p2, p3 ) != 0; } // call 0x143EAED90
 	inline bool _0x7A04DDFF3F92707F( int p0, bool p1, bool p2 ) { return call::Invoke<int>( 0x7A04DDFF3F92707F, p0, p1, p2 ) != 0; } // call 0x143EAED30
-	inline bool _0x67F550CEA2069617( const Guid & p0 ) { return call::Invoke<int>( 0x67F550CEA2069617, p0 ) != 0; } // call 0x1420A1560
+	inline bool ARE_PLAYER_FLASHING_STARS_ABOUT_TO_DROP( const Guid & p0 ) { return call::Invoke<int>( 0x67F550CEA2069617, p0 ) != 0; } // call 0x1420A1560
 	inline bool _0xF0A0B942B6F71A39( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xF0A0B942B6F71A39, p0, p1 ) != 0; } // call 0x1420A1510
 	inline bool _0xA63AF79C781BB541( int p0, int p1 ) { return call::Invoke<int>( 0xA63AF79C781BB541, p0, p1 ) != 0; } // call 0x143EAED00
 	inline bool _0xFCB8DFE9665755DB( void * p0, int p1 ) { return call::Invoke<int>( 0xFCB8DFE9665755DB, p0, p1 ) != 0; } // call 0x143EAECF0
@@ -2046,12 +2046,12 @@ namespace natives {
 	inline int _0x57630A15EAAA0AC4( int p0, void * p1 ) { return call::Invoke<int>( 0x57630A15EAAA0AC4, p0, p1 ); } // call 0x143EA4A50
 	inline int _0xDB7F6CAE1493F80E( int p0, void * p1 ) { return call::Invoke<int>( 0xDB7F6CAE1493F80E, p0, p1 ); } // call 0x143EA0790
 	inline bool _0x8AE0D845F1506E70( const Guid & p0 ) { return call::Invoke<int>( 0x8AE0D845F1506E70, p0 ) != 0; } // call 0x143EA0360
-	inline bool _0x89DB83537C66BE27( const Guid & p0, const Guid & p1, bool p2, bool p3, int p4, int p5, int p6, const Guid & p7, int p8 ) { return call::Invoke<int>( 0x89DB83537C66BE27, p0, p1, p2, p3, p4, p5, p6, p7, p8 ) != 0; } // call 0x143EA06C0
+	inline bool IS_AREA_OCCUPIED( const Guid & p0, const Guid & p1, bool p2, bool p3, int p4, int p5, int p6, const Guid & p7, int p8 ) { return call::Invoke<int>( 0x89DB83537C66BE27, p0, p1, p2, p3, p4, p5, p6, p7, p8 ) != 0; } // call 0x143EA06C0
 	inline bool IS_PLAYER_BEING_ARRESTED( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x9C3A7C8B37E7C516, p0, p1 ) != 0; } // call 0x1420A0A80
 	inline bool IS_BULLET_IN_AREA( const Guid & p0, float p1, bool p2 ) { return call::Invoke<int>( 0x788D286139AD02CF, p0, p1, p2 ) != 0; } // call 0x143EA0660
 	inline bool _0x765C023CFD68C8C9( int p0, bool p1 ) { return call::Invoke<int>( 0x765C023CFD68C8C9, p0, p1 ) != 0; } // call 0x143EA0600
 	inline bool _0x53E6F24E5FE3AEE7( int p0 ) { return call::Invoke<int>( 0x53E6F24E5FE3AEE7, p0 ) != 0; } // call 0x143EA05E0
-	inline int _0x128B4AF1E366DE4D() { return call::Invoke<int>( 0x128B4AF1E366DE4D ); } // inline, always 0
+	inline int IS_FRONTEND_FADING() { return call::Invoke<int>( 0x128B4AF1E366DE4D ); } // inline, always 0
 	inline bool IS_LAW_INCIDENT_ACTIVE( const Guid & p0, int p1, int p2 ) { return call::Invoke<int>( 0xEA75345552BFE39C, p0, p1, p2 ) != 0; } // call 0x1409DDEE0
 	inline bool IS_INCIDENT_VALID( int p0, bool p1 ) { return call::Invoke<int>( 0x2BEDDB95C60D4E45, p0, p1 ) != 0; } // call 0x143EA05A0
 	inline bool IS_INTERIOR_READY( int p0 ) { return call::Invoke<int>( 0x2BA240376BEA9F2D, p0 ) != 0; } // call 0x143EA0540
@@ -2073,7 +2073,7 @@ namespace natives {
 	inline bool _0x7753CBBD1F06EB8C( int p0, int p1, bool p2 ) { return call::Invoke<int>( 0x7753CBBD1F06EB8C, p0, p1, p2 ) != 0; } // call 0x143E9FB60
 	inline bool IS_PROJECTILE_TYPE_WITHIN_DISTANCE( const Guid & p0, int p1, float p2, bool p3 ) { return call::Invoke<int>( 0x26129B3B0AE36455, p0, p1, p2, p3 ) != 0; } // call 0x143E9F9D0
 	inline bool _0xA45AD5720492E7C4() { return call::Invoke<int>( 0xA45AD5720492E7C4 ) != 0; } // call 0x143E9F9B0
-	inline bool _0xDF426314DCD4B02A() { return call::Invoke<int>( 0xDF426314DCD4B02A ) != 0; } // call 0x143E9F9B0
+	inline bool IS_STUNT_JUMP_IN_PROGRESS() { return call::Invoke<int>( 0xDF426314DCD4B02A ) != 0; } // call 0x143E9F9B0
 	inline bool _0xD9CB15D99D119658( int p0 ) { return call::Invoke<int>( 0xD9CB15D99D119658, p0 ) != 0; } // call 0x143E9F9A0
 	inline bool IS_VALID_INTERIOR( int p0 ) { return call::Invoke<int>( 0xA6086093FE83E4CE, p0 ) != 0; } // call 0x1407CD910
 	inline bool _0xA2DB9D3C520E55C6( const Guid & p0, int p1, int p2 ) { return call::Invoke<int>( 0xA2DB9D3C520E55C6, p0, p1, p2 ) != 0; } // call 0x143E9F920
@@ -2187,12 +2187,12 @@ namespace natives {
 	inline void _0xD91AA37E72B91618( const Guid & p0, int p1 ) { call::InvokeVoid( 0xD91AA37E72B91618, p0, p1 ); } // call 0x143E99E20
 	inline void _0xE5F19E66941F1B31( int p0, bool p1 ) { call::InvokeVoid( 0xE5F19E66941F1B31, p0, p1 ); } // call 0x143E99E10
 	inline bool _0x115D54F1C14FDA93( const Guid & p0 ) { return call::Invoke<int>( 0x115D54F1C14FDA93, p0 ) != 0; } // call 0x143E99DA0
-	inline void _0x1ACBD22F4F52F0C1( int p0, bool p1 ) { call::InvokeVoid( 0x1ACBD22F4F52F0C1, p0, p1 ); } // call 0x143E99D00
+	inline void _REMOVE_POP_MULTIPLIER_SPHERE( int p0, bool p1 ) { call::InvokeVoid( 0x1ACBD22F4F52F0C1, p0, p1 ); } // call 0x143E99D00
 	inline void REMOVE_SCRIPT_FIRE_POSITION() { call::InvokeVoid( 0x35DECF1A3B15507B ); } // call 0x143E99CF0
 	inline void REPORT_CRIME( void * p0 ) { call::InvokeVoid( 0xF787567009FC7988, p0 ); } // call 0x143E99BC0
 	inline void REPORT_POLICE_SPOTTED_PLAYER( const Guid & p0, int p1 ) { call::InvokeVoid( 0x05963394343308C0, p0, p1 ); } // call 0x143E99A80
 	inline bool _IS_LAW_PED_INVESTIGATING_PLAYER( int p0 ) { return call::Invoke<int>( 0x5F1FCCF0AE7A57DB, p0 ) != 0; } // call 0x143E99A60
-	inline int _GET_LAW_DISPATCH_TYPE_FOR_PLAYER() { return call::Invoke<int>( 0xF3C87E2F9F2FF6B1 ); } // call 0x143E99A40
+	inline int _0xF3C87E2F9F2FF6B1() { return call::Invoke<int>( 0xF3C87E2F9F2FF6B1 ); } // call 0x143E99A40
 	inline bool _0x3917CCB414B4228D( void * p0, int p1, int p2, bool p3, void * p4, int p5 ) { return call::Invoke<int>( 0x3917CCB414B4228D, p0, p1, p2, p3, p4, p5 ) != 0; } // call 0x143E99700
 	inline void * _0xAAB1DA038E5C18C0( const Guid & p0, int p1, int p2, void * p3, int p4 ) { return call::Invoke<void *>( 0xAAB1DA038E5C18C0, p0, p1, p2, p3, p4 ); } // call 0x143E98F10
 	inline void * _0xF5232E6708E87849( void * p0, int p1, void * p2, int p3 ) { return call::Invoke<void *>( 0xF5232E6708E87849, p0, p1, p2, p3 ); } // call 0x143E98E80
@@ -2205,7 +2205,7 @@ namespace natives {
 	inline void RESET_PLAYER_ARREST_STATE( const Guid & p0 ) { call::InvokeVoid( 0x3CE0E8AFED6E86CE, p0 ); } // call 0x143E97460
 	inline void _0x5BAF165C48306867() { call::InvokeVoid( 0x5BAF165C48306867 ); } // call 0x145946DE0
 	inline void _CLEAR_OVERRIDE_WEATHER() { call::InvokeVoid( 0xD887F29B1E4B71CB ); } // call 0x143E97450
-	inline void _0x3A33291F0FB70F9A() { call::InvokeVoid( 0x3A33291F0FB70F9A ); } // call 0x143E97440
+	inline void RESET_DISPATCH_SPAWN_BLOCKING_AREAS() { call::InvokeVoid( 0x3A33291F0FB70F9A ); } // call 0x143E97440
 	inline void _0x1BEBB141206D576B( int p0, int p1 ) { call::InvokeVoid( 0x1BEBB141206D576B, p0, p1 ); } // call 0x143E97430
 	inline void _0x4A36708A59FA5270( int p0, void * p1 ) { call::InvokeVoid( 0x4A36708A59FA5270, p0, p1 ); } // call 0x143E97300
 	inline void _0xE682DACD61620579() { call::InvokeVoid( 0xE682DACD61620579 ); } // call 0x143E972C0
@@ -2224,7 +2224,7 @@ namespace natives {
 	inline void _0xCC94A82A03884C23( const Guid & p0, int p1 ) { call::InvokeVoid( 0xCC94A82A03884C23, p0, p1 ); } // call 0x143E96EA0
 	inline void SET_ALL_RANDOM_PEDS_FLEE_THIS_FRAME( const Guid & p0 ) { call::InvokeVoid( 0xD0E214F52A3E6759, p0 ); } // call 0x143E96E80
 	inline void _0xA60F156AFF14261A( int p0, bool p1 ) { call::InvokeVoid( 0xA60F156AFF14261A, p0, p1 ); } // call 0x143E96E40
-	inline void SET_DISABLE_AMBIENT_MELEE_MOVE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE34DDDDEB5DCE9F9, p0, p1 ); } // call 0x143E96DD0
+	inline void _SET_AMBIENT_LAW_IGNORE_PED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE34DDDDEB5DCE9F9, p0, p1 ); } // call 0x143E96DD0
 	inline void _0x4EF83194F9141FBD( void * p0, int p1, bool p2, int p3 ) { call::InvokeVoid( 0x4EF83194F9141FBD, p0, p1, p2, p3 ); } // call 0x143E96910
 	inline void _0x3F4D07D3293F5738( const Guid & p0, int p1 ) { call::InvokeVoid( 0x3F4D07D3293F5738, p0, p1 ); } // call 0x143E968E0
 	inline void _0x62D6FDFEA82F839E( int p0 ) { call::InvokeVoid( 0x62D6FDFEA82F839E, p0 ); } // call 0x143E968D0
@@ -2360,7 +2360,7 @@ namespace natives {
 	inline int _0x0278580BE56C28AC( int p0, const Guid & p1, const Guid & p2, const Guid & p3 ) { return call::Invoke<int>( 0x0278580BE56C28AC, p0, p1, p2, p3 ); } // call 0x145B91C60
 	inline int GET_CURRENT_LANGUAGE() { return call::Invoke<int>( 0x397CA033246E825A ); } // call 0x143E94010
 	inline int GET_INTERIOR_FROM_COLLISION( const Guid & p0 ) { return call::Invoke<int>( 0xDE705969AFAB2E5A, p0 ); } // call 0x14196E550
-	inline int _0xF2EDD71C5A9AE9B1() { return call::Invoke<int>( 0xF2EDD71C5A9AE9B1 ); } // call 0x143E93FA0
+	inline int GET_ROOM_KEY_FOR_GAME_VIEWPORT() { return call::Invoke<int>( 0xF2EDD71C5A9AE9B1 ); } // call 0x143E93FA0
 	inline void _INVERSE_KINEMATICS_SET_DISABLED_FOR_PED( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x0449C28DF1540E7D, p0, p1, p2 ); } // call 0x143E93E80
 	inline bool _INVERSE_KINEMATICS_IS_ACTIVE( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xAF2338BA9F67EC6E, p0, p1 ) != 0; } // call 0x143E93DA0
 	inline void _INVERSE_KINEMATICS_POINT_AT( const Guid & p0, void * p1 ) { call::InvokeVoid( 0x13AFBB72F46085FE, p0, p1 ); } // call 0x143E93CE0
@@ -2383,7 +2383,7 @@ namespace natives {
 	inline void _0x67680E44A9AF860E( int p0, const Guid & p1 ) { call::InvokeVoid( 0x67680E44A9AF860E, p0, p1 ); } // call 0x144487E40
 	inline void _0x060375BA5678B755( int p0 ) { call::InvokeVoid( 0x060375BA5678B755, p0 ); } // call 0x144487E30
 	inline void _0xD9EAEE483BF333D0( int p0 ) { call::InvokeVoid( 0xD9EAEE483BF333D0, p0 ); } // call 0x144487E20
-	inline void _0x8CD770D90B402AE8() { call::InvokeVoid( 0x8CD770D90B402AE8 ); } // inline
+	inline void SET_INTERIOR_ACTIVE() { call::InvokeVoid( 0x8CD770D90B402AE8 ); } // inline
 	inline void _0xFD5D0406E0A81C8A( int p0, bool p1 ) { call::InvokeVoid( 0xFD5D0406E0A81C8A, p0, p1 ); } // call 0x144487DF0
 	inline void _0x0FA73EDF06E56BE5( int p0, bool p1 ) { call::InvokeVoid( 0x0FA73EDF06E56BE5, p0, p1 ); } // call 0x1458A7B50
 	inline void _0x96C6E47F52783B96( int p0, int p1 ) { call::InvokeVoid( 0x96C6E47F52783B96, p0, p1 ); } // call 0x144487D10
@@ -2392,11 +2392,11 @@ namespace natives {
 	inline void _0x24F432657ED52B5A( void * p0, void * p1 ) { call::InvokeVoid( 0x24F432657ED52B5A, p0, p1 ); } // call 0x144487D00
 	inline void _0xC2195EB4C8D8B319( int p0, void * p1 ) { call::InvokeVoid( 0xC2195EB4C8D8B319, p0, p1 ); } // call 0x144487CF0
 	inline void _0x05E8F916B13E5B9F() { call::InvokeVoid( 0x05E8F916B13E5B9F ); } // call 0x144487CD0
-	inline void _0xD0C1413D14AC9171() { call::InvokeVoid( 0xD0C1413D14AC9171 ); } // call 0x144487CB0
+	inline void _CLEAR_HALT_DESCENT() { call::InvokeVoid( 0xD0C1413D14AC9171 ); } // call 0x144487CB0
 	inline void _0x92EB55352A36EB37() { call::InvokeVoid( 0x92EB55352A36EB37 ); } // call 0x144487C90
 	inline void _0x4820097651A478B6() { call::InvokeVoid( 0x4820097651A478B6 ); } // call 0x144487C70
-	inline void _0xD40E14D34DE9A5BE() { call::InvokeVoid( 0xD40E14D34DE9A5BE ); } // call 0x144487C50
-	inline void _0x444D4E68C11F28C9() { call::InvokeVoid( 0x444D4E68C11F28C9 ); } // call 0x144487C30
+	inline void _CLEAR_HALT_OUTRO() { call::InvokeVoid( 0xD40E14D34DE9A5BE ); } // call 0x144487C50
+	inline void _CLEAR_HALT_PAN() { call::InvokeVoid( 0x444D4E68C11F28C9 ); } // call 0x144487C30
 	inline void _0xCDF4D1D82322E8B4() { call::InvokeVoid( 0xCDF4D1D82322E8B4 ); } // call 0x144487C10
 	inline bool _0x36EB3900A8A0EB2F( void * p0, void * p1, const Guid & p2, int p3, bool p4 ) { return call::Invoke<int>( 0x36EB3900A8A0EB2F, p0, p1, p2, p3, p4 ) != 0; } // call 0x144487B80
 	inline bool _0x96C24F740576EE02( int p0, const Guid & p1, bool p2, void * p3 ) { return call::Invoke<int>( 0x96C24F740576EE02, p0, p1, p2, p3 ) != 0; } // call 0x144487A90
@@ -2422,7 +2422,7 @@ namespace natives {
 	inline void _0x6674573ADCBC327A( bool p0 ) { call::InvokeVoid( 0x6674573ADCBC327A, p0 ); } // call 0x145F18000
 	inline bool _0x257073C642C90323( int p0, const Guid & p1, int p2 ) { return call::Invoke<int>( 0x257073C642C90323, p0, p1, p2 ) != 0; } // call 0x1444870B0
 	inline void _0x90A63DCA0338789C() { call::InvokeVoid( 0x90A63DCA0338789C ); } // call 0x1444870A0
-	inline void _0x634900612E798E5C() { call::InvokeVoid( 0x634900612E798E5C ); } // call 0x144487080
+	inline void _ENABLE_SWITCH_PAUSE_BEFORE_DESCENT() { call::InvokeVoid( 0x634900612E798E5C ); } // call 0x144487080
 	inline void _0x56AB15273612967B( int p0, int p1, int p2 ) { call::InvokeVoid( 0x56AB15273612967B, p0, p1, p2 ); } // call 0x144487070
 	inline void _0xEC879BE0CF4540DF( int p0, int p1, int p2 ) { call::InvokeVoid( 0xEC879BE0CF4540DF, p0, p1, p2 ); } // call 0x144487060
 	inline void _0xD718021CFCC036E7() { call::InvokeVoid( 0xD718021CFCC036E7 ); } // inline
@@ -2454,13 +2454,13 @@ namespace natives {
 	inline bool GET_GPS_BLIP_ROUTE_FOUND() { return call::Invoke<int>( 0x41605FF979625534 ) != 0; } // call 0x144484A80
 	inline int GET_GPS_BLIP_ROUTE_LENGTH() { return call::Invoke<int>( 0x0A37557A444BA3C3 ); } // call 0x144484A30
 	inline int GET_HASH_OF_THIS_SCRIPT_NAME() { return call::Invoke<int>( 0xA3D9B69F43D36D80 ); } // call 0x1420F36C0
-	inline int _0xD301044DAD16B74D( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xD301044DAD16B74D, p0, p1 ); } // call 0x144484A00
+	inline int GET_IDEAL_PLAYER_SWITCH_TYPE( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xD301044DAD16B74D, p0, p1 ); } // call 0x144484A00
 	inline int _0xCED1E23992A1AA21() { return call::Invoke<int>( 0xCED1E23992A1AA21 ); } // call 0x1444849F0
 	inline int _0x9504A68AF6E55DAB( int p0, const Guid & p1 ) { return call::Invoke<int>( 0x9504A68AF6E55DAB, p0, p1 ); } // call 0x1444849B0
 	inline bool _0x59B3347D71B7FBF2( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x59B3347D71B7FBF2, p0, p1 ) != 0; } // call 0x144484970
 	inline bool _0x0D3B02C0A1B2C9A8( int p0, void * p1 ) { return call::Invoke<int>( 0x0D3B02C0A1B2C9A8, p0, p1 ) != 0; } // call 0x144484920
 	inline bool _0x89DBDF4C7826D5EE( int p0, bool p1 ) { return call::Invoke<int>( 0x89DBDF4C7826D5EE, p0, p1 ) != 0; } // call 0x144484880
-	inline float _0xA2BA141A894AAF2E() { return call::Invoke<float>( 0xA2BA141A894AAF2E ); } // call 0x1444847F0
+	inline float _GET_MAIN_TIME_WARP() { return call::Invoke<float>( 0xA2BA141A894AAF2E ); } // call 0x1444847F0
 	inline bool _0xE3E90628DBA65261( void * p0 ) { return call::Invoke<int>( 0xE3E90628DBA65261, p0 ) != 0; } // call 0x1444847E0
 	inline int _GET_HASH_OF_THREAD( int p0 ) { return call::Invoke<int>( 0xCA4D7C2F8DB34762, p0 ); } // call 0x145E52510
 	inline bool GET_NTH_CLOSEST_VEHICLE_NODE_FAVOUR_DIRECTION( const Guid & p0, const Vec3 & p1, int p2, void * p3, const Vec3 & p4, int p5 ) { return call::Invoke<int>( 0x9F9D0EB5D053DCA5, p0, p1, p2, p3, p4, p5 ) != 0; } // call 0x1444846B0
@@ -2471,9 +2471,9 @@ namespace natives {
 	inline Guid _GET_PED_USING_SCENARIO_POINT( void * p0 ) { return call::Invoke<Guid>( 0xAC964F1DA459A66A, p0 ); } // call 0x144483F50
 	inline void * _0xB2D3D1F420EDAE03( int p0 ) { return call::Invoke<void *>( 0xB2D3D1F420EDAE03, p0 ); } // call 0x144483DA0
 	inline void * _0x8F82310ED7195F38() { return call::Invoke<void *>( 0x8F82310ED7195F38 ); } // call 0x144483B70
-	inline int _0x619D2A7C39F89B95() { return call::Invoke<int>( 0x619D2A7C39F89B95 ); } // call 0x144483B60
-	inline int _0xF138ABC713B17A4C() { return call::Invoke<int>( 0xF138ABC713B17A4C ); } // call 0x144483B50
-	inline int _0x749C90C786F9A031() { return call::Invoke<int>( 0x749C90C786F9A031 ); } // call 0x144483B40
+	inline int GET_PLAYER_SHORT_SWITCH_STATE() { return call::Invoke<int>( 0x619D2A7C39F89B95 ); } // call 0x144483B60
+	inline int GET_PLAYER_SWITCH_STATE() { return call::Invoke<int>( 0xF138ABC713B17A4C ); } // call 0x144483B50
+	inline int GET_PLAYER_SWITCH_TYPE() { return call::Invoke<int>( 0x749C90C786F9A031 ); } // call 0x144483B40
 	inline void * _0x70B3F63F7CD86634( const Guid & p0 ) { return call::Invoke<void *>( 0x70B3F63F7CD86634, p0 ); } // call 0x1458BDD90
 	inline Guid _0x7B50C4B17652077A( void * p0, void * p1, void * p2 ) { return call::Invoke<Guid>( 0x7B50C4B17652077A, p0, p1, p2 ); } // call 0x145BBD3C0
 	inline void _0x34F86AE695B4F660( int p0, void * p1 ) { call::InvokeVoid( 0x34F86AE695B4F660, p0, p1 ); } // call 0x1444837B0
@@ -2499,7 +2499,7 @@ namespace natives {
 	inline int _GET_SCENARIO_POINT_TYPE_PED_IS_USING( const Guid & p0 ) { return call::Invoke<int>( 0xAA78625DD2FA8E44, p0 ); } // call 0x144483250
 	inline int _GET_SCENARIO_POINT_TYPE( void * p0 ) { return call::Invoke<int>( 0x5197855056DBAF4A, p0 ); } // call 0x145B55100
 	inline Guid _0x6FBAC3921B05138F( int p0 ) { return call::Invoke<Guid>( 0x6FBAC3921B05138F, p0 ); } // call 0x1420F3370
-	inline int _0xCB8BC0376085ADD5( int p0, void * p1, void * p2, void * p3, const Guid & p4 ) { return call::Invoke<int>( 0xCB8BC0376085ADD5, p0, p1, p2, p3, p4 ); } // call 0x144483120
+	inline int GET_SHAPE_TEST_RESULT_INCLUDING_MATERIAL( int p0, void * p1, void * p2, void * p3, const Guid & p4 ) { return call::Invoke<int>( 0xCB8BC0376085ADD5, p0, p1, p2, p3, p4 ); } // call 0x144483120
 	inline int GET_SHAPE_TEST_RESULT( int p0, void * p1, void * p2, void * p3, void * p4, bool p5 ) { return call::Invoke<int>( 0xAEF704E212175383, p0, p1, p2, p3, p4, p5 ); } // call 0x141ABA1A0
 	inline bool _0x2AF962D0FF6A627F() { return call::Invoke<int>( 0x2AF962D0FF6A627F ) != 0; } // call 0x1444830F0
 	inline void _GET_SPAWN_DATA_FOR_ROAD_NODE( int p0, const Guid & p1, void * p2, void * p3 ) { call::InvokeVoid( 0xA4747B395C86E46E, p0, p1, p2, p3 ); } // call 0x144483090
@@ -2543,7 +2543,7 @@ namespace natives {
 	inline bool _IS_SCENARIO_POINT_FLAG_SET( void * p0, void * p1, int p2 ) { return call::Invoke<int>( 0xD047F9AF7A963C72, p0, p1, p2 ) != 0; } // call 0x1444826A0
 	inline bool _0x189AD3A2FDAB671C() { return call::Invoke<int>( 0x189AD3A2FDAB671C ) != 0; } // call 0x144482690
 	inline bool _0x9BBE0965B5E99A20() { return call::Invoke<int>( 0x9BBE0965B5E99A20 ) != 0; } // call 0x144482660
-	inline bool _0x7E8A1661E70C1641() { return call::Invoke<int>( 0x7E8A1661E70C1641 ) != 0; } // call 0x144482640
+	inline bool IS_SWITCH_READY_FOR_DESCENT() { return call::Invoke<int>( 0x7E8A1661E70C1641 ) != 0; } // call 0x144482640
 	inline bool _0xA927CEBDEDC50CFB() { return call::Invoke<int>( 0xA927CEBDEDC50CFB ) != 0; } // call 0x144482610
 	inline bool _0x2DDE16B244EC816F() { return call::Invoke<int>( 0x2DDE16B244EC816F ) != 0; } // call 0x1444825E0
 	inline bool IS_MODEL_A_PED( void * p0 ) { return call::Invoke<int>( 0x292E82253C0F6216, p0 ) != 0; } // call 0x1420F31C0
@@ -2561,7 +2561,7 @@ namespace natives {
 	inline void SET_NO_LOADING_SCREEN( bool p0 ) { call::InvokeVoid( 0x55FC706AA347CEA9, p0 ); } // call 0x1444821B0
 	inline void _0x5778DF968A72F823() { call::InvokeVoid( 0x5778DF968A72F823 ); } // call 0x144482180
 	inline void _0x712B37120B6C799B( float p0, float p1 ) { call::InvokeVoid( 0x712B37120B6C799B, p0, p1 ); } // call 0x144482120
-	inline void _0x903D65451CCA559A( float p0 ) { call::InvokeVoid( 0x903D65451CCA559A, p0 ); } // call 0x144482110
+	inline void OVERRIDE_LODSCALE_THIS_FRAME( float p0 ) { call::InvokeVoid( 0x903D65451CCA559A, p0 ); } // call 0x144482110
 	inline void _0xAE5F26A1F7F1B0E8( float p0, float p1 ) { call::InvokeVoid( 0xAE5F26A1F7F1B0E8, p0, p1 ); } // call 0x1444820B0
 	inline void _0x76FBA45596FE5776() { call::InvokeVoid( 0x76FBA45596FE5776 ); } // call 0x1444820A0
 	inline bool PED_HAS_USE_SCENARIO_TASK( const Guid & p0 ) { return call::Invoke<int>( 0x37863328D6A1C331, p0 ) != 0; } // call 0x1420F3180
@@ -2638,8 +2638,8 @@ namespace natives {
 	inline void SET_PED_SHOULD_PLAY_NORMAL_SCENARIO_EXIT( const Guid & p0 ) { call::InvokeVoid( 0xB0D524675C56D663, p0 ); } // call 0x14447EE40
 	inline bool SET_PED_SHOULD_PLAY_QUICK_SCENARIO_EXIT( const Guid & p0, const Guid & p1, int p2 ) { return call::Invoke<int>( 0x6D68EE83B9C7FCBD, p0, p1, p2 ) != 0; } // call 0x14447EDD0
 	inline bool SET_PED_SHOULD_PLAY_EMOTIONAL_SCENARIO_EXIT( const Guid & p0, const Guid & p1, int p2 ) { return call::Invoke<int>( 0xFE2D22B89D0252A1, p0, p1, p2 ) != 0; } // call 0x14447ED60
-	inline void _0x9F92467B100B1FDC( int p0 ) { call::InvokeVoid( 0x9F92467B100B1FDC, p0 ); } // call 0x14447ED50
-	inline void _0x072D43FA5D8F67C2( int p0 ) { call::InvokeVoid( 0x072D43FA5D8F67C2, p0 ); } // call 0x14447ED20
+	inline void SET_PLAYER_SHORT_SWITCH_STYLE( int p0 ) { call::InvokeVoid( 0x9F92467B100B1FDC, p0 ); } // call 0x14447ED50
+	inline void SET_PLAYER_SWITCH_ESTABLISHING_SHOT( int p0 ) { call::InvokeVoid( 0x072D43FA5D8F67C2, p0 ); } // call 0x14447ED20
 	inline void SET_PLAYER_SWITCH_OUTRO( const Guid & p0, const Guid & p1, float p2, float p3, int p4 ) { call::InvokeVoid( 0xC13AA2AD9E8B21B2, p0, p1, p2, p3, p4 ); } // call 0x14447EC80
 	inline void _SET_SCENARIO_GROUP_ENABLED_HASH( int p0, bool p1 ) { call::InvokeVoid( 0x9154773266DA1224, p0, p1 ); } // call 0x145ABE8F0
 	inline void _0x553C103F196025BF( void * p0, void * p1, bool p2 ) { call::InvokeVoid( 0x553C103F196025BF, p0, p1, p2 ); } // call 0x14447EC40
@@ -2737,7 +2737,7 @@ namespace natives {
 	inline void _0xA0384CDFEE91C91E( int p0 ) { call::InvokeVoid( 0xA0384CDFEE91C91E, p0 ); } // call 0x1459AE4F0
 	inline void _0x382F441F14BAC41F( int p0 ) { call::InvokeVoid( 0x382F441F14BAC41F, p0 ); } // call 0x14447BF70
 	inline bool _0x964673CA0A45364F( int p0 ) { return call::Invoke<int>( 0x964673CA0A45364F, p0 ) != 0; } // call 0x145E51950
-	inline void _0xFB5814D79144F589() { call::InvokeVoid( 0xFB5814D79144F589 ); } // call 0x14447BF60
+	inline void STAT_SET_CHEAT_IS_ACTIVE() { call::InvokeVoid( 0xFB5814D79144F589 ); } // call 0x14447BF60
 	inline void _0x22844F89B113115E() { call::InvokeVoid( 0x22844F89B113115E ); } // inline
 	inline void _0x7EE09EF84C7AF587() { call::InvokeVoid( 0x7EE09EF84C7AF587 ); } // call 0x14447BF50
 	inline void _0x16F835B4613DC2DA( int p0, int p1 ) { call::InvokeVoid( 0x16F835B4613DC2DA, p0, p1 ); } // call 0x14447BF40
@@ -2754,7 +2754,7 @@ namespace natives {
 	inline void _0x5A5DB0DB968C7379( void * p0 ) { call::InvokeVoid( 0x5A5DB0DB968C7379, p0 ); } // call 0x14447BDF0
 	inline void _0xA515C2FD7B30A88F( int p0 ) { call::InvokeVoid( 0xA515C2FD7B30A88F, p0 ); } // call 0x145E51940
 	inline void _0xB42B7EB3D84B4BCD( int p0, bool p1 ) { call::InvokeVoid( 0xB42B7EB3D84B4BCD, p0, p1 ); } // call 0x14447BDC0
-	inline void _0xF96536DD12A0B022() { call::InvokeVoid( 0xF96536DD12A0B022 ); } // call 0x14447BDA0
+	inline void STOP_PLAYER_SWITCH() { call::InvokeVoid( 0xF96536DD12A0B022 ); } // call 0x14447BDA0
 	inline bool _0x376812AF05A97A81( int p0, int p1 ) { return call::Invoke<int>( 0x376812AF05A97A81, p0, p1 ) != 0; } // call 0x14447BD40
 	inline void _0xF6859C24D3C8B80B() { call::InvokeVoid( 0xF6859C24D3C8B80B ); } // call 0x14447BD30
 	inline void _0x9610BF2F2B098A0D( const Guid & p0, int p1, const Guid & p2, int p3, int p4 ) { call::InvokeVoid( 0x9610BF2F2B098A0D, p0, p1, p2, p3, p4 ); } // call 0x14447BC20
@@ -3013,7 +3013,7 @@ namespace natives {
 	inline bool BLIP_REMOVE_MODIFIER( int p0, int p1 ) { return call::Invoke<int>( 0xC2873E904FA62842, p0, p1 ) != 0; } // call 0x1444F88B0
 	inline int _0x62918CED7CBC0752( int p0, const Guid & p1, int p2, int p3, int p4 ) { return call::Invoke<int>( 0x62918CED7CBC0752, p0, p1, p2, p3, p4 ); } // call 0x1444F8630
 	inline bool _BLIP_SET_STYLE( int p0, int p1 ) { return call::Invoke<int>( 0x67B53D6E12269B48, p0, p1 ) != 0; } // call 0x145AAC6F0
-	inline void _0xDDBB343E2839E45E( int p0, int p1 ) { call::InvokeVoid( 0xDDBB343E2839E45E, p0, p1 ); } // call 0x1420F47F0
+	inline void _BLIP_SET_TEXT_BY_HASH( int p0, int p1 ) { call::InvokeVoid( 0xDDBB343E2839E45E, p0, p1 ); } // call 0x1420F47F0
 	inline void _0x6D506409F43F5177( int p0, void * p1 ) { call::InvokeVoid( 0x6D506409F43F5177, p0, p1 ); } // call 0x1444F85E0
 	inline void _UILOG_CLEAR_CACHED_OBJECTIVE() { call::InvokeVoid( 0xD884BE07200F2BE8 ); } // call 0x145809FA0
 	inline void _0xBAD6704308D2C74C() { call::InvokeVoid( 0xBAD6704308D2C74C ); } // call 0x1444F85C0
@@ -3146,7 +3146,7 @@ namespace natives {
 	inline bool _0x1D6795A831C2BBC8( const Guid & p0, void * p1, void * p2, int p3 ) { return call::Invoke<int>( 0x1D6795A831C2BBC8, p0, p1, p2, p3 ) != 0; } // call 0x1444F4A00
 	inline bool _0xB178F8B7600A064D( const Guid & p0 ) { return call::Invoke<int>( 0xB178F8B7600A064D, p0 ) != 0; } // call 0x14192B180
 	inline bool HAS_STREAMED_TXD_LOADED( void * p0 ) { return call::Invoke<int>( 0xEAF6001B418DA6E2, p0 ) != 0; } // call 0x1444F4960
-	inline bool _0xCBEFB608075B7A5B( void * p0 ) { return call::Invoke<int>( 0xCBEFB608075B7A5B, p0 ) != 0; } // call 0x1444F4950
+	inline bool _HAS_THIS_CUTSCENE_LOADED( void * p0 ) { return call::Invoke<int>( 0xCBEFB608075B7A5B, p0 ) != 0; } // call 0x1444F4950
 	inline void _0xD508CB8181F36F94( void * p0, void * p1, int p2, int p3, int p4, int p5 ) { call::InvokeVoid( 0xD508CB8181F36F94, p0, p1, p2, p3, p4, p5 ); } // call 0x1444F48C0
 	inline void _0x3D12B03B73A11760( void * p0, int p1, int p2, int p3, int p4 ) { call::InvokeVoid( 0x3D12B03B73A11760, p0, p1, p2, p3, p4 ); } // call 0x1444F4860
 	inline bool _IS_BLIP_ATTACHED_TO_ANY_ENTITY( int p0 ) { return call::Invoke<int>( 0x7072A1E116098987, p0 ) != 0; } // call 0x1444F4820
@@ -3156,7 +3156,7 @@ namespace natives {
 	inline bool _0x28F0B909D4C23165( const Guid & p0 ) { return call::Invoke<int>( 0x28F0B909D4C23165, p0 ) != 0; } // call 0x1444F4670
 	inline bool _0x850F4949D168964B( const Guid & p0 ) { return call::Invoke<int>( 0x850F4949D168964B, p0 ) != 0; } // call 0x1444F45F0
 	inline bool BUSYSPINNER_IS_ON() { return call::Invoke<int>( 0x209EC5DE7DC4084E ) != 0; } // call 0x1444F45D0
-	inline bool _0x7F9AA9034D23A7FB( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x7F9AA9034D23A7FB, p0, p1 ) != 0; } // call 0x141713380
+	inline bool _IS_LOCATION_REVEALED_IN_FOW_AREA( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x7F9AA9034D23A7FB, p0, p1 ) != 0; } // call 0x141713380
 	inline bool _0xE990B8F8DBC86F4F( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0xE990B8F8DBC86F4F, p0, p1 ) != 0; } // call 0x1444F44A0
 	inline bool _0xDDA4BF37298E2A5D( const Guid & p0 ) { return call::Invoke<int>( 0xDDA4BF37298E2A5D, p0 ) != 0; } // call 0x1444F4420
 	inline bool _0xCB6DC38CD04024A4( const Guid & p0 ) { return call::Invoke<int>( 0xCB6DC38CD04024A4, p0 ) != 0; } // call 0x1444F4380
@@ -3367,13 +3367,13 @@ namespace natives {
 	inline void TASK_GO_TO_COORD_ANY_MEANS_EXTRA_PARAMS( const Guid & p0, const Vec3 & p1, float p2, const Vec3 & p3, void * p4, int p5, float p6, float p7, float p8, int p9, float p10 ) { call::InvokeVoid( 0x3024E436E22BA061, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10 ); } // call 0x1444E6980
 	inline void TASK_GO_TO_COORD_ANY_MEANS( const Guid & p0, const Vec3 & p1, float p2, const Vec3 & p3, void * p4, int p5, float p6 ) { call::InvokeVoid( 0x8705C177A43BB734, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x1444E6760
 	inline void TASK_GO_TO_COORD_WHILE_AIMING_AT_COORD( const Guid & p0, const Vec3 & p1, const Vec3 & p2, float p3, float p4, int p5, int p6, int p7, const Vec3 & p8 ) { call::InvokeVoid( 0xC7A4753FEECEA54C, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x1444E65E0
-	inline void _0x152651B84D5E9BBB( const Guid & p0, const Guid & p1, const Guid & p2, float p3, float p4, int p5, int p6, int p7, const Guid & p8 ) { call::InvokeVoid( 0x152651B84D5E9BBB, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x140350170
+	inline void TASK_GO_TO_COORD_WHILE_AIMING_AT_ENTITY( const Guid & p0, const Guid & p1, const Guid & p2, float p3, float p4, int p5, int p6, int p7, const Guid & p8 ) { call::InvokeVoid( 0x152651B84D5E9BBB, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x140350170
 	inline void _0x2532048ECA2A8720( const Guid & p0, const Guid & p1, const Guid & p2, float p3, float p4, int p5, int p6, int p7 ) { call::InvokeVoid( 0x2532048ECA2A8720, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x140350170
 	inline void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_COORD( const Guid & p0, const Vec3 & p1, const Vec3 & p2, float p3, float p4, int p5, int p6, int p7 ) { call::InvokeVoid( 0x48C6231AFB8FE7CD, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x140350170
-	inline void _0x2CADEF1668B9A779( const Guid & p0, const Guid & p1, void * p2, void * p3, float p4, float p5, int p6, int p7, int p8 ) { call::InvokeVoid( 0x2CADEF1668B9A779, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x140350170
+	inline void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY( const Guid & p0, const Guid & p1, void * p2, void * p3, float p4, float p5, int p6, int p7, int p8 ) { call::InvokeVoid( 0x2CADEF1668B9A779, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x140350170
 	inline void TASK_GO_TO_ENTITY( const Guid & p0, const Guid & p1, int p2, float p3, float p4 ) { call::InvokeVoid( 0x14F2E77D95F8EDBA, p0, p1, p2, p3, p4 ); } // call 0x140350170
 	inline void _0x7BBFF09D6FE42966( const Guid & p0, const Guid & p1, int p2, int p3, float p4, float p5, float p6, float p7, int p8 ) { call::InvokeVoid( 0x7BBFF09D6FE42966, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x140350170
-	inline void _0xD49F6A56CC71810A( const Guid & p0, const Guid & p1, int p2, float p3, float p4, float p5, float p6, int p7 ) { call::InvokeVoid( 0xD49F6A56CC71810A, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x140350170
+	inline void TASK_GOTO_ENTITY_OFFSET_XY( const Guid & p0, const Guid & p1, int p2, float p3, float p4, float p5, float p6, int p7 ) { call::InvokeVoid( 0xD49F6A56CC71810A, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x140350170
 	inline void TASK_GOTO_ENTITY_OFFSET( const Guid & p0, const Vec3 & p1, int p2, float p3, float p4, float p5, int p6 ) { call::InvokeVoid( 0x021421D81C64B00B, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x140350170
 	inline int TASK_GRAPPLE( void * p0 ) { return call::Invoke<int>( 0x310515848865D005, p0 ); } // call 0x1444E5030, always 1
 	inline void TASK_GUARD_ASSIGNED_DEFENSIVE_AREA( const Guid & p0, const Guid & p1, float p2, float p3, int p4 ) { call::InvokeVoid( 0x420677642D5DF811, p0, p1, p2, p3, p4 ); } // call 0x1444E4E90
@@ -3926,12 +3926,12 @@ namespace natives {
 	inline int _0x6FD083FFCF8D1155( int p0 ) { return call::Invoke<int>( 0x6FD083FFCF8D1155, p0 ); } // call 0x1445162C0
 	inline float _0xDBC5FD94E329B1B7( int p0 ) { return call::Invoke<float>( 0xDBC5FD94E329B1B7, p0 ); } // call 0x144516290
 	inline float _0x54EB353FB695866D( const Guid & p0 ) { return call::Invoke<float>( 0x54EB353FB695866D, p0 ); } // call 0x144516250
-	inline int _0xC8DE3428BE5FEAE4() { return call::Invoke<int>( 0xC8DE3428BE5FEAE4 ); } // call 0x144516230
-	inline int _0x2914A92283CD0C67( void * p0 ) { return call::Invoke<int>( 0x2914A92283CD0C67, p0 ); } // call 0x1445161F0
+	inline int GET_TIME_SINCE_LAST_DEATH() { return call::Invoke<int>( 0xC8DE3428BE5FEAE4 ); } // call 0x144516230
+	inline int GET_TIME_SINCE_PLAYER_DROVE_AGAINST_TRAFFIC( void * p0 ) { return call::Invoke<int>( 0x2914A92283CD0C67, p0 ); } // call 0x1445161F0
 	inline int _0x7BEA0023BBB4007C( void * p0 ) { return call::Invoke<int>( 0x7BEA0023BBB4007C, p0 ); } // call 0x1445161B0
 	inline int _0x67F00F0822E9711A( void * p0 ) { return call::Invoke<int>( 0x67F00F0822E9711A, p0 ); } // call 0x144516170
-	inline int _0xA165B007F6008060( void * p0 ) { return call::Invoke<int>( 0xA165B007F6008060, p0 ); } // call 0x144516130
-	inline int _0x344BA8917949F47F( void * p0 ) { return call::Invoke<int>( 0x344BA8917949F47F, p0 ); } // call 0x1445160F0
+	inline int GET_TIME_SINCE_PLAYER_HIT_PED( void * p0 ) { return call::Invoke<int>( 0xA165B007F6008060, p0 ); } // call 0x144516130
+	inline int GET_TIME_SINCE_PLAYER_HIT_VEHICLE( void * p0 ) { return call::Invoke<int>( 0x344BA8917949F47F, p0 ); } // call 0x1445160F0
 	inline int _0x1AD78A0216DC5A93( void * p0 ) { return call::Invoke<int>( 0x1AD78A0216DC5A93, p0 ); } // call 0x1445160B0
 	inline Guid _GET_VEHICLE_PROP_SET( const Guid & p0, int p1 ) { return call::Invoke<Guid>( 0x9FD7FC1A31D53290, p0, p1 ); } // call 0x144515FE0
 	inline float _0x3D2CC1941DB023F0( void * p0 ) { return call::Invoke<float>( 0x3D2CC1941DB023F0, p0 ); } // call 0x144515F80
@@ -3972,7 +3972,7 @@ namespace natives {
 	inline bool IS_PLAYER_DEAD( void * p0 ) { return call::Invoke<int>( 0x98670C68D163C034, p0 ) != 0; } // call 0x144515AF0
 	inline bool IS_PLAYER_FREE_AIMING_AT_ENTITY( void * p0, const Guid & p1 ) { return call::Invoke<int>( 0x978EC2DA73983EE3, p0, p1 ) != 0; } // call 0x140350170
 	inline bool IS_PLAYER_FREE_AIMING( void * p0 ) { return call::Invoke<int>( 0xB41E31626C906982, p0 ) != 0; } // call 0x144515A10
-	inline bool _0xA490FD69BDBE9F54( void * p0 ) { return call::Invoke<int>( 0xA490FD69BDBE9F54, p0 ) != 0; } // call 0x1420F49B0
+	inline bool IS_PLAYER_FREE_FOR_AMBIENT_TASK( void * p0 ) { return call::Invoke<int>( 0xA490FD69BDBE9F54, p0 ) != 0; } // call 0x1420F49B0
 	inline bool _0x07A98578D6B1A671( void * p0 ) { return call::Invoke<int>( 0x07A98578D6B1A671, p0 ) != 0; } // call 0x1445159E0
 	inline bool IS_PLAYER_ONLINE() { return call::Invoke<int>( 0xBD224F14ACBC17C1 ) != 0; } // call 0x144515980
 	inline bool _IS_PLAYER_FREE_FOCUSING( void * p0 ) { return call::Invoke<int>( 0xF8F71B7DE5AE4019, p0 ) != 0; } // call 0x144515940
@@ -4104,7 +4104,7 @@ namespace natives {
 	inline void _0x9A558B3E4F762C70( int p0, int p1, bool p2 ) { call::InvokeVoid( 0x9A558B3E4F762C70, p0, p1, p2 ); } // call 0x145E53B40
 	inline void _0x9BC489587F2FAA6A( const Guid & p0, float p1, bool p2 ) { call::InvokeVoid( 0x9BC489587F2FAA6A, p0, p1, p2 ); } // call 0x145E53B10
 	inline void _0x120682EEA28614CE( void * p0 ) { call::InvokeVoid( 0x120682EEA28614CE, p0 ); } // call 0x1445129C0
-	inline void _0x8157FC4FAB4EF884( void * p0, bool p1 ) { call::InvokeVoid( 0x8157FC4FAB4EF884, p0, p1 ); } // call 0x144512980
+	inline void SET_DISABLE_AMBIENT_MELEE_MOVE( void * p0, bool p1 ) { call::InvokeVoid( 0x8157FC4FAB4EF884, p0, p1 ); } // call 0x144512980
 	inline void _0xE51744387071BD00( bool p0 ) { call::InvokeVoid( 0xE51744387071BD00, p0 ); } // call 0x144512970
 	inline void _0xA9E47CBABF8E33DD( bool p0 ) { call::InvokeVoid( 0xA9E47CBABF8E33DD, p0 ); } // call 0x144512960
 	inline void _0x8D5494F147225499( int p0, bool p1 ) { call::InvokeVoid( 0x8D5494F147225499, p0, p1 ); } // call 0x144512950
@@ -4177,7 +4177,7 @@ namespace natives {
 	inline void _0xDE8BEF85898FC871( bool p0, bool p1 ) { call::InvokeVoid( 0xDE8BEF85898FC871, p0, p1 ); } // call 0x144510EC0
 	inline void _0x6BE770A989A03770() { call::InvokeVoid( 0x6BE770A989A03770 ); } // call 0x144510EA0
 	inline void _0x54A7A9BEF9C3D1B2( void * p0, bool p1 ) { call::InvokeVoid( 0x54A7A9BEF9C3D1B2, p0, p1 ); } // call 0x144510E30
-	inline void _0x7C0C547C04BDE545( void * p0, bool p1 ) { call::InvokeVoid( 0x7C0C547C04BDE545, p0, p1 ); } // call 0x144510DF0
+	inline void SET_PLAYER_CAN_LEAVE_PARACHUTE_SMOKE_TRAIL( void * p0, bool p1 ) { call::InvokeVoid( 0x7C0C547C04BDE545, p0, p1 ); } // call 0x144510DF0
 	inline void _SET_PLAYER_CAN_PICKUP_HAT( void * p0, bool p1 ) { call::InvokeVoid( 0x109F8E3B535BA223, p0, p1 ); } // call 0x144510DB0
 	inline void _0xD9EE36D7A7D55161( int p0, int p1, int p2 ) { call::InvokeVoid( 0xD9EE36D7A7D55161, p0, p1, p2 ); } // call 0x144510D70
 	inline void _SET_PLAYER_DEFENSE_TYPE_MODIFIER( void * p0, int p1, float p2 ) { call::InvokeVoid( 0x1AC032FA6C0B6635, p0, p1, p2 ); } // call 0x144510D10
@@ -4189,7 +4189,7 @@ namespace natives {
 	inline void _0x7FB384F8DD8F14DF( void * p0, bool p1 ) { call::InvokeVoid( 0x7FB384F8DD8F14DF, p0, p1 ); } // call 0x1445109E0
 	inline void _0xAC416AA38CE5CC87( void * p0, const Guid & p1, void * p2 ) { call::InvokeVoid( 0xAC416AA38CE5CC87, p0, p1, p2 ); } // call 0x1445108A0
 	inline void _0x77F2547ADB18F370( void * p0, float p1 ) { call::InvokeVoid( 0x77F2547ADB18F370, p0, p1 ); } // call 0x144510840
-	inline void _0x2DF725BF818561D3( void * p0, int p1, int p2, int p3 ) { call::InvokeVoid( 0x2DF725BF818561D3, p0, p1, p2, p3 ); } // call 0x1445107B0
+	inline void SET_PLAYER_PARACHUTE_SMOKE_TRAIL_COLOR( void * p0, int p1, int p2, int p3 ) { call::InvokeVoid( 0x2DF725BF818561D3, p0, p1, p2, p3 ); } // call 0x1445107B0
 	inline bool _0x653DF80E741CFB2E( void * p0, const Guid & p1, const Guid & p2, float p3, float p4 ) { return call::Invoke<int>( 0x653DF80E741CFB2E, p0, p1, p2, p3, p4 ) != 0; } // call 0x1445105A0
 	inline void _SET_PLAYER_LOCAL_ACCURACY_FLOOR_MODIFIER( void * p0, float p1 ) { call::InvokeVoid( 0x04319582B1596E77, p0, p1 ); } // call 0x144510550
 	inline void SET_PLAYER_SIMULATE_AIMING( void * p0, bool p1 ) { call::InvokeVoid( 0x7E33202D1FBB8210, p0, p1 ); } // call 0x144510500
@@ -4200,7 +4200,7 @@ namespace natives {
 	inline void _0x6880512C68E877A4( void * p0, int p1, int p2 ) { call::InvokeVoid( 0x6880512C68E877A4, p0, p1, p2 ); } // call 0x1445101D0
 	inline void _0xE62D59D72E80E65E( const Guid & p0, int p1 ) { call::InvokeVoid( 0xE62D59D72E80E65E, p0, p1 ); } // call 0x140350170
 	inline void SET_PLAYER_TARGETING_MODE( int p0, bool p1 ) { call::InvokeVoid( 0xBFE18CFD29956BE0, p0, p1 ); } // call 0x1445101A0
-	inline void _0x3D243633C505CAE3( void * p0, float p1 ) { call::InvokeVoid( 0x3D243633C505CAE3, p0, p1 ); } // call 0x144510150
+	inline void SET_PLAYER_VEHICLE_DAMAGE_MODIFIER( void * p0, float p1 ) { call::InvokeVoid( 0x3D243633C505CAE3, p0, p1 ); } // call 0x144510150
 	inline void _0xAE02983B35A67F71( void * p0, const Guid & p1, void * p2 ) { call::InvokeVoid( 0xAE02983B35A67F71, p0, p1, p2 ); } // call 0x14450FFD0
 	inline void _0xDE0658B8A0336CC0( int p0, void * p1 ) { call::InvokeVoid( 0xDE0658B8A0336CC0, p0, p1 ); } // call 0x14450FEE0
 	inline void _0x0321DB0FF7E8A7FE( int p0, void * p1 ) { call::InvokeVoid( 0x0321DB0FF7E8A7FE, p0, p1 ); } // call 0x14450FEA0
@@ -4385,10 +4385,10 @@ namespace natives {
 	inline void _ADD_BOUNDS_TO_AGGREGATE_VOLUME( int p0, int p1 ) { call::InvokeVoid( 0x7D72588C91F2C3C0, p0, p1 ); } // call 0x144ABDE80
 	inline void _0x655B8E304F96F85F( int p0, void * p1 ) { call::InvokeVoid( 0x655B8E304F96F85F, p0, p1 ); } // call 0x144ABDD50
 	inline bool _0x4EFAAA8B00E43911( int p0, void * p1 ) { return call::Invoke<int>( 0x4EFAAA8B00E43911, p0, p1 ) != 0; } // call 0x144ABDD40
-	inline void _0xF68C07BB40B1A8E9( const Guid & p0, float p1, int p2, bool p3, int p4, int p5, int p6 ) { call::InvokeVoid( 0xF68C07BB40B1A8E9, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144ABDCA0
+	inline void ADD_VEHICLE_STUCK_CHECK_WITH_WARP( const Guid & p0, float p1, int p2, bool p3, int p4, int p5, int p6 ) { call::InvokeVoid( 0xF68C07BB40B1A8E9, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144ABDCA0
 	inline int _0xB06B500DCD937238( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0xB06B500DCD937238, p0, p1 ); } // call 0x144ABDC30
 	inline int _0x7C4A420DE0927E91( const Guid & p0 ) { return call::Invoke<int>( 0x7C4A420DE0927E91, p0 ); } // call 0x144ABDBB0
-	inline void _0x3A60943E38F056FC( const Guid & p0 ) { call::InvokeVoid( 0x3A60943E38F056FC, p0 ); } // call 0x144ABDB60
+	inline void ADD_VEHICLE_UPSIDEDOWN_CHECK( const Guid & p0 ) { call::InvokeVoid( 0x3A60943E38F056FC, p0 ); } // call 0x144ABDB60
 	inline bool _0x7EB4D8252084C7E1( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x7EB4D8252084C7E1, p0, p1 ) != 0; } // call 0x144ABDAB0
 	inline void _0x07E9C92EEC14D8A4( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x07E9C92EEC14D8A4, p0, p1 ); } // call 0x144ABDA50
 	inline void _0x6442E99B24BDFAB4( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x6442E99B24BDFAB4, p0, p1 ); } // call 0x144ABD990
@@ -4398,7 +4398,7 @@ namespace natives {
 	inline bool _0x1D91856CFCC36D71( const Guid & p0 ) { return call::Invoke<int>( 0x1D91856CFCC36D71, p0 ) != 0; } // call 0x144ABD840
 	inline bool _0x79CE36F6A8616FA2( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x79CE36F6A8616FA2, p0, p1 ) != 0; } // call 0x144ABD7D0
 	inline bool _0x5BC35F59B5296BF2( const Guid & p0 ) { return call::Invoke<int>( 0x5BC35F59B5296BF2, p0 ) != 0; } // call 0x144ABD780
-	inline bool _0x21198AC5880B28AC( const Guid & p0 ) { return call::Invoke<int>( 0x21198AC5880B28AC, p0 ) != 0; } // call 0x144ABD740
+	inline bool ARE_ALL_VEHICLE_WINDOWS_INTACT( const Guid & p0 ) { return call::Invoke<int>( 0x21198AC5880B28AC, p0 ) != 0; } // call 0x144ABD740
 	inline bool _0x203C27638DCA7EED( const Guid & p0 ) { return call::Invoke<int>( 0x203C27638DCA7EED, p0 ) != 0; } // call 0x144ABD6F0
 	inline bool ARE_ANY_VEHICLE_SEATS_FREE( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0xA5E49BD65F5BDBAF, p0, p1 ) != 0; } // call 0x144ABD680
 	inline bool ARE_PLANE_CONTROL_PANELS_INTACT( const Guid & p0 ) { return call::Invoke<int>( 0x5D6E3ED8190FB1A0, p0 ) != 0; } // call 0x144ABD630
@@ -4409,7 +4409,7 @@ namespace natives {
 	inline void _0xEFC0EC16E9C3227D( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0xEFC0EC16E9C3227D, p0, p1 ); } // call 0x140350170
 	inline void _0xDF5BB823580520A2( const Guid & p0, const Guid & p1, bool p2, int p3, int p4 ) { call::InvokeVoid( 0xDF5BB823580520A2, p0, p1, p2, p3, p4 ); } // call 0x144ABD150
 	inline void _0x239E7047ECACEBD3( const Guid & p0, const Guid & p1, int p2 ) { call::InvokeVoid( 0x239E7047ECACEBD3, p0, p1, p2 ); } // call 0x144ABD0C0
-	inline void _0x0E6ECF1C245613A7( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x0E6ECF1C245613A7, p0, p1 ); } // call 0x144ABD040
+	inline void ATTACH_VEHICLE_TO_TOW_TRUCK( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x0E6ECF1C245613A7, p0, p1 ); } // call 0x144ABD040
 	inline void ATTACH_VEHICLE_TO_TRAILER( const Guid & p0, const Guid & p1, float p2 ) { call::InvokeVoid( 0x7423906E9A963923, p0, p1, p2 ); } // call 0x144ABCF70
 	inline void _0x46D70CF796A253D2( int p0, const Guid & p1 ) { call::InvokeVoid( 0x46D70CF796A253D2, p0, p1 ); } // call 0x140350170
 	inline int _0x07F708582FFBA237( int p0, int p1, void * p2 ) { return call::Invoke<int>( 0x07F708582FFBA237, p0, p1, p2 ); } // call 0x144ABCD10
@@ -4452,12 +4452,12 @@ namespace natives {
 	inline void _0x18F2B7D8F3B285A6( int p0, int p1, float p2 ) { call::InvokeVoid( 0x18F2B7D8F3B285A6, p0, p1, p2 ); } // call 0x144ABB4F0
 	inline void _0x161F03958F48C2E0( int p0, int p1, int p2, int p3, int p4 ) { call::InvokeVoid( 0x161F03958F48C2E0, p0, p1, p2, p3, p4 ); } // call 0x144ABA910
 	inline void _0x62DA3479F92C2A34( int p0, int p1, int p2, int p3, int p4 ) { call::InvokeVoid( 0x62DA3479F92C2A34, p0, p1, p2, p3, p4 ); } // call 0x144AB9F10
-	inline void _0xEA900015AEBAFFA7( const Guid & p0, int p1 ) { call::InvokeVoid( 0xEA900015AEBAFFA7, p0, p1 ); } // call 0x144AB9EB0
+	inline void CONTROL_LANDING_GEAR( const Guid & p0, int p1 ) { call::InvokeVoid( 0xEA900015AEBAFFA7, p0, p1 ); } // call 0x144AB9EB0
 	inline int _GET_TRAIN_CARRIAGE_TRAILER_NUMBER( const Guid & p0 ) { return call::Invoke<int>( 0x3CED96829F482E23, p0 ); } // call 0x144AB9E60
 	inline int _CREATE_ANTI_GRIEF_VOLUME( int p0, const Guid & p1, const Guid & p2, const Guid & p3 ) { return call::Invoke<int>( 0xEA99CA4EF14873D4, p0, p1, p2, p3 ); } // call 0x144AB9DC0
-	inline void _0x47C77FC1BD0B5A74( const Guid & p0 ) { call::InvokeVoid( 0x47C77FC1BD0B5A74, p0 ); } // call 0x144AB9D60
+	inline void CREATE_PICK_UP_ROPE_FOR_CARGOBOB( const Guid & p0 ) { call::InvokeVoid( 0x47C77FC1BD0B5A74, p0 ); } // call 0x144AB9D60
 	inline int _CREATE_SPEED_VOLUME() { return call::Invoke<int>( 0x51891F834418971C ); } // call 0x1422106E0, always 18446744073709551615
-	inline void * CREATE_VEHICLE( const Guid & p0, const Guid & p1, const Guid & p2, void * p3, int p4 ) { return call::Invoke<void *>( 0xD726B338CE1546BF, p0, p1, p2, p3, p4 ); } // call 0x144AB94C0
+	inline void * _CREATE_TRAIN_ASYNC( const Guid & p0, const Guid & p1, const Guid & p2, void * p3, int p4 ) { return call::Invoke<void *>( 0xD726B338CE1546BF, p0, p1, p2, p3, p4 ); } // call 0x144AB94C0
 	inline void * VI_CREATE_VEHICLE_ASYNC( const Guid & p0, const Guid & p1, const Guid & p2, const Guid & p3, const Guid & p4, const Guid & p5, void * p6, int p7 ) { return call::Invoke<void *>( 0xE964952958DEF7B3, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x144AB82C0
 	inline int CREATE_VOLUME_AGGREGATE() { return call::Invoke<int>( 0x2ED60EF9A6090A3E ); } // call 0x144AB8260
 	inline int _CREATE_VOLUME_BY_HASH( int p0, const Guid & p1, const Guid & p2, const Guid & p3 ) { return call::Invoke<int>( 0xE5062379AFDFDD05, p0, p1, p2, p3 ); } // call 0x141B9DBF0
@@ -4471,9 +4471,9 @@ namespace natives {
 	inline void _0x91753F641F5D1848( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x91753F641F5D1848, p0, p1 ); } // call 0x144AB7050
 	inline bool _0xFDC3FF6D4426BD55( const Guid & p0 ) { return call::Invoke<int>( 0xFDC3FF6D4426BD55, p0 ) != 0; } // call 0x144AB6FF0
 	inline void _0xC6FD67CD328ED51C( const Guid & p0 ) { call::InvokeVoid( 0xC6FD67CD328ED51C, p0 ); } // call 0x144AB6FB0
-	inline int _0x2A6CF278FD7300BD() { return call::Invoke<int>( 0x2A6CF278FD7300BD ); } // inline, always 0
-	inline void _0x52217E13FD005437( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x52217E13FD005437, p0, p1 ); } // call 0x144AB6F30
-	inline void _0xC2AA01AE86445C34( const Guid & p0 ) { call::InvokeVoid( 0xC2AA01AE86445C34, p0 ); } // call 0x144AB6EF0
+	inline int DETACH_VEHICLE_FROM_ANY_TOW_TRUCK() { return call::Invoke<int>( 0x2A6CF278FD7300BD ); } // inline, always 0
+	inline void DETACH_VEHICLE_FROM_TOW_TRUCK( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x52217E13FD005437, p0, p1 ); } // call 0x144AB6F30
+	inline void DETACH_VEHICLE_FROM_TRAILER( const Guid & p0 ) { call::InvokeVoid( 0xC2AA01AE86445C34, p0 ); } // call 0x144AB6EF0
 	inline void SET_DISABLE_VEHICLE_ENGINE_FIRES( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xD4F946A12EB911A0, p0, p1 ); } // call 0x144AB6E90
 	inline void SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x5DFFE3EBA86A0418, p0, p1 ); } // call 0x144AB6E30
 	inline void SET_DISABLE_VEHICLE_PETROL_TANK_FIRES( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE64FB50048F67954, p0, p1 ); } // call 0x144AB6DD0
@@ -4490,11 +4490,11 @@ namespace natives {
 	inline bool _0xE92BFD6718D9FDC2( const Guid & p0 ) { return call::Invoke<int>( 0xE92BFD6718D9FDC2, p0 ) != 0; } // call 0x144AB68C0
 	inline bool _0x3FAFC54A40461B2E( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x3FAFC54A40461B2E, p0, p1 ) != 0; } // call 0x145A30550
 	inline bool _0x1A15286F2D390FFA( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x1A15286F2D390FFA, p0, p1 ) != 0; } // call 0x14213D4D0
-	inline bool _0xEF99580478F91280( const Guid & p0 ) { return call::Invoke<int>( 0xEF99580478F91280, p0 ) != 0; } // call 0x144AB6830
+	inline bool _IS_VEHICLE_DAMAGED( const Guid & p0 ) { return call::Invoke<int>( 0xEF99580478F91280, p0 ) != 0; } // call 0x144AB6830
 	inline bool _0x668E1BDBC2DA5019( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x668E1BDBC2DA5019, p0, p1 ) != 0; } // call 0x144AB67D0
-	inline bool _0x1D786AA96BCE2FAF( const Guid & p0 ) { return call::Invoke<int>( 0x1D786AA96BCE2FAF, p0 ) != 0; } // call 0x14213D490
-	inline bool _0x8D195A833E7B9681( const Guid & p0 ) { return call::Invoke<int>( 0x8D195A833E7B9681, p0 ) != 0; } // call 0x144AB6760
-	inline bool _0x73ECAFC5B85FCEBB( const Guid & p0 ) { return call::Invoke<int>( 0x73ECAFC5B85FCEBB, p0 ) != 0; } // call 0x144AB66F0
+	inline bool DOES_VEHICLE_HAVE_ROOF( const Guid & p0 ) { return call::Invoke<int>( 0x1D786AA96BCE2FAF, p0 ) != 0; } // call 0x14213D490
+	inline bool DOES_VEHICLE_HAVE_STUCK_VEHICLE_CHECK( const Guid & p0 ) { return call::Invoke<int>( 0x8D195A833E7B9681, p0 ) != 0; } // call 0x144AB6760
+	inline bool DOES_VEHICLE_HAVE_WEAPONS( const Guid & p0 ) { return call::Invoke<int>( 0x73ECAFC5B85FCEBB, p0 ) != 0; } // call 0x144AB66F0
 	inline bool _0x59FFCC19B9968A8C( void * p0, void * p1 ) { return call::Invoke<int>( 0x59FFCC19B9968A8C, p0, p1 ) != 0; } // call 0x14213D330
 	inline bool _0xEE98B7EB81B808CC( void * p0, void * p1 ) { return call::Invoke<int>( 0xEE98B7EB81B808CC, p0, p1 ) != 0; } // call 0x14213D1E0
 	inline bool _0xE9287C410F231E23( const Guid & p0, float p1, void * p2 ) { return call::Invoke<int>( 0xE9287C410F231E23, p0, p1, p2 ) != 0; } // call 0x141A20EA0
@@ -4546,7 +4546,7 @@ namespace natives {
 	inline void * _0xD809B4AB263B9F59( const Guid & p0 ) { return call::Invoke<void *>( 0xD809B4AB263B9F59, p0 ); } // call 0x144AB38E0
 	inline Guid GET_CLOSEST_VEHICLE( const Guid & p0, float p1, void * p2, int p3 ) { return call::Invoke<Guid>( 0xC9BAE7E4AD0BA2FC, p0, p1, p2, p3 ); } // call 0x144AB3780
 	inline int _0xC2FB115B1654CE7E( const Guid & p0 ) { return call::Invoke<int>( 0xC2FB115B1654CE7E, p0 ); } // call 0x14213D020
-	inline int _0xB0FD0B996326BA85( const Guid & p0 ) { return call::Invoke<int>( 0xB0FD0B996326BA85, p0 ); } // call 0x144AB3730
+	inline int GET_CONVERTIBLE_ROOF_STATE( const Guid & p0 ) { return call::Invoke<int>( 0xB0FD0B996326BA85, p0 ); } // call 0x144AB3730
 	inline int _GET_CURRENT_AMMO_TYPE_FROM_GUID( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0xA9A929595062E985, p0, p1 ); } // call 0x14213CF20
 	inline int _GET_CURRENT_PED_WEAPON_AMMO_TYPE( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xCAA011EC8184E65B, p0, p1 ); } // call 0x144AB3690
 	inline int _0x635344FA7BEFA8BF( const Guid & p0 ) { return call::Invoke<int>( 0x635344FA7BEFA8BF, p0 ); } // call 0x144AB3640
@@ -4579,7 +4579,7 @@ namespace natives {
 	inline Guid _0x73F8039A431D57CB( int p0 ) { return call::Invoke<Guid>( 0x73F8039A431D57CB, p0 ); } // call 0x144AB2420
 	inline bool _0xD682BA28A7788719( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xD682BA28A7788719, p0, p1 ) != 0; } // call 0x144AB23C0
 	inline int _0x869C1F4818C690F1( const Guid & p0 ) { return call::Invoke<int>( 0x869C1F4818C690F1, p0 ); } // call 0x144AB2360
-	inline float _0xD47F7ED518D78418( const Guid & p0 ) { return call::Invoke<float>( 0xD47F7ED518D78418, p0 ); } // call 0x144AB2300
+	inline float GET_HELI_TAIL_ROTOR_HEALTH( const Guid & p0 ) { return call::Invoke<float>( 0xD47F7ED518D78418, p0 ); } // call 0x144AB2300
 	inline Guid _0x2C6B60F41C27E554( int p0 ) { return call::Invoke<Guid>( 0x2C6B60F41C27E554, p0 ); } // call 0x144AB2230
 	inline Guid _0xCF9E785D13044A44( int p0 ) { return call::Invoke<Guid>( 0xCF9E785D13044A44, p0 ); } // call 0x144AB21E0
 	inline int _0xD5EB6B16E95E5493( int p0 ) { return call::Invoke<int>( 0xD5EB6B16E95E5493, p0 ); } // call 0x144AB2190
@@ -4593,10 +4593,10 @@ namespace natives {
 	inline void _0x1AAE56AB524CF015( const Guid & p0, void * p1 ) { call::InvokeVoid( 0x1AAE56AB524CF015, p0, p1 ); } // call 0x144AB1D70
 	inline bool _0xE309996C4B25D9CB( const Guid & p0 ) { return call::Invoke<int>( 0xE309996C4B25D9CB, p0 ) != 0; } // call 0x144AB1CC0
 	inline bool _0xEE4205B1CDCE0A87( const Guid & p0 ) { return call::Invoke<int>( 0xEE4205B1CDCE0A87, p0 ) != 0; } // call 0x144AB1C70
-	inline bool _0x91C3DD274DB23C2B( const Guid & p0 ) { return call::Invoke<int>( 0x91C3DD274DB23C2B, p0 ) != 0; } // call 0x144AB1AE0
-	inline bool _0xBC956B2BF73179A5( const Guid & p0 ) { return call::Invoke<int>( 0xBC956B2BF73179A5, p0 ) != 0; } // call 0x144AB1950
+	inline bool GET_IS_LEFT_VEHICLE_HEADLIGHT_DAMAGED( const Guid & p0 ) { return call::Invoke<int>( 0x91C3DD274DB23C2B, p0 ) != 0; } // call 0x144AB1AE0
+	inline bool GET_IS_RIGHT_VEHICLE_HEADLIGHT_DAMAGED( const Guid & p0 ) { return call::Invoke<int>( 0xBC956B2BF73179A5, p0 ) != 0; } // call 0x144AB1950
 	inline bool _0x4EF42D5028285F5F( const Guid & p0 ) { return call::Invoke<int>( 0x4EF42D5028285F5F, p0 ) != 0; } // call 0x14213C9F0
-	inline bool _0xD33613CFE552CF8A( const Guid & p0 ) { return call::Invoke<int>( 0xD33613CFE552CF8A, p0 ) != 0; } // call 0x144AB1900
+	inline bool GET_IS_VEHICLE_ENGINE_RUNNING( const Guid & p0 ) { return call::Invoke<int>( 0xD33613CFE552CF8A, p0 ) != 0; } // call 0x144AB1900
 	inline bool _0x27E7B33B0CC9215F( const Guid & p0 ) { return call::Invoke<int>( 0x27E7B33B0CC9215F, p0 ) != 0; } // call 0x144AB18C0
 	inline bool _0x55884961C95B8932( const Guid & p0 ) { return call::Invoke<int>( 0x55884961C95B8932, p0 ) != 0; } // call 0x144AB1870
 	inline bool _0x37092468DD860B52( const Guid & p0 ) { return call::Invoke<int>( 0x37092468DD860B52, p0 ) != 0; } // call 0x144AB1810
@@ -4673,9 +4673,9 @@ namespace natives {
 	inline Guid _0x45C31B9F8782A497( const Guid & p0 ) { return call::Invoke<Guid>( 0x45C31B9F8782A497, p0 ); } // call 0x144AADE40
 	inline bool _0x1D4245553D40C914( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x1D4245553D40C914, p0, p1 ) != 0; } // call 0x144AADDA0
 	inline bool _0xCC9674C536710C5C( int p0, void * p1, void * p2, void * p3 ) { return call::Invoke<int>( 0xCC9674C536710C5C, p0, p1, p2, p3 ) != 0; } // call 0x144AADA80
-	inline Guid _0xCAC92F6C14265773( const Guid & p0, float p1, void * p2, int p3, const Guid & p4 ) { return call::Invoke<Guid>( 0xCAC92F6C14265773, p0, p1, p2, p3, p4 ); } // call 0x144AADA30
-	inline Guid _0x067936C0C47A72C9( const Guid & p0, float p1, void * p2, int p3, const Guid & p4 ) { return call::Invoke<Guid>( 0x067936C0C47A72C9, p0, p1, p2, p3, p4 ); } // call 0x144AAD9E0
-	inline Guid _0x9BF5426069120B2A( const Guid & p0, float p1, void * p2, int p3 ) { return call::Invoke<Guid>( 0x9BF5426069120B2A, p0, p1, p2, p3 ); } // call 0x144AAD620
+	inline Guid GET_RANDOM_VEHICLE_BACK_BUMPER_IN_SPHERE( const Guid & p0, float p1, void * p2, int p3, const Guid & p4 ) { return call::Invoke<Guid>( 0xCAC92F6C14265773, p0, p1, p2, p3, p4 ); } // call 0x144AADA30
+	inline Guid GET_RANDOM_VEHICLE_FRONT_BUMPER_IN_SPHERE( const Guid & p0, float p1, void * p2, int p3, const Guid & p4 ) { return call::Invoke<Guid>( 0x067936C0C47A72C9, p0, p1, p2, p3, p4 ); } // call 0x144AAD9E0
+	inline Guid GET_RANDOM_VEHICLE_IN_SPHERE( const Guid & p0, float p1, void * p2, int p3 ) { return call::Invoke<Guid>( 0x9BF5426069120B2A, p0, p1, p2, p3 ); } // call 0x144AAD620
 	inline Guid _0x0655B748BDA840CC( float p0, float p1, float p2, float p3, void * p4 ) { return call::Invoke<Guid>( 0x0655B748BDA840CC, p0, p1, p2, p3, p4 ); } // call 0x144AAD180
 	inline bool _0xD4FDD90280068F62( const Guid & p0, int p1, bool p2, bool p3, void * p4, int p5 ) { return call::Invoke<int>( 0xD4FDD90280068F62, p0, p1, p2, p3, p4, p5 ) != 0; } // call 0x144AACF80
 	inline float _0x0E2EAF351DD42328( const Guid & p0, bool p1 ) { return call::Invoke<float>( 0x0E2EAF351DD42328, p0, p1 ); } // call 0x144AACE10
@@ -4693,13 +4693,13 @@ namespace natives {
 	inline Guid GET_VEHICLE_ATTACHED_TO_CARGOBOB( const Guid & p0 ) { return call::Invoke<Guid>( 0xA6C187F86AE53D5F, p0 ); } // call 0x144AAC5C0
 	inline float GET_VEHICLE_ACCELERATION( const Guid & p0, int p1 ) { return call::Invoke<float>( 0xD4D958DC886674C1, p0, p1 ); } // call 0x144AAC4F0
 	inline float GET_VEHICLE_BODY_HEALTH( const Guid & p0 ) { return call::Invoke<float>( 0x81CC3E91BDEEC47A, p0 ); } // call 0x141A9C9C0
-	inline int _0x0B586D9EFBE0BE69( const Guid & p0 ) { return call::Invoke<int>( 0x0B586D9EFBE0BE69, p0 ); } // call 0x144AAC480
+	inline int GET_VEHICLE_CAUSE_OF_DESTRUCTION( const Guid & p0 ) { return call::Invoke<int>( 0x0B586D9EFBE0BE69, p0 ); } // call 0x144AAC480
 	inline bool _0xA10B60B3B7652E54( int p0, void * p1 ) { return call::Invoke<int>( 0xA10B60B3B7652E54, p0, p1 ) != 0; } // call 0x144AAC270
-	inline int _0x295D8BE7A3545C70( void * p0 ) { return call::Invoke<int>( 0x295D8BE7A3545C70, p0 ); } // call 0x144AAC230
-	inline int _0xB9A1D69F41F0839E( const Guid & p0 ) { return call::Invoke<int>( 0xB9A1D69F41F0839E, p0 ); } // call 0x144AAC1F0
+	inline int GET_VEHICLE_CLASS_FROM_NAME( void * p0 ) { return call::Invoke<int>( 0x295D8BE7A3545C70, p0 ); } // call 0x144AAC230
+	inline int GET_VEHICLE_CLASS( const Guid & p0 ) { return call::Invoke<int>( 0xB9A1D69F41F0839E, p0 ); } // call 0x144AAC1F0
 	inline void GET_VEHICLE_COLOURS( const Guid & p0, void * p1, void * p2 ) { call::InvokeVoid( 0x9CD285459F2C40F9, p0, p1, p2 ); } // call 0x144AAC130
-	inline float _0x08DEC77710F86AAA( const Guid & p0 ) { return call::Invoke<float>( 0x08DEC77710F86AAA, p0 ); } // call 0x144AAC0E0
-	inline float _0x098A5D55219FEBD4( const Guid & p0, int p1 ) { return call::Invoke<float>( 0x098A5D55219FEBD4, p0, p1 ); } // call 0x144AAC040
+	inline float GET_VEHICLE_DIRT_LEVEL( const Guid & p0 ) { return call::Invoke<float>( 0x08DEC77710F86AAA, p0 ); } // call 0x144AAC0E0
+	inline float GET_VEHICLE_DOOR_ANGLE_RATIO( const Guid & p0, int p1 ) { return call::Invoke<float>( 0x098A5D55219FEBD4, p0, p1 ); } // call 0x144AAC040
 	inline int GET_VEHICLE_DOOR_LOCK_STATUS( const Guid & p0 ) { return call::Invoke<int>( 0xB0DB962C379802EB, p0 ); } // call 0x144AABFF0
 	inline bool GET_VEHICLE_DOORS_LOCKED_FOR_PLAYER( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xBE533EC3A71E2B6E, p0, p1 ) != 0; } // call 0x144AABF50
 	inline Guid _0x81289C2011ED8A5D( const Guid & p0, bool p1 ) { return call::Invoke<Guid>( 0x81289C2011ED8A5D, p0, p1 ); } // call 0x144AABEF0
@@ -4742,7 +4742,7 @@ namespace natives {
 	inline int GET_VEHICLE_WAYPOINT_TARGET_POINT( const Guid & p0 ) { return call::Invoke<int>( 0x7461A442BE949D53, p0 ); } // call 0x144AAA5E0
 	inline int _0x3FFEBA819F9FD60A( const Guid & p0 ) { return call::Invoke<int>( 0x3FFEBA819F9FD60A, p0 ); } // call 0x144AAA590
 	inline bool _0xB2A7B40FB307E3DD( const Guid & p0 ) { return call::Invoke<int>( 0xB2A7B40FB307E3DD, p0 ) != 0; } // call 0x144AAA540
-	inline int _0x7B4F18B61EF608EC( const Guid & p0 ) { return call::Invoke<int>( 0x7B4F18B61EF608EC, p0 ); } // call 0x144AAA4C0
+	inline int GET_VEHICLE_WINDOW_TINT( const Guid & p0 ) { return call::Invoke<int>( 0x7B4F18B61EF608EC, p0 ); } // call 0x144AAA4C0
 	inline int _0xE88BDD93351703EB( void * p0 ) { return call::Invoke<int>( 0xE88BDD93351703EB, p0 ); } // call 0x144AAA3F0
 	inline void _GET_VOLUME_BOUNDS( int p0, void * p1, void * p2 ) { call::InvokeVoid( 0x0D239F60A8C8E665, p0, p1, p2 ); } // call 0x144AAA3A0
 	inline Vec3 GET_VOLUME_COORDS( int p0 ) { return call::Invoke<Vec3>( 0xC59D079908F0FFFE, p0 ); } // call 0x14213C3D0
@@ -4789,11 +4789,11 @@ namespace natives {
 	inline bool _0xA2E21E7BB392A436( int p0 ) { return call::Invoke<int>( 0xA2E21E7BB392A436, p0 ) != 0; } // call 0x144AA8FC0
 	inline bool _0x22DE892D5313DC2E( const Guid & p0 ) { return call::Invoke<int>( 0x22DE892D5313DC2E, p0 ) != 0; } // call 0x144AA8F70
 	inline bool _0x07B4887FF02E094C( const Guid & p0 ) { return call::Invoke<int>( 0x07B4887FF02E094C, p0 ) != 0; } // call 0x144AA8F20
-	inline bool _0x3C606152DC93FBC2( const Guid & p0 ) { return call::Invoke<int>( 0x3C606152DC93FBC2, p0 ) != 0; } // call 0x144AA8D10
+	inline bool IS_ANY_PED_RAPPELLING_FROM_HELI( const Guid & p0 ) { return call::Invoke<int>( 0x3C606152DC93FBC2, p0 ) != 0; } // call 0x144AA8D10
 	inline bool _0x8753EB13DE77F4FC( const Guid & p0 ) { return call::Invoke<int>( 0x8753EB13DE77F4FC, p0 ) != 0; } // call 0x144AA8CC0
 	inline bool _0xBA26F0546829725B( const Guid & p0 ) { return call::Invoke<int>( 0xBA26F0546829725B, p0 ) != 0; } // call 0x144AA8C70
 	inline bool _0x7B709051A1569264( const Guid & p0 ) { return call::Invoke<int>( 0x7B709051A1569264, p0 ) != 0; } // call 0x144AA8C20
-	inline bool _0x3B8DE6D73078E050( const Guid & p0 ) { return call::Invoke<int>( 0x3B8DE6D73078E050, p0 ) != 0; } // call 0x144AA8BD0
+	inline bool IS_BIG_VEHICLE( const Guid & p0 ) { return call::Invoke<int>( 0x3B8DE6D73078E050, p0 ) != 0; } // call 0x144AA8BD0
 	inline bool _0x9189233313C710AC( const Guid & p0 ) { return call::Invoke<int>( 0x9189233313C710AC, p0 ) != 0; } // call 0x144AA8B50
 	inline bool _0x4F69C0F97CCD0A35( const Guid & p0 ) { return call::Invoke<int>( 0x4F69C0F97CCD0A35, p0 ) != 0; } // call 0x144AA8AD0
 	inline bool _IS_BOAT_GROUNDED( const Guid & p0, float p1, float p2 ) { return call::Invoke<int>( 0x89DD2F14CF2794D4, p0, p1, p2 ) != 0; } // call 0x144AA8A30
@@ -4809,7 +4809,7 @@ namespace natives {
 	inline bool _0x0EDAF24C4F42011D( const Guid & p0 ) { return call::Invoke<int>( 0x0EDAF24C4F42011D, p0 ) != 0; } // call 0x144AA8610
 	inline bool IS_HELI_PART_BROKEN( const Guid & p0, bool p1, bool p2, bool p3 ) { return call::Invoke<int>( 0x573F05454566636A, p0, p1, p2, p3 ) != 0; } // call 0x144AA8570
 	inline bool _0x7C9005E835A5EA6D( int p0 ) { return call::Invoke<int>( 0x7C9005E835A5EA6D, p0 ) != 0; } // call 0x144AA8530
-	inline bool _0xB3E191FB51F0E95F( const Guid & p0 ) { return call::Invoke<int>( 0xB3E191FB51F0E95F, p0 ) != 0; } // call 0x144AA84E0
+	inline bool _IS_LANDING_GEAR_INTACT( const Guid & p0 ) { return call::Invoke<int>( 0xB3E191FB51F0E95F, p0 ) != 0; } // call 0x144AA84E0
 	inline bool _0x1A222320871FDED3( const Guid & p0 ) { return call::Invoke<int>( 0x1A222320871FDED3, p0 ) != 0; } // call 0x144AA8490
 	inline bool _IS_RECIPE_AVAILABLE_FOR_VEHICLE( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x2A3EF9B7C56C783A, p0, p1 ) != 0; } // call 0x144AA8440
 	inline bool _0x6926DC255AACE5BE( int p0 ) { return call::Invoke<int>( 0x6926DC255AACE5BE, p0 ) != 0; } // call 0x144AA8370
@@ -4828,35 +4828,35 @@ namespace natives {
 	inline bool _0xD8BAC4EDE0891D4C( const Guid & p0, void * p1, void * p2 ) { return call::Invoke<int>( 0xD8BAC4EDE0891D4C, p0, p1, p2 ) != 0; } // call 0x144AA7DC0
 	inline int _0xBF689561B112C108( int p0 ) { return call::Invoke<int>( 0xBF689561B112C108, p0 ); } // call 0x14213BED0
 	inline bool _IS_VEHICLE_SEAT_FREE( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xB24186B0315E971B, p0, p1 ) != 0; } // call 0x144AA7D70
-	inline bool _0xD7CA5AE9D45F5198( void * p0 ) { return call::Invoke<int>( 0xD7CA5AE9D45F5198, p0 ) != 0; } // call 0x14213BE90
-	inline bool _0xDEDA33888CCE42E0( void * p0 ) { return call::Invoke<int>( 0xDEDA33888CCE42E0, p0 ) != 0; } // call 0x14213BE40
+	inline bool IS_THIS_MODEL_A_BICYCLE( void * p0 ) { return call::Invoke<int>( 0xD7CA5AE9D45F5198, p0 ) != 0; } // call 0x14213BE90
+	inline bool IS_THIS_MODEL_A_BIKE( void * p0 ) { return call::Invoke<int>( 0xDEDA33888CCE42E0, p0 ) != 0; } // call 0x14213BE40
 	inline bool IS_THIS_MODEL_A_BOAT( void * p0 ) { return call::Invoke<int>( 0xA48BC4EA86630383, p0 ) != 0; } // call 0x14213BDF0
-	inline bool _0x53852E42645E00E9( void * p0 ) { return call::Invoke<int>( 0x53852E42645E00E9, p0 ) != 0; } // call 0x14213BDB0
-	inline bool _0x6241EB3F464A92E9( void * p0 ) { return call::Invoke<int>( 0x6241EB3F464A92E9, p0 ) != 0; } // call 0x14213BD70
-	inline bool _0xB9874E62FB539C94( void * p0 ) { return call::Invoke<int>( 0xB9874E62FB539C94, p0 ) != 0; } // call 0x14213BD20
-	inline bool _0x535078529427C5E3( void * p0 ) { return call::Invoke<int>( 0x535078529427C5E3, p0 ) != 0; } // call 0x14213BCE0
-	inline bool _0xEAFCEB0E8164EABF( void * p0 ) { return call::Invoke<int>( 0xEAFCEB0E8164EABF, p0 ) != 0; } // call 0x14213BCA0
+	inline bool IS_THIS_MODEL_A_CAR( void * p0 ) { return call::Invoke<int>( 0x53852E42645E00E9, p0 ) != 0; } // call 0x14213BDB0
+	inline bool IS_THIS_MODEL_A_HELI( void * p0 ) { return call::Invoke<int>( 0x6241EB3F464A92E9, p0 ) != 0; } // call 0x14213BD70
+	inline bool _IS_THIS_MODEL_A_SUBMERSIBLE( void * p0 ) { return call::Invoke<int>( 0xB9874E62FB539C94, p0 ) != 0; } // call 0x14213BD20
+	inline bool IS_THIS_MODEL_A_PLANE( void * p0 ) { return call::Invoke<int>( 0x535078529427C5E3, p0 ) != 0; } // call 0x14213BCE0
+	inline bool IS_THIS_MODEL_A_QUADBIKE( void * p0 ) { return call::Invoke<int>( 0xEAFCEB0E8164EABF, p0 ) != 0; } // call 0x14213BCA0
 	inline bool IS_THIS_MODEL_A_TRAIN( void * p0 ) { return call::Invoke<int>( 0x3E120E8B03F73707, p0 ) != 0; } // call 0x14213BC50
 	inline bool _0x1595C752D7F33290( const Guid & p0 ) { return call::Invoke<int>( 0x1595C752D7F33290, p0 ) != 0; } // call 0x144AA7D30
-	inline bool _0x8E42F445123DFA25( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x8E42F445123DFA25, p0, p1 ) != 0; } // call 0x144AA7CD0
+	inline bool _IS_TURRET_SEAT( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x8E42F445123DFA25, p0, p1 ) != 0; } // call 0x144AA7CD0
 	inline bool _0x0FD8AD026B6D9320( const Guid & p0 ) { return call::Invoke<int>( 0x0FD8AD026B6D9320, p0 ) != 0; } // call 0x14213BB90
 	inline bool IS_VEHICLE_DRIVEABLE( const Guid & p0, bool p1, bool p2 ) { return call::Invoke<int>( 0xF09D8C864792D64E, p0, p1, p2 ) != 0; } // call 0x144AA7C20
 	inline bool IS_VEHICLE_A_CONVERTIBLE( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0x4393C2F18484220C, p0, p1 ) != 0; } // call 0x14213BB30
 	inline bool IS_VEHICLE_ALARM_ACTIVATED( const Guid & p0 ) { return call::Invoke<int>( 0xBADBA0A62170658B, p0 ) != 0; } // call 0x145E8BC60
 	inline bool _0xF6EEA69D3C3FC26A( const Guid & p0 ) { return call::Invoke<int>( 0xF6EEA69D3C3FC26A, p0 ) != 0; } // call 0x144AA7BB0
-	inline bool _0xCF8C9C9D77880E7A( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xCF8C9C9D77880E7A, p0, p1 ) != 0; } // call 0x140D34FC0
-	inline bool _0xC427798F0A4DD78D( const Guid & p0 ) { return call::Invoke<int>( 0xC427798F0A4DD78D, p0 ) != 0; } // call 0x145E8BC10
+	inline bool IS_VEHICLE_ATTACHED_TO_TOW_TRUCK( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0xCF8C9C9D77880E7A, p0, p1 ) != 0; } // call 0x140D34FC0
+	inline bool IS_VEHICLE_ATTACHED_TO_TRAILER( const Guid & p0 ) { return call::Invoke<int>( 0xC427798F0A4DD78D, p0 ) != 0; } // call 0x145E8BC10
 	inline bool _0x9A0C5429826FCC3C( const Guid & p0 ) { return call::Invoke<int>( 0x9A0C5429826FCC3C, p0 ) != 0; } // call 0x144AA7B60
 	inline bool _IS_VEHICLE_BROUGHT_TO_HALT( const Guid & p0 ) { return call::Invoke<int>( 0xFC25F193BFBAD843, p0 ) != 0; } // call 0x144AA7AE0
 	inline bool _0x3C78FFBE0EB10A9B( const Guid & p0 ) { return call::Invoke<int>( 0x3C78FFBE0EB10A9B, p0 ) != 0; } // call 0x144AA7AA0
 	inline bool _IS_VEHICLE_DOOR_BROKEN( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xFD52CBFD168644A9, p0, p1 ) != 0; } // call 0x144AA7A30
-	inline bool _0x1CCF9BB8A9653CFA( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x1CCF9BB8A9653CFA, p0, p1 ) != 0; } // call 0x144AA79A0
+	inline bool IS_VEHICLE_DOOR_DAMAGED( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x1CCF9BB8A9653CFA, p0, p1 ) != 0; } // call 0x144AA79A0
 	inline bool IS_VEHICLE_DOOR_FULLY_OPEN( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xC3856EF8851E6EEB, p0, p1 ) != 0; } // call 0x144AA78D0
 	inline bool IS_VEHICLE_EXTRA_TURNED_ON( const Guid & p0, int p1 ) { return call::Invoke<int>( 0xDAE82BAE3137EEBD, p0, p1 ) != 0; } // call 0x144AA7860
 	inline bool _0x065EEE33E7F82B83( const Guid & p0 ) { return call::Invoke<int>( 0x065EEE33E7F82B83, p0 ) != 0; } // call 0x144AA7820
 	inline bool _0x070E39257F4E0EF0( const Guid & p0 ) { return call::Invoke<int>( 0x070E39257F4E0EF0, p0 ) != 0; } // call 0x144AA7790
 	inline bool _0x2BDACD959D4223F0( const Guid & p0 ) { return call::Invoke<int>( 0x2BDACD959D4223F0, p0 ) != 0; } // call 0x144AA7740
-	inline bool _0x219079AB3CB207EC( const Guid & p0 ) { return call::Invoke<int>( 0x219079AB3CB207EC, p0 ) != 0; } // call 0x144AA76F0
+	inline bool IS_VEHICLE_HIGH_DETAIL( const Guid & p0 ) { return call::Invoke<int>( 0x219079AB3CB207EC, p0 ) != 0; } // call 0x144AA76F0
 	inline bool IS_VEHICLE_IN_BURNOUT( const Guid & p0 ) { return call::Invoke<int>( 0x03F9F3B7C0AFD657, p0 ) != 0; } // call 0x144AA76A0
 	inline bool _0x72108D977846C5D0( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0x72108D977846C5D0, p0, p1 ) != 0; } // call 0x144AA7640
 	inline bool IS_VEHICLE_MODEL( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0x385DDBAAFFBA5AB1, p0, p1 ) != 0; } // call 0x144AA75A0
@@ -4869,7 +4869,7 @@ namespace natives {
 	inline bool _0xD6AEBF3B054E328C( void * p0, int p1 ) { return call::Invoke<int>( 0xD6AEBF3B054E328C, p0, p1 ) != 0; } // call 0x144AA70A0
 	inline bool _0xE8C4A6C5DC9806C9( const Guid & p0 ) { return call::Invoke<int>( 0xE8C4A6C5DC9806C9, p0 ) != 0; } // call 0x144AA7040
 	inline bool _0xA6F550B006AEC831( const Guid & p0 ) { return call::Invoke<int>( 0xA6F550B006AEC831, p0 ) != 0; } // call 0x144AA6FC0
-	inline bool _0x75184D8663916D1F( const Guid & p0 ) { return call::Invoke<int>( 0x75184D8663916D1F, p0 ) != 0; } // call 0x144AA6F20
+	inline bool IS_VEHICLE_SEARCHLIGHT_ON( const Guid & p0 ) { return call::Invoke<int>( 0x75184D8663916D1F, p0 ) != 0; } // call 0x144AA6F20
 	inline bool IS_VEHICLE_SEAT_FREE( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x355B131B1FAD3E4E, p0, p1 ) != 0; } // call 0x145E8BB50
 	inline bool IS_VEHICLE_SIREN_AUDIO_ON( const Guid & p0 ) { return call::Invoke<int>( 0xC32047AEEAF9E21B, p0 ) != 0; } // call 0x144AA6EC0
 	inline bool IS_VEHICLE_SIREN_ON( const Guid & p0 ) { return call::Invoke<int>( 0x2BD8340A7E0612F6, p0 ) != 0; } // call 0x144AA6E70
@@ -4922,7 +4922,7 @@ namespace natives {
 	inline bool _IS_WEAPON_THROWABLE( int p0 ) { return call::Invoke<int>( 0xED257DEECF183E94, p0 ) != 0; } // call 0x140FA3030
 	inline bool _IS_WEAPON_TWO_HANDED( int p0 ) { return call::Invoke<int>( 0x130C62FEFAA9162D, p0 ) != 0; } // call 0x14213B9F0
 	inline bool IS_WEAPON_VALID( int p0 ) { return call::Invoke<int>( 0xA30CCB4C6C838EE9, p0 ) != 0; } // call 0x141D3ED50
-	inline void _SET_PED_WEAPON_TINT_INDEX( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x2B04D92D74EB602D, p0, p1 ); } // call 0x145AD67A0
+	inline void LOWER_CONVERTIBLE_ROOF( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x2B04D92D74EB602D, p0, p1 ); } // call 0x145AD67A0
 	inline void LOWER_FORKLIFT_FORKS( const Guid & p0 ) { call::InvokeVoid( 0x5B0D1BD10525D76C, p0 ); } // call 0x144AA6580
 	inline void _SET_PED_CURRENT_WEAPON_VISIBLE_FLAGS( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0x1ACCEB7BC3D619F5, p0, p1, p2 ); } // call 0x144AA64F0
 	inline Guid _GET_PED_WEAPON_ATTACHMENT_GUID( const Guid & p0, void * p1, int p2, int p3 ) { return call::Invoke<Guid>( 0x857FC6ADF8EBF50C, p0, p1, p2, p3 ); } // call 0x144AA6440
@@ -4957,7 +4957,7 @@ namespace natives {
 	inline void _0xED60C59FF0F96510( const Guid & p0, int p1 ) { call::InvokeVoid( 0xED60C59FF0F96510, p0, p1 ); } // call 0x144AA5710
 	inline void _0xFDDB022B453E91AD() { call::InvokeVoid( 0xFDDB022B453E91AD ); } // call 0x144AA5700
 	inline void _0xF79B7B595908D70B( float p0, float p1 ) { call::InvokeVoid( 0xF79B7B595908D70B, p0, p1 ); } // call 0x144AA56F0
-	inline void _0x7B979FB614C5499E( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x7B979FB614C5499E, p0, p1 ); } // call 0x144AA5680
+	inline void RAISE_CONVERTIBLE_ROOF( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x7B979FB614C5499E, p0, p1 ); } // call 0x144AA5680
 	inline void _0x0E0890576740DC77( const Guid & p0, int p1 ) { call::InvokeVoid( 0x0E0890576740DC77, p0, p1 ); } // call 0x144AA5590
 	inline void _0xDC95BE71AF6F1D75( int p0, int p1 ) { call::InvokeVoid( 0xDC95BE71AF6F1D75, p0, p1 ); } // call 0x144AA5580
 	inline void _0xB485741871C710D6( int p0, int p1 ) { call::InvokeVoid( 0xB485741871C710D6, p0, p1 ); } // call 0x145A901F0
@@ -4976,15 +4976,15 @@ namespace natives {
 	inline void _0x5A75DDC1186C4668( const Guid & p0, float p1 ) { call::InvokeVoid( 0x5A75DDC1186C4668, p0, p1 ); } // call 0x144AA53C0
 	inline void _0x0DFE70EE03F21411( int p0 ) { call::InvokeVoid( 0x0DFE70EE03F21411, p0 ); } // call 0x144AA53B0
 	inline void _REMOVE_VEHICLE_RECIPE( const Guid & p0, int p1 ) { call::InvokeVoid( 0xBAF45734DD937C4E, p0, p1 ); } // call 0x144AA5360
-	inline void _0xB556764C21EF8306( const Guid & p0 ) { call::InvokeVoid( 0xB556764C21EF8306, p0 ); } // call 0x144AA52F0
+	inline void REMOVE_PICK_UP_ROPE_FOR_CARGOBOB( const Guid & p0 ) { call::InvokeVoid( 0xB556764C21EF8306, p0 ); } // call 0x144AA52F0
 	inline void _0xA8BD90BA1AD47A73( const Guid & p0 ) { call::InvokeVoid( 0xA8BD90BA1AD47A73, p0 ); } // call 0x144AA5280
 	inline void _0x8FED2AE3D1F94C3E( int p0 ) { call::InvokeVoid( 0x8FED2AE3D1F94C3E, p0 ); } // call 0x144AA5270
 	inline void _0xF5297C699B69D355( const Guid & p0 ) { call::InvokeVoid( 0xF5297C699B69D355, p0 ); } // call 0x144AA5220
 	inline void REMOVE_VEHICLE_ASSET( void * p0 ) { call::InvokeVoid( 0xA4C70A527775B198, p0 ); } // call 0x144AA51B0
 	inline void REMOVE_VEHICLE_COMBAT_AVOIDANCE_AREA( int p0 ) { call::InvokeVoid( 0xBCFFB9AACDAD9EAE, p0 ); } // call 0x144AA51A0
 	inline bool _0x4AF6ED37F0E84EF1( int p0 ) { return call::Invoke<int>( 0x4AF6ED37F0E84EF1, p0 ) != 0; } // call 0x144AA5190
-	inline void _0x52D51748927C61DD( const Guid & p0 ) { call::InvokeVoid( 0x52D51748927C61DD, p0 ); } // call 0x144AA5140
-	inline void _0x90DCE48DDC4A0657( const Guid & p0 ) { call::InvokeVoid( 0x90DCE48DDC4A0657, p0 ); } // call 0x144AA50F0
+	inline void REMOVE_VEHICLE_STUCK_CHECK( const Guid & p0 ) { call::InvokeVoid( 0x52D51748927C61DD, p0 ); } // call 0x144AA5140
+	inline void REMOVE_VEHICLE_UPSIDEDOWN_CHECK( const Guid & p0 ) { call::InvokeVoid( 0x90DCE48DDC4A0657, p0 ); } // call 0x144AA50F0
 	inline void REMOVE_VEHICLE_WINDOW( const Guid & p0, int p1 ) { call::InvokeVoid( 0xEA0D220E8BA0EA5D, p0, p1 ); } // call 0x144AA5090
 	inline void _0xAFF59058E3078CB7( int p0 ) { call::InvokeVoid( 0xAFF59058E3078CB7, p0 ); } // call 0x144AA5070
 	inline void REMOVE_WAYPOINT_RECORDING( int p0 ) { call::InvokeVoid( 0x5E3DA23700E474B5, p0 ); } // call 0x144AA5040
@@ -5033,7 +5033,7 @@ namespace natives {
 	inline void _0xBA00E44BE991C666( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xBA00E44BE991C666, p0, p1 ); } // call 0x144AA3BB0
 	inline void _0xBDCF7852670F10D8( const Guid & p0, float p1 ) { call::InvokeVoid( 0xBDCF7852670F10D8, p0, p1 ); } // call 0x144AA3B30
 	inline void _0x4BC5A54C77EE34E7( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4BC5A54C77EE34E7, p0, p1 ); } // call 0x144AA3AC0
-	inline void _0x796B354617DD1CEB( const Guid & p0, float p1, float p2 ) { call::InvokeVoid( 0x796B354617DD1CEB, p0, p1, p2 ); } // call 0x144AA3A30
+	inline void SET_BIKE_ON_STAND( const Guid & p0, float p1, float p2 ) { call::InvokeVoid( 0x796B354617DD1CEB, p0, p1, p2 ); } // call 0x144AA3A30
 	inline void _0xC5C952003FAF24C7( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xC5C952003FAF24C7, p0, p1 ); } // call 0x144AA39F0
 	inline void SET_BOAT_ANCHOR( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xFA46D9A65154FBB0, p0, p1 ); } // call 0x145E8B8E0
 	inline void SET_BOAT_DISABLE_AVOIDANCE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xC680D1B468E61AB3, p0, p1 ); } // call 0x144AA3980
@@ -5044,10 +5044,10 @@ namespace natives {
 	inline void SET_CALMED_WAVE_HEIGHT_SCALER( float p0 ) { call::InvokeVoid( 0x72311B09CC69CACF, p0 ); } // call 0x144AA3740
 	inline void SET_CAN_ADJUST_GROUND_CLEARANCE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x12BF570B582320B2, p0, p1 ); } // call 0x144AA36F0
 	inline void _0xCFFBC2925714DF35( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xCFFBC2925714DF35, p0, p1 ); } // call 0x144AA3650
-	inline void _0x83EC5DAEB55542D8( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x83EC5DAEB55542D8, p0, p1 ); } // call 0x144AA35F0
+	inline void SET_CAN_RESPRAY_VEHICLE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x83EC5DAEB55542D8, p0, p1 ); } // call 0x144AA35F0
 	inline void _0xD1CDEF5332C972AB( const Guid & p0, bool p1, int p2 ) { call::InvokeVoid( 0xD1CDEF5332C972AB, p0, p1, p2 ); } // call 0x144AA3480
 	inline void _SET_CARGO_COMPARTMENT_OPEN( const Guid & p0, bool p1, bool p2, int p3 ) { call::InvokeVoid( 0x962F0852091C2C77, p0, p1, p2, p3 ); } // call 0x144AA3270
-	inline void _SET_VEHICLE_FIXED_3( const Guid & p0 ) { call::InvokeVoid( 0x46E0930180CA6E6F, p0 ); } // call 0x144A9D780
+	inline void SET_CONVERTIBLE_ROOF( const Guid & p0 ) { call::InvokeVoid( 0x46E0930180CA6E6F, p0 ); } // call 0x144A9D780
 	inline void _0x558F3B7015323155( int p0, int p1 ) { call::InvokeVoid( 0x558F3B7015323155, p0, p1 ); } // call 0x144AA3260
 	inline bool SET_CURRENT_PED_VEHICLE_WEAPON( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x3D3C62558A3AA67C, p0, p1 ) != 0; } // call 0x144AA3250
 	inline void SET_CURRENT_PED_WEAPON_BY_GUID( const Guid & p0, void * p1, int p2, int p3, int p4, int p5, int p6 ) { call::InvokeVoid( 0xC2A86DC7ED046A01, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144AA3160
@@ -5084,15 +5084,15 @@ namespace natives {
 	inline void _0x2190BED3ECEB9AE7( const Guid & p0, float p1, bool p2 ) { call::InvokeVoid( 0x2190BED3ECEB9AE7, p0, p1, p2 ); } // call 0x144AA1FF0
 	inline void _0x6A27F4C73C40C1A5( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x6A27F4C73C40C1A5, p0, p1 ); } // call 0x144AA1F90
 	inline void _0x1782B2A3176DB5F1( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x1782B2A3176DB5F1, p0, p1 ); } // call 0x144AA1F10
-	inline void _0xA44FA5AF6C1D21B8( const Guid & p0, float p1 ) { call::InvokeVoid( 0xA44FA5AF6C1D21B8, p0, p1 ); } // call 0x144AA1E20
+	inline void SET_FORKLIFT_FORK_HEIGHT( const Guid & p0, float p1 ) { call::InvokeVoid( 0xA44FA5AF6C1D21B8, p0, p1 ); } // call 0x144AA1E20
 	inline void _0xB45E11C68DBF9030( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xB45E11C68DBF9030, p0, p1 ); } // call 0x144AA1DC0
 	inline void _0x2C292C22B1BE19CE( int p0 ) { call::InvokeVoid( 0x2C292C22B1BE19CE, p0 ); } // call 0x144AA1DB0
 	inline void _0xCFC712C3B62452DB( bool p0 ) { call::InvokeVoid( 0xCFC712C3B62452DB, p0 ); } // call 0x144AA1DA0
 	inline void _0x0E6AB09603F21411( float p0 ) { call::InvokeVoid( 0x0E6AB09603F21411, p0 ); } // call 0x144AA1D90
 	inline void _0x4F5D183C846CFE99( const Guid & p0, int p1, int p2, int p3 ) { call::InvokeVoid( 0x4F5D183C846CFE99, p0, p1, p2, p3 ); } // call 0x145E8B870
 	inline void _0x214452E3787C9FCD( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x214452E3787C9FCD, p0, p1 ); } // call 0x144AA1D00
-	inline void _0xEF04CB3267A60B06( const Guid & p0 ) { call::InvokeVoid( 0xEF04CB3267A60B06, p0 ); } // call 0x145A529F0
-	inline void _0xA8495F4E84092CC4( const Guid & p0, float p1 ) { call::InvokeVoid( 0xA8495F4E84092CC4, p0, p1 ); } // call 0x144AA1CE0
+	inline void SET_HELI_BLADES_FULL_SPEED( const Guid & p0 ) { call::InvokeVoid( 0xEF04CB3267A60B06, p0 ); } // call 0x145A529F0
+	inline void SET_HELI_BLADES_SPEED( const Guid & p0, float p1 ) { call::InvokeVoid( 0xA8495F4E84092CC4, p0, p1 ); } // call 0x144AA1CE0
 	inline void _0xC29302BCC12E9057( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xC29302BCC12E9057, p0, p1 ); } // call 0x144AA1B90
 	inline void _0xFED1D54B28B0B6C3( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xFED1D54B28B0B6C3, p0, p1 ); } // call 0x145E8B810
 	inline void _0x4234BF4A3F9303AB( int p0, int p1 ) { call::InvokeVoid( 0x4234BF4A3F9303AB, p0, p1 ); } // call 0x144AA1B40
@@ -5116,7 +5116,7 @@ namespace natives {
 	inline void _0x664FF060F67AC7ED( int p0, void * p1, int p2 ) { call::InvokeVoid( 0x664FF060F67AC7ED, p0, p1, p2 ); } // call 0x144AA14A0
 	inline bool _0x8534B36C6846E0EF( int p0, int p1 ) { return call::Invoke<int>( 0x8534B36C6846E0EF, p0, p1 ) != 0; } // call 0x144AA1460
 	inline void _0x13F607AA1635F0E1( const Guid & p0, float p1 ) { call::InvokeVoid( 0x13F607AA1635F0E1, p0, p1 ); } // call 0x144AA1400
-	inline void _0x1B34698A7F7E8794( const Guid & p0, int p1 ) { call::InvokeVoid( 0x1B34698A7F7E8794, p0, p1 ); } // call 0x144AA13A0
+	inline void _SET_PLANE_MIN_HEIGHT_ABOVE_TERRAIN( const Guid & p0, int p1 ) { call::InvokeVoid( 0x1B34698A7F7E8794, p0, p1 ); } // call 0x144AA13A0
 	inline void _0x6B5AE56CDDA2D72A( const Guid & p0, float p1 ) { call::InvokeVoid( 0x6B5AE56CDDA2D72A, p0, p1 ); } // call 0x144AA1320
 	inline void SET_MISSION_TRAIN_AS_NO_LONGER_NEEDED( void * p0 ) { call::InvokeVoid( 0xB64B641744189B7C, p0 ); } // call 0x144AA1290
 	inline void SET_MISSION_TRAIN_COORDS( const Guid & p0, const Vec3 & p1, float p2 ) { call::InvokeVoid( 0xADCBB200795B4854, p0, p1, p2 ); } // call 0x144AA10A0
@@ -5137,7 +5137,7 @@ namespace natives {
 	inline void _SET_PED_WEAPON_ATTACH_POINT_VISIBILITY( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0xA3F368F3981DE533, p0, p1, p2 ); } // call 0x144AA0760
 	inline void SET_PED_DROPS_WEAPONS_WHEN_DEAD( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0xE2E62E57B89518D3, p0, p1, p2 ); } // call 0x144AA0710
 	inline void _0x27AF2B2CB362AC7B( const Guid & p0, float p1 ) { call::InvokeVoid( 0x27AF2B2CB362AC7B, p0, p1 ); } // call 0x145929C50
-	inline void _0xB4CE654F54B6E26B( const Guid & p0, float p1, float p2, bool p3 ) { call::InvokeVoid( 0xB4CE654F54B6E26B, p0, p1, p2, p3 ); } // call 0x144AA0670
+	inline void SET_PICKUP_ROPE_LENGTH_FOR_CARGOBOB( const Guid & p0, float p1, float p2, bool p3 ) { call::InvokeVoid( 0xB4CE654F54B6E26B, p0, p1, p2, p3 ); } // call 0x144AA0670
 	inline void _0x6491AA8BD4A69DB8( const Guid & p0, float p1, float p2, bool p3, int p4 ) { call::InvokeVoid( 0x6491AA8BD4A69DB8, p0, p1, p2, p3, p4 ); } // call 0x144AA05F0
 	inline void _0x7BD652D27F35005D( const Guid & p0, float p1, bool p2 ) { call::InvokeVoid( 0x7BD652D27F35005D, p0, p1, p2 ); } // call 0x144AA0550
 	inline void SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME( float p0 ) { call::InvokeVoid( 0x6F1E15F3E06E2BBB, p0 ); } // call 0x144AA0520
@@ -5155,8 +5155,8 @@ namespace natives {
 	inline void _0xE56DFA02B0C7B1A4( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0xE56DFA02B0C7B1A4, p0, p1, p2 ); } // call 0x144A9FCF0
 	inline void _0x9FD6C1648663E139( bool p0 ) { call::InvokeVoid( 0x9FD6C1648663E139, p0 ); } // call 0x144A9FCE0
 	inline void _0x05FF605F3F8037EC( int p0 ) { call::InvokeVoid( 0x05FF605F3F8037EC, p0 ); } // call 0x144A9FCD0
-	inline void _0x79C3A6DD968D5E7B( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x79C3A6DD968D5E7B, p0, p1 ); } // call 0x144A9FC50
-	inline void _0x2CA2B25AA4F2F072( const Guid & p0 ) { call::InvokeVoid( 0x2CA2B25AA4F2F072, p0 ); } // call 0x144A9FC10
+	inline void SET_TAXI_LIGHTS( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x79C3A6DD968D5E7B, p0, p1 ); } // call 0x144A9FC50
+	inline void SET_TRAILER_LEGS_RAISED( const Guid & p0 ) { call::InvokeVoid( 0x2CA2B25AA4F2F072, p0 ); } // call 0x144A9FC10
 	inline void SET_TRAIN_CRUISE_SPEED( const Guid & p0, float p1 ) { call::InvokeVoid( 0x169486C3FEFDE14D, p0, p1 ); } // call 0x144A9FB80
 	inline void _SET_TRAIN_DESTRUCTION_ENABLED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x866F7F5FF81D1DE1, p0, p1 ); } // call 0x144A9FB30
 	inline void SET_TRAIN_SPEED( const Guid & p0, float p1 ) { call::InvokeVoid( 0x0833504420459440, p0, p1 ); } // call 0x144A9FAB0
@@ -5184,20 +5184,20 @@ namespace natives {
 	inline void _0x2EC822AA99C53D68( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x2EC822AA99C53D68, p0, p1, p2 ); } // call 0x144A9EF20
 	inline void SET_VEHICLE_AUTOMATICALLY_ATTACHES( const Guid & p0, bool p1, bool p2 ) { call::InvokeVoid( 0xE326BD21AFECAB6A, p0, p1, p2 ); } // call 0x144A9EE70
 	inline void SET_VEHICLE_BODY_HEALTH( const Guid & p0, float p1 ) { call::InvokeVoid( 0x0D73985FAA33551B, p0, p1 ); } // call 0x144A9EE20
-	inline void _0x50DA6AD7E0691AF6( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x50DA6AD7E0691AF6, p0, p1 ); } // call 0x145A17BC0
+	inline void SET_VEHICLE_BRAKE_LIGHTS( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x50DA6AD7E0691AF6, p0, p1 ); } // call 0x145A17BC0
 	inline void _0xA1F1DEE0AEDBD5CF( const Guid & p0, float p1 ) { call::InvokeVoid( 0xA1F1DEE0AEDBD5CF, p0, p1 ); } // call 0x144A9EDB0
-	inline void _0x7DC679BC88D6D0F1( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x7DC679BC88D6D0F1, p0, p1 ); } // call 0x144A9ED50
-	inline void SET_VEHICLE_BURNOUT( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x59D3075D3CDA5945, p0, p1 ); } // call 0x144A9ED00
+	inline void SET_VEHICLE_BURNOUT( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x7DC679BC88D6D0F1, p0, p1 ); } // call 0x144A9ED50
+	inline void _SET_VEHICLE_CAN_BE_COMMANDEERED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x59D3075D3CDA5945, p0, p1 ); } // call 0x144A9ED00
 	inline void SET_VEHICLE_CAN_BE_TARGETTED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4BB523E9FADAB45F, p0, p1 ); } // call 0x144A9EC00
 	inline void SET_VEHICLE_CAN_BE_USED_BY_FLEEING_PEDS( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1BB2A2C634077DA9, p0, p1 ); } // call 0x144A9EBA0
 	inline void SET_VEHICLE_CAN_BREAK( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4B9B99EE3A1262A6, p0, p1 ); } // call 0x144A9EAF0
-	inline void _0x62DC67671EB57C32( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x62DC67671EB57C32, p0, p1 ); } // call 0x144A9EA90
-	inline void _0xBC58A442E1F84703( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xBC58A442E1F84703, p0, p1 ); } // call 0x144A9E9F0
-	inline void _0x00D76C63BC94B752( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x00D76C63BC94B752, p0, p1 ); } // call 0x144A9E970
-	inline void _0x0FF237CD046BCD0F( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x0FF237CD046BCD0F, p0, p1 ); } // call 0x144A9E8F0
+	inline void SET_VEHICLE_CAN_DEFORM_WHEELS( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x62DC67671EB57C32, p0, p1 ); } // call 0x144A9EA90
+	inline void _SET_VEHICLE_CAN_ENGINE_MISSFIRE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xBC58A442E1F84703, p0, p1 ); } // call 0x144A9E9F0
+	inline void SET_VEHICLE_CAN_LEAK_OIL( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x00D76C63BC94B752, p0, p1 ); } // call 0x144A9E970
+	inline void SET_VEHICLE_CAN_LEAK_PETROL( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x0FF237CD046BCD0F, p0, p1 ); } // call 0x144A9E8F0
 	inline void _0x1AE2DB228675D0A9( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1AE2DB228675D0A9, p0, p1 ); } // call 0x144A9E8A0
 	inline void _0x644FAD83099BCA80( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x644FAD83099BCA80, p0, p1 ); } // call 0x144A9E810
-	inline void _0x04EAE2A0D72C38BF( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x04EAE2A0D72C38BF, p0, p1 ); } // call 0x144A9E7C0
+	inline void _SET_VEHICLE_CAN_START_ENGINE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x04EAE2A0D72C38BF, p0, p1 ); } // call 0x144A9E7C0
 	inline void _0x50A8695BA4DD157D( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x50A8695BA4DD157D, p0, p1 ); } // call 0x144A9E6B0
 	inline void SET_VEHICLE_CHEAT_POWER_INCREASE( const Guid & p0, float p1 ) { call::InvokeVoid( 0xAD41E5E73182066B, p0, p1 ); } // call 0x144A9E620
 	inline void _0x7B82813A5F4CB43F( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x7B82813A5F4CB43F, p0, p1 ); } // call 0x144A9E5C0
@@ -5212,8 +5212,8 @@ namespace natives {
 	inline void _0x0EF09C0BCE05C4AD( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x0EF09C0BCE05C4AD, p0, p1 ); } // call 0x144A9E300
 	inline void _0xD1C9210493224FBF( const Guid & p0, float p1 ) { call::InvokeVoid( 0xD1C9210493224FBF, p0, p1 ); } // call 0x144A9E230
 	inline void SET_VEHICLE_DIRT_LEVEL( const Guid & p0, float p1 ) { call::InvokeVoid( 0x116EA2F58A73CB9F, p0, p1 ); } // call 0x145E8B700
-	inline void _0x4BBD850EEB898E4A( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4BBD850EEB898E4A, p0, p1 ); } // call 0x144A9E1B0
-	inline void _0x3D4DCE627CB666A2( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x3D4DCE627CB666A2, p0, p1 ); } // call 0x144A9E130
+	inline void SET_VEHICLE_DISABLE_HEIGHT_MAP_AVOIDANCE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x4BBD850EEB898E4A, p0, p1 ); } // call 0x144A9E1B0
+	inline void SET_VEHICLE_DISABLE_TOWING( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x3D4DCE627CB666A2, p0, p1 ); } // call 0x144A9E130
 	inline void SET_VEHICLE_DOOR_BROKEN( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x5E39287F699930DF, p0, p1, p2 ); } // call 0x144A9E090
 	inline void SET_VEHICLE_DOOR_CONTROL( const Guid & p0, int p1, int p2, float p3 ) { call::InvokeVoid( 0x457EB1302A80EF14, p0, p1, p2, p3 ); } // call 0x144A9DF90
 	inline void _0xF130C437FD58B580( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0xF130C437FD58B580, p0, p1, p2 ); } // call 0x144A9DEE0
@@ -5232,7 +5232,7 @@ namespace natives {
 	inline void SET_VEHICLE_ENGINE_ON( const Guid & p0, bool p1, bool p2, bool p3 ) { call::InvokeVoid( 0x3465D18749B305EB, p0, p1, p2, p3 ); } // call 0x141B8A8E0
 	inline void SET_VEHICLE_EXCLUSIVE_DRIVER( const Guid & p0, const Guid & p1, int p2 ) { call::InvokeVoid( 0xC46B9C49394640ED, p0, p1, p2 ); } // call 0x144A9D860
 	inline void SET_VEHICLE_EXPLODES_ON_HIGH_EXPLOSION_DAMAGE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x989E1E5C5BFD6C63, p0, p1 ); } // call 0x144A9D810
-	inline void _0xDC8C912209CD9763( const Guid & p0, int p1 ) { call::InvokeVoid( 0xDC8C912209CD9763, p0, p1 ); } // call 0x144A9D7C0
+	inline void SET_VEHICLE_EXTENDED_REMOVAL_RANGE( const Guid & p0, int p1 ) { call::InvokeVoid( 0xDC8C912209CD9763, p0, p1 ); } // call 0x144A9D7C0
 	inline void _0xE58DF7C6A242574A( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE58DF7C6A242574A, p0, p1 ); } // call 0x144A9D720
 	inline void SET_VEHICLE_FRICTION_OVERRIDE( const Guid & p0, float p1 ) { call::InvokeVoid( 0x080B82B65DBB2DCF, p0, p1 ); } // call 0x144A9D6C0
 	inline void SET_VEHICLE_FULLBEAM( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x9408EC238C9C66B2, p0, p1 ); } // call 0x144A9D610
@@ -5262,8 +5262,8 @@ namespace natives {
 	inline void SET_VEHICLE_MOD_KIT( const Guid & p0, int p1 ) { call::InvokeVoid( 0x3A33F4F946FA55EE, p0, p1 ); } // call 0x144A9CCF0
 	inline void SET_VEHICLE_MODEL_IS_SUPPRESSED( void * p0, bool p1 ) { call::InvokeVoid( 0x7991D342A806DA20, p0, p1 ); } // call 0x144A9CCA0
 	inline void _0xE0EF4FFB6A7C23C7( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xE0EF4FFB6A7C23C7, p0, p1 ); } // call 0x145E8B530
-	inline void _0xEF7185CF3B34C7C6( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xEF7185CF3B34C7C6, p0, p1 ); } // call 0x145E8B4A0
-	inline void _0xB7820AED37E20D40( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xB7820AED37E20D40, p0, p1 ); } // call 0x144A9CC40
+	inline void SET_VEHICLE_NEEDS_TO_BE_HOTWIRED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xEF7185CF3B34C7C6, p0, p1 ); } // call 0x145E8B4A0
+	inline void SET_VEHICLE_NO_EXPLOSION_DAMAGE_FROM_DRIVER( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xB7820AED37E20D40, p0, p1 ); } // call 0x144A9CC40
 	inline void SET_VEHICLE_NOT_STEALABLE_AMBIENTLY( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xA654094DF6368F51, p0, p1 ); } // call 0x144A9CB40
 	inline bool SET_VEHICLE_ON_GROUND_PROPERLY( const Guid & p0, bool p1, int p2, bool p3 ) { return call::Invoke<int>( 0xFE1F80AD8D9CCCDA, p0, p1, p2, p3 ) != 0; } // call 0x140F26720
 	inline void SET_VEHICLE_OUT_OF_CONTROL( const Guid & p0, bool p1, bool p2, const Guid & p3 ) { call::InvokeVoid( 0x6F3C6EA75E7D4D13, p0, p1, p2, p3 ); } // call 0x144A9CA90
@@ -5273,17 +5273,17 @@ namespace natives {
 	inline void _0x112FE25D2FF11EC7( const Guid & p0, float p1 ) { call::InvokeVoid( 0x112FE25D2FF11EC7, p0, p1 ); } // call 0x144A9C970
 	inline void SET_VEHICLE_PROVIDES_COVER( const Guid & p0, bool p1, bool p2 ) { call::InvokeVoid( 0x70E8DE0B9AD8EDB8, p0, p1, p2 ); } // call 0x145E8B3B0
 	inline void _0xD377B03B40FA2AC5( bool p0 ) { call::InvokeVoid( 0xD377B03B40FA2AC5, p0 ); } // call 0x144A9C8F0
-	inline void _0x119635536CC86D8E( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x119635536CC86D8E, p0, p1 ); } // call 0x144A9C890
+	inline void SET_VEHICLE_REDUCE_GRIP( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x119635536CC86D8E, p0, p1 ); } // call 0x144A9C890
 	inline void _0x045FA25F3C663376( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x045FA25F3C663376, p0, p1 ); } // call 0x145E8B360
 	inline void _SET_VEHICLE_ROAD_LINK_FORCED( const Guid & p0, const Guid & p1, const Guid & p2 ) { call::InvokeVoid( 0x29FD7AC33D19D987, p0, p1, p2 ); } // call 0x144A9C810
 	inline void _0x67096786675FFCB9( const Guid & p0, float p1 ) { call::InvokeVoid( 0x67096786675FFCB9, p0, p1 ); } // call 0x144A9C7B0
-	inline void _0x656F4E4D7BF52DB0( const Guid & p0, bool p1, bool p2, bool p3 ) { call::InvokeVoid( 0x656F4E4D7BF52DB0, p0, p1, p2, p3 ); } // call 0x144A9C690
+	inline void SET_VEHICLE_SEARCHLIGHT( const Guid & p0, bool p1, bool p2, bool p3 ) { call::InvokeVoid( 0x656F4E4D7BF52DB0, p0, p1, p2, p3 ); } // call 0x144A9C690
 	inline void _0xFA91C563F03ADBB8( const Guid & p0, int p1 ) { call::InvokeVoid( 0xFA91C563F03ADBB8, p0, p1 ); } // call 0x1418B4C30
 	inline void SET_VEHICLE_SHOOT_AT_TARGET( const Guid & p0, const Guid & p1, const Guid & p2, int p3, int p4 ) { call::InvokeVoid( 0x99A4C19248641873, p0, p1, p2, p3, p4 ); } // call 0x144A9C5A0
 	inline void _0xBF8DB1700AE93DC1( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xBF8DB1700AE93DC1, p0, p1 ); } // call 0x144A9C510
 	inline void _0x93B1AD06A957D264( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x93B1AD06A957D264, p0, p1 ); } // call 0x144A9C480
 	inline void _0x8604DA1A956F997C( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x8604DA1A956F997C, p0, p1 ); } // call 0x144A9C3F0
-	inline void _0x1B9107B9A2DDFF65( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1B9107B9A2DDFF65, p0, p1 ); } // call 0x145A26520
+	inline void SET_VEHICLE_SIREN( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1B9107B9A2DDFF65, p0, p1 ); } // call 0x145A26520
 	inline void _0x3DF58423E9949391( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x3DF58423E9949391, p0, p1 ); } // call 0x144A9C360
 	inline void _0x422CD0CBFB0FA862( const Guid & p0 ) { call::InvokeVoid( 0x422CD0CBFB0FA862, p0 ); } // call 0x144A9C310
 	inline void SET_VEHICLE_STAYS_FROZEN_WHEN_CLEANED_UP( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1F7F88DEDC5C5479, p0, p1 ); } // call 0x144A9C2B0
@@ -5291,10 +5291,10 @@ namespace natives {
 	inline void SET_VEHICLE_STOP_INSTANTLY_WHEN_PLAYER_INACTIVE( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xB7AF8A9837B1EC7B, p0, p1 ); } // call 0x144A9C1B0
 	inline void SET_VEHICLE_STRONG( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x36077FC254CEAAEA, p0, p1 ); } // call 0x141B2C450
 	inline void _0xBF127666B81CD656( const Guid & p0, int p1, int p2, int p3, int p4 ) { call::InvokeVoid( 0xBF127666B81CD656, p0, p1, p2, p3, p4 ); } // call 0x144A9C140
-	inline void _0x175210AED6D16017( const Guid & p0, float p1 ) { call::InvokeVoid( 0x175210AED6D16017, p0, p1 ); } // call 0x144A9C0E0
+	inline void SET_VEHICLE_TOW_TRUCK_ARM_POSITION( const Guid & p0, float p1 ) { call::InvokeVoid( 0x175210AED6D16017, p0, p1 ); } // call 0x144A9C0E0
 	inline void _0x965BAB901B3D392E( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x965BAB901B3D392E, p0, p1 ); } // call 0x144A9C040
 	inline void _0xB355AA74DF65D1B5( const Guid & p0 ) { call::InvokeVoid( 0xB355AA74DF65D1B5, p0 ); } // call 0x143C29630
-	inline void _0x9D56A17DE82BD0C7( const Guid & p0, float p1 ) { call::InvokeVoid( 0x9D56A17DE82BD0C7, p0, p1 ); } // call 0x144A9BF60
+	inline void SET_VEHICLE_TURRET_SPEED_THIS_FRAME( const Guid & p0, float p1 ) { call::InvokeVoid( 0x9D56A17DE82BD0C7, p0, p1 ); } // call 0x144A9BF60
 	inline void _0x066BB7701A1F08A3( const Guid & p0, int p1, bool p2 ) { call::InvokeVoid( 0x066BB7701A1F08A3, p0, p1, p2 ); } // call 0x144A9BEF0
 	inline void SET_VEHICLE_TYRE_BURST( const Guid & p0, int p1, bool p2, float p3 ) { call::InvokeVoid( 0x7EBEF0D1E7E88C8D, p0, p1, p2, p3 ); } // call 0x144A9BDF0
 	inline void SET_VEHICLE_TYRE_FIXED( const Guid & p0, int p1 ) { call::InvokeVoid( 0xE96DF8FD94B93678, p0, p1 ); } // call 0x144A9BD80
@@ -5302,7 +5302,7 @@ namespace natives {
 	inline void _0xA7EA74E43F9AD851( const Guid & p0, int p1, int p2, const Guid & p3, int p4, int p5, int p6 ) { call::InvokeVoid( 0xA7EA74E43F9AD851, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144A9B810
 	inline void _SET_VEHICLE_WET_LEVEL( const Guid & p0, float p1 ) { call::InvokeVoid( 0x9042E078A5544F60, p0, p1 ); } // call 0x144A9B7B0
 	inline void SET_VEHICLE_WHEELS_CAN_BREAK_OFF_WHEN_BLOW_UP( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x8654434E3B9D386C, p0, p1 ); } // call 0x144A9B710
-	inline void _0x45EDAF98C943DDED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x45EDAF98C943DDED, p0, p1 ); } // call 0x144A9B5E0
+	inline void SET_VEHICLE_WILL_FORCE_OTHER_VEHICLES_TO_STOP( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x45EDAF98C943DDED, p0, p1 ); } // call 0x144A9B5E0
 	inline void _0xF912E34CC5C474BD( const Guid & p0, bool p1 ) { call::InvokeVoid( 0xF912E34CC5C474BD, p0, p1 ); } // call 0x144A9B580
 	inline void _0x653CCE72EB25BF95( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x653CCE72EB25BF95, p0, p1 ); } // call 0x144A9B520
 	inline bool SET_VOLUME_COORDS( int p0, const Guid & p1 ) { return call::Invoke<int>( 0x9EA3CC21ABE47A89, p0, p1 ) != 0; } // call 0x145E8B310
@@ -5320,10 +5320,10 @@ namespace natives {
 	inline void _0x77C9FD563BA89632( const Guid & p0 ) { call::InvokeVoid( 0x77C9FD563BA89632, p0 ); } // call 0x144A9AEA0
 	inline bool _0x9AC287AEF48E7994( int p0 ) { return call::Invoke<int>( 0x9AC287AEF48E7994, p0 ) != 0; } // call 0x14213B530
 	inline void _0x6333D8C15BF7E81A() { call::InvokeVoid( 0x6333D8C15BF7E81A ); } // call 0x144A9AC30
-	inline void _0x6E20D1C36CF323AE( const Guid & p0, int p1 ) { call::InvokeVoid( 0x6E20D1C36CF323AE, p0, p1 ); } // call 0x144A9ABB0
+	inline void SMASH_VEHICLE_WINDOW( const Guid & p0, int p1 ) { call::InvokeVoid( 0x6E20D1C36CF323AE, p0, p1 ); } // call 0x144A9ABB0
 	inline void _0xBD344EA606A608E5( const Guid & p0, const Guid & p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, int p11, int p12, int p13 ) { call::InvokeVoid( 0xBD344EA606A608E5, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13 ); } // call 0x144A9AA20
 	inline void _SET_PED_INFINITE_AMMO( const Guid & p0, bool p1, int p2 ) { call::InvokeVoid( 0x0C193C41D7E53FD3, p0, p1, p2 ); } // call 0x144A9A9C0
-	inline void _0x8CE5AE8F25EDCFF7( const Guid & p0 ) { call::InvokeVoid( 0x8CE5AE8F25EDCFF7, p0 ); } // call 0x144A9A930
+	inline void START_VEHICLE_ALARM( const Guid & p0 ) { call::InvokeVoid( 0x8CE5AE8F25EDCFF7, p0 ); } // call 0x144A9A930
 	inline void STOP_BRINGING_VEHICLE_TO_HALT( const Guid & p0 ) { call::InvokeVoid( 0x0225E7D183F9CCF4, p0 ); } // call 0x144A9A8B0
 	inline void STOP_PLAYBACK_RECORDED_VEHICLE( const Guid & p0 ) { call::InvokeVoid( 0x528B413D75A2E3E8, p0 ); } // call 0x144A9A850
 	inline void _0x16CFD25ABCDDB94E( const Guid & p0 ) { call::InvokeVoid( 0x16CFD25ABCDDB94E, p0 ); } // call 0x144A9A800
@@ -5334,7 +5334,7 @@ namespace natives {
 	inline void TASK_FOLLOW_WAYPOINT_RECORDING_ADVANCED( const Guid & p0, const Guid & p1, const Guid & p2, const Guid & p3, const Guid & p4, const Guid & p5, const Guid & p6 ) { call::InvokeVoid( 0x3E6435ADF303EC14, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144A9A220
 	inline void _0x34E64E76400AF82E( const Guid & p0, const Guid & p1, const Guid & p2, const Guid & p3, const Guid & p4, const Guid & p5, const Guid & p6, const Guid & p7 ) { call::InvokeVoid( 0x34E64E76400AF82E, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x144A9A1E0
 	inline void _0x1DDE51CFFBE2E856( const Guid & p0, int p1, int p2, int p3, int p4, int p5, float p6, int p7, float p8, int p9, int p10, float p11, int p12, const Guid & p13, void * p14, int p15, float p16, int p17, float p18, float p19, int p20 ) { call::InvokeVoid( 0x1DDE51CFFBE2E856, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20 ); } // call 0x144A9A090
-	inline void _0x24E30812CEDC0559( const Guid & p0, const Guid & p1, int p2, int p3, int p4, int p5, int p6, float p7, int p8, float p9, int p10, int p11, float p12, int p13, const Guid & p14, void * p15, int p16, float p17, int p18, float p19, float p20 ) { call::InvokeVoid( 0x24E30812CEDC0559, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20 ); } // call 0x144A99F10
+	inline void TASK_VEHICLE_FOLLOW_WAYPOINT_RECORDING( const Guid & p0, const Guid & p1, int p2, int p3, int p4, int p5, int p6, float p7, int p8, float p9, int p10, int p11, float p12, int p13, const Guid & p14, void * p15, int p16, float p17, int p18, float p19, float p20 ) { call::InvokeVoid( 0x24E30812CEDC0559, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20 ); } // call 0x144A99F10
 	inline void _0x1F53806E0A62C08E( const Guid & p0, int p1 ) { call::InvokeVoid( 0x1F53806E0A62C08E, p0, p1 ); } // call 0x144A99CC0
 	inline int TEST_VERTICAL_PROBE_AGAINST_ALL_WATER( const Guid & p0, int p1, void * p2 ) { return call::Invoke<int>( 0xE1CEBD1DD4CBAE05, p0, p1, p2 ); } // call 0x144A99AA0
 	inline void _0xD323463F4E179BC7( const Guid & p0, void * p1 ) { call::InvokeVoid( 0xD323463F4E179BC7, p0, p1 ); } // call 0x144A998D0
@@ -5402,7 +5402,7 @@ namespace natives {
 	inline bool _0x29F5E41241BF2B67() { return call::Invoke<int>( 0x29F5E41241BF2B67 ) != 0; } // call 0x144A97E70
 	inline float GET_VEHICLE_NUM_OF_BROKEN_LOOSEN_PARTS( const Guid & p0 ) { return call::Invoke<float>( 0x44D7211106D733B8, p0 ); } // call 0x144A97E30
 	inline void _0x263FB676CF507EBB( float p0 ) { call::InvokeVoid( 0x263FB676CF507EBB, p0 ); } // call 0x144A97E20
-	inline bool _0xDB6F2B9CDDEE9300( const Guid & p0 ) { return call::Invoke<int>( 0xDB6F2B9CDDEE9300, p0 ) != 0; } // call 0x144A97DA0
+	inline bool ARE_PLANE_PROPELLERS_INTACT( const Guid & p0 ) { return call::Invoke<int>( 0xDB6F2B9CDDEE9300, p0 ) != 0; } // call 0x144A97DA0
 	inline int GET_VEHICLE_NUM_OF_BROKEN_OFF_PARTS( const Guid & p0 ) { return call::Invoke<int>( 0x0C94A506AA60A6C2, p0 ); } // call 0x144A97D30
 	inline int _0x57C08508BA6108A5( int p0, void * p1, const Guid & p2 ) { return call::Invoke<int>( 0x57C08508BA6108A5, p0, p1, p2 ); } // call 0x145E8F690
 	inline int _0xFCF521ABE199E7EF( int p0, int p1, void * p2, const Guid & p3 ) { return call::Invoke<int>( 0xFCF521ABE199E7EF, p0, p1, p2, p3 ); } // call 0x144BEFAA0
@@ -5448,7 +5448,7 @@ namespace natives {
 	inline bool _0x421D6E6469061F64( const Guid & p0, const Guid & p1 ) { return call::Invoke<int>( 0x421D6E6469061F64, p0, p1 ) != 0; } // call 0x144BEEDA0
 	inline bool _0xCFA7227120B4BF6D( const Guid & p0, void * p1 ) { return call::Invoke<int>( 0xCFA7227120B4BF6D, p0, p1 ) != 0; } // call 0x142145D90
 	inline void _0x6ABA2E98BEFAF6EC() { call::InvokeVoid( 0x6ABA2E98BEFAF6EC ); } // call 0x144BEED90
-	inline void _0x86791FDDB8F1D6FA( const Guid & p0, void * p1, int p2 ) { call::InvokeVoid( 0x86791FDDB8F1D6FA, p0, p1, p2 ); } // call 0x144BEED80
+	inline void _CHANGE_PED_MODEL( const Guid & p0, void * p1, int p2 ) { call::InvokeVoid( 0x86791FDDB8F1D6FA, p0, p1, p2 ); } // call 0x144BEED80
 	inline bool _CHANGE_PED_STAMINA( const Guid & p0, float p1 ) { return call::Invoke<int>( 0x3F1794613C2B48AB, p0, p1 ) != 0; } // call 0x144BEED10
 	inline bool _0x6428F39CE8F198F5( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x6428F39CE8F198F5, p0, p1 ) != 0; } // call 0x144BEECF0
 	inline void _0x3F2BDF2ECE34FAD6( const Guid & p0 ) { call::InvokeVoid( 0x3F2BDF2ECE34FAD6, p0 ); } // call 0x144BEEC70
@@ -5512,7 +5512,7 @@ namespace natives {
 	inline Guid _CREATE_PERSISTENT_CHARACTER( int p0 ) { return call::Invoke<Guid>( 0x9A7C26AEB0891C98, p0 ); } // call 0x1458F67F0
 	inline bool _0xB02B860C01D73770( int p0 ) { return call::Invoke<int>( 0xB02B860C01D73770, p0 ) != 0; } // call 0x1406CCEF0
 	inline void _0x4ED9C8D299271553( int p0, int p1 ) { call::InvokeVoid( 0x4ED9C8D299271553, p0, p1 ); } // call 0x144BED5A0
-	inline void _0xDD8467BEF78551EA( int p0, int p1 ) { call::InvokeVoid( 0xDD8467BEF78551EA, p0, p1 ); } // call 0x144BED550
+	inline void DISABLE_ALL_CONTROL_ACTIONS( int p0, int p1 ) { call::InvokeVoid( 0xDD8467BEF78551EA, p0, p1 ); } // call 0x144BED550
 	inline void DELETE_PED( void * p0 ) { call::InvokeVoid( 0x066C9A3A33F10EBF, p0 ); } // call 0x141A232E0
 	inline void _DELETE_PERSCHAR( const Guid & p0 ) { call::InvokeVoid( 0xB2A0083F03883A4B, p0 ); } // call 0x144BED4B0
 	inline void DETACH_CARRIABLE_ENTITY( const Guid & p0, void * p1, bool p2 ) { call::InvokeVoid( 0x7E308D8712FF28D0, p0, p1, p2 ); } // call 0x144BED430
@@ -6136,14 +6136,14 @@ namespace natives {
 	inline void _0x74F8B4CEE63F4C87( int p0, bool p1 ) { call::InvokeVoid( 0x74F8B4CEE63F4C87, p0, p1 ); } // call 0x144BDFC80
 	inline void _0x28F4896160DE2579( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x28F4896160DE2579, p0, p1 ); } // call 0x144BDFC10
 	inline void _0x98EC55ADF4C56654( const Guid & p0 ) { call::InvokeVoid( 0x98EC55ADF4C56654, p0 ); } // call 0x144BDFBD0
-	inline void _SET_PLAYER_MODEL_2( int p0, void * p1 ) { call::InvokeVoid( 0xB5A5A173743AAAFC, p0, p1 ); } // call 0x144BDFB80
+	inline void _SET_PERSCHAR_MODEL_NAME( int p0, void * p1 ) { call::InvokeVoid( 0xB5A5A173743AAAFC, p0, p1 ); } // call 0x144BDFB80
 	inline void _SET_PERSCHAR_OUTFIT( int p0, int p1 ) { call::InvokeVoid( 0x12E2F421D207632D, p0, p1 ); } // call 0x144BDFAD0
 	inline void _0x4B39FA852F2923A8( int p0 ) { call::InvokeVoid( 0x4B39FA852F2923A8, p0 ); } // call 0x144BDFAA0
 	inline void _0xA21A9B863500F9D0( const Guid & p0 ) { call::InvokeVoid( 0xA21A9B863500F9D0, p0 ); } // call 0x144BDFA60
 	inline void _0x15D53BB6A6385290( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0x15D53BB6A6385290, p0, p1 ); } // call 0x141843D60
 	inline void _SET_PERSCHAR_SCHEDULE( int p0, int p1 ) { call::InvokeVoid( 0x513A2986E7829A0C, p0, p1 ); } // call 0x145A2EC90
 	inline void _0x6878AF0098D7DBAE( int p0, int p1 ) { call::InvokeVoid( 0x6878AF0098D7DBAE, p0, p1 ); } // call 0x145926120
-	inline void _SET_PLAYER_MODEL_3( int p0, void * p1 ) { call::InvokeVoid( 0xB8BE88D853EF6F30, p0, p1 ); } // call 0x144BDFA10
+	inline void _SET_PERSCHAR_VEHICLE_MODEL_NAME( int p0, void * p1 ) { call::InvokeVoid( 0xB8BE88D853EF6F30, p0, p1 ); } // call 0x144BDFA10
 	inline void _0xF390851D9963DA7B( const Guid & p0, const Guid & p1 ) { call::InvokeVoid( 0xF390851D9963DA7B, p0, p1 ); } // call 0x140D35050
 	inline void _0x59791CA11BEAE9E6( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0x59791CA11BEAE9E6, p0, p1, p2 ); } // call 0x144BDF8E0
 	inline void _SET_PLAYER_GREET_DISABLED_FOR_PED( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0xEAC984ABE6E8C3C0, p0, p1, p2 ); } // call 0x144BDF870
@@ -6408,7 +6408,7 @@ namespace natives {
 	inline bool GET_TRANSPORT_CONFIG_FLAG( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x33E332430C7D36D3, p0, p1 ) != 0; } // call 0x145E8FE70
 	inline Guid GET_VEHICLE_PED_IS_ENTERING( const Guid & p0, int p1 ) { return call::Invoke<Guid>( 0x27C85A0306D96E51, p0, p1 ); } // call 0x142146630
 	inline int _0x33D8038EC5429B60( const Guid & p0 ) { return call::Invoke<int>( 0x33D8038EC5429B60, p0 ); } // call 0x1417F1F60
-	inline void _0xA3A3D0595FE75ED1( int p0, const Guid & p1, int p2, int p3, int p4, int p5, int p6, int p7 ) { call::InvokeVoid( 0xA3A3D0595FE75ED1, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x144C07A50
+	inline void INTERRUPT_CONVERSATION( int p0, const Guid & p1, int p2, int p3, int p4, int p5, int p6, int p7 ) { call::InvokeVoid( 0xA3A3D0595FE75ED1, p0, p1, p2, p3, p4, p5, p6, p7 ); } // call 0x144C07A50
 	inline bool _0x5CA5CEF4405ADB37( const Guid & p0, int p1 ) { return call::Invoke<int>( 0x5CA5CEF4405ADB37, p0, p1 ) != 0; } // call 0x144C079F0
 	inline bool IS_AMBIENT_SPEECH_PLAYING( const Guid & p0 ) { return call::Invoke<int>( 0x66F840526F8D374B, p0 ) != 0; } // call 0x144C079B0
 	inline bool _0x900CAA52D9109732( int p0 ) { return call::Invoke<int>( 0x900CAA52D9109732, p0 ) != 0; } // call 0x144C07980
@@ -6528,9 +6528,9 @@ namespace natives {
 	inline void _0x86D46EAE7127A875( const Guid & p0, int p1 ) { call::InvokeVoid( 0x86D46EAE7127A875, p0, p1 ); } // call 0x144C04000
 	inline void SET_AMBIENT_ZONE_STATE( int p0, bool p1, bool p2 ) { call::InvokeVoid( 0xAFF7A1B9425F81A6, p0, p1, p2 ); } // call 0x144C03FF0
 	inline void _0xA69487C411F10BD8( int p0, int p1, float p2, bool p3 ) { call::InvokeVoid( 0xA69487C411F10BD8, p0, p1, p2, p3 ); } // call 0x144C03F00
-	inline void _0x803612909A30AB6B( bool p0 ) { call::InvokeVoid( 0x803612909A30AB6B, p0 ); } // call 0x144C03EF0
-	inline void _0x48AD9944E854D3CD( bool p0 ) { call::InvokeVoid( 0x48AD9944E854D3CD, p0 ); } // call 0x145F360C0
-	inline void _0xF3A4CABAD7CC3D19( bool p0 ) { call::InvokeVoid( 0xF3A4CABAD7CC3D19, p0 ); } // call 0x145F360B0
+	inline void _SET_RENDERER_LIGHT_FLAG_12594( bool p0 ) { call::InvokeVoid( 0x803612909A30AB6B, p0 ); } // call 0x144C03EF0
+	inline void SET_ARTIFICIAL_LIGHTS_STATE( bool p0 ) { call::InvokeVoid( 0x48AD9944E854D3CD, p0 ); } // call 0x145F360C0
+	inline void SET_ARTIFICIAL_VEHICLE_LIGHTS_STATE( bool p0 ) { call::InvokeVoid( 0xF3A4CABAD7CC3D19, p0 ); } // call 0x145F360B0
 	inline void _0x89BDC75BE9528797( const Guid & p0, int p1 ) { call::InvokeVoid( 0x89BDC75BE9528797, p0, p1 ); } // call 0x145A6B430
 	inline void SET_ATTRIBUTE_BASE_RANK( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0xA2B82B1AA25ED1FD, p0, p1, p2 ); } // call 0x144C03EE0
 	inline void _0x0B980F3A6C922340( int p0, bool p1 ) { call::InvokeVoid( 0x0B980F3A6C922340, p0, p1 ); } // call 0x144C03EA0
@@ -6642,15 +6642,15 @@ namespace natives {
 	inline void _0x765B9BD2CFF1E0E3( const Guid & p0 ) { call::InvokeVoid( 0x765B9BD2CFF1E0E3, p0 ); } // call 0x1458712A0
 	inline Guid _0xFCE6DF4CC56FA9C8( const Guid & p0, float p1 ) { return call::Invoke<Guid>( 0xFCE6DF4CC56FA9C8, p0, p1 ); } // call 0x144C224F0
 	inline void _0x540105F37D54FE21( const Guid & p0, void * p1 ) { call::InvokeVoid( 0x540105F37D54FE21, p0, p1 ); } // call 0x144C221A0
-	inline void _0x2EFDEBB5CEDC5AA1( const Guid & p0, void * p1, int p2, float p3, bool p4, void * p5, int p6 ) { call::InvokeVoid( 0x2EFDEBB5CEDC5AA1, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144C22140
+	inline void CREATE_MOBILE_PHONE( const Guid & p0, void * p1, int p2, float p3, bool p4, void * p5, int p6 ) { call::InvokeVoid( 0x2EFDEBB5CEDC5AA1, p0, p1, p2, p3, p4, p5, p6 ); } // call 0x144C22140
 	inline bool VI_CREATE_OBJECT_ASYNC( void * p0, const Guid & p1, bool p2, bool p3, void * p4, int p5, int p6, int p7, void * p8, int p9 ) { return call::Invoke<int>( 0xB5D931480F975EE7, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 ) != 0; } // call 0x144C22070
 	inline bool _0x62D7F2A8EC299D67( void * p0, const Guid & p1, bool p2, bool p3, void * p4, int p5, int p6, void * p7, int p8 ) { return call::Invoke<int>( 0x62D7F2A8EC299D67, p0, p1, p2, p3, p4, p5, p6, p7, p8 ) != 0; } // call 0x144C21710
 	inline void * _0x5E25DF8A99A4AFA9( const Guid & p0, const Guid & p1, const Guid & p2, const Guid & p3, const Guid & p4, const Guid & p5, const Guid & p6, void * p7, int p8 ) { return call::Invoke<void *>( 0x5E25DF8A99A4AFA9, p0, p1, p2, p3, p4, p5, p6, p7, p8 ); } // call 0x144C20EE0
-	inline Guid _0x81F5674876E7FB8D( int p0, const Guid & p1, const Guid & p2, int p3, int p4, int p5, int p6, void * p7, int p8, float p9, const Guid & p10, int p11 ) { return call::Invoke<Guid>( 0x81F5674876E7FB8D, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11 ); } // call 0x144C207E0
+	inline Guid CREATE_PICKUP_ROTATE( int p0, const Guid & p1, const Guid & p2, int p3, int p4, int p5, int p6, void * p7, int p8, float p9, const Guid & p10, int p11 ) { return call::Invoke<Guid>( 0x81F5674876E7FB8D, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11 ); } // call 0x144C207E0
 	inline Guid CREATE_PICKUP( int p0, const Guid & p1, int p2, int p3, int p4, void * p5, int p6, float p7, const Guid & p8, int p9 ) { return call::Invoke<Guid>( 0xC22A05A7045F73AF, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 ); } // call 0x144C204A0
 	inline void _DAMAGE_OBJECT_FRAGMENT_BY_INDEX( const Guid & p0, int p1 ) { call::InvokeVoid( 0x406466F555530CC3, p0, p1 ); } // call 0x144C20410
 	inline void DELETE_OBJECT( void * p0 ) { call::InvokeVoid( 0x78DD3D9C6CE6EBD9, p0 ); } // call 0x1419BAF90
-	inline void _0x90BBF18029130F9D( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0x90BBF18029130F9D, p0, p1, p2 ); } // call 0x144C1A2F0
+	inline void DESTROY_MOBILE_PHONE( const Guid & p0, int p1, int p2 ) { call::InvokeVoid( 0x90BBF18029130F9D, p0, p1, p2 ); } // call 0x144C1A2F0
 	inline bool DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS( const Guid & p0, float p1, void * p2, bool p3 ) { return call::Invoke<int>( 0x0BE8DEC0405B71D0, p0, p1, p2, p3 ) != 0; } // call 0x144C203C0
 	inline bool DOES_PICKUP_EXIST( const Guid & p0 ) { return call::Invoke<int>( 0x52BF8B2E503E358A, p0 ) != 0; } // call 0x144C20390
 	inline bool DOES_PICKUP_OBJECT_EXIST( const Guid & p0 ) { return call::Invoke<int>( 0x0825515C26104924, p0 ) != 0; } // call 0x144C20320
@@ -6696,7 +6696,7 @@ namespace natives {
 	inline bool HAS_OBJECT_BEEN_BROKEN( const Guid & p0, bool p1 ) { return call::Invoke<int>( 0xB633BC1D754048F3, p0, p1 ) != 0; } // call 0x144C1EB80
 	inline bool _0x025CAFF2ACF09065( const Guid & p0 ) { return call::Invoke<int>( 0x025CAFF2ACF09065, p0 ) != 0; } // call 0x144C1EB40
 	inline bool _0x99AA091336E23A77( const Guid & p0 ) { return call::Invoke<int>( 0x99AA091336E23A77, p0 ) != 0; } // call 0x144C1EB10
-	inline bool _0x9F27FDEB59666A81( int p0 ) { return call::Invoke<int>( 0x9F27FDEB59666A81, p0 ) != 0; } // call 0x144C1EAD0
+	inline bool NETWORK_HAS_ROS_PRIVILEGE( int p0 ) { return call::Invoke<int>( 0x9F27FDEB59666A81, p0 ) != 0; } // call 0x144C1EAD0
 	inline void HIDE_PORTABLE_PICKUP_WHEN_DETACHED( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x832176EF02C98921, p0, p1 ); } // call 0x144C1EA70
 	inline bool _0x47A38E27535068A9( const Guid & p0 ) { return call::Invoke<int>( 0x47A38E27535068A9, p0 ) != 0; } // call 0x145E907E0
 	inline bool _0xE2EB7E2EB1B8BA6C( const Guid & p0 ) { return call::Invoke<int>( 0xE2EB7E2EB1B8BA6C, p0 ) != 0; } // call 0x144C1EA20
@@ -6821,7 +6821,7 @@ namespace natives {
 	inline void SET_ACTIVATE_OBJECT_PHYSICS_AS_SOON_AS_IT_IS_UNFROZEN( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x106F150ABF9EC807, p0, p1 ); } // call 0x144C1A670
 	inline void _SET_OBJECT_BURN_LEVEL( const Guid & p0, float p1, bool p2 ) { call::InvokeVoid( 0x2324453AD86839CC, p0, p1, p2 ); } // call 0x144C1A5E0
 	inline void _0x6CAF7C79B4758F44( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x6CAF7C79B4758F44, p0, p1 ); } // call 0x145E906D0
-	inline void _0x1CA2A6463CAA602A( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1CA2A6463CAA602A, p0, p1 ); } // call 0x1459AC1D0
+	inline void SET_ENTITY_FLAG_SUPPRESS_SHADOW( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x1CA2A6463CAA602A, p0, p1 ); } // call 0x1459AC1D0
 	inline void _0x022B466821EE9130( const Guid & p0, int p1 ) { call::InvokeVoid( 0x022B466821EE9130, p0, p1 ); } // call 0x140350170
 	inline void _0x26EA3D1B72750F90() { call::InvokeVoid( 0x26EA3D1B72750F90 ); } // inline
 	inline void _0x2C5AF4C43264E58B( const Guid & p0, bool p1 ) { call::InvokeVoid( 0x2C5AF4C43264E58B, p0, p1 ); } // call 0x144C1A560

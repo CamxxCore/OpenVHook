@@ -30,14 +30,47 @@ MAX_SLOTS_VI = 64
 MAX_REFERENCES = 8
 
 # Step kinds and result kinds; Compat/NativeMappings.h declares the same values.
-SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH, NAME_HASH = range(14)
-RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH, RESULT_THOUSANDFOLD = range(5)
-RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold")
+SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH, NAME_HASH, RADIANS, RADIANS_VECTOR, REF_HEADING, TASK_HEADING = range(18)
+RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH, RESULT_THOUSANDFOLD, RESULT_DEGREES, RESULT_HEADING, RESULT_DEGREES_VECTOR = range(8)
+RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold", "Degrees", "Heading", "DegreesVector")
 
 # V keeps vehicle health on a 1000 scale; VI keeps it as 1 - damage, between 0 and 1. The getters' results are scaled up
 # and the setters' health argument (V slot 1) is scaled down.
 THOUSAND_SCALE_RESULTS = {"GET_VEHICLE_ENGINE_HEALTH", "GET_VEHICLE_BODY_HEALTH", "GET_VEHICLE_PETROL_TANK_HEALTH"}
 THOUSAND_SCALE_ARGUMENTS = {"SET_VEHICLE_ENGINE_HEALTH": 1, "SET_VEHICLE_BODY_HEALTH": 1, "SET_VEHICLE_PETROL_TANK_HEALTH": 1}
+
+# V takes and gives these angles in degrees, VI in radians. The slots are V's, the first of three for a rotation. Read in
+# both executables, native by native: some angles, such as the tolerance of TASK_VEHICLE_PARK, are degrees in both.
+DEGREE_ARGUMENTS = {
+    "ATTACH_ENTITY_TO_ENTITY": (6,),
+    "CREATE_CAMERA_WITH_PARAMS": (4,),
+    "GET_CLOSEST_VEHICLE_NODE_WITH_HEADING": (4,),
+    "IS_ENTITY_UPRIGHT": (1,),
+    "IS_PED_FACING_PED": (2,),
+    "NETWORK_RESURRECT_LOCAL_PLAYER": (3,),
+    "SET_CAM_PARAMS": (4,),
+    "SET_CAM_ROT": (1,),
+    "SET_ENTITY_HEADING": (1,),
+    "SET_ENTITY_ROTATION": (1,),
+    "SET_PARTICLE_FX_LOOPED_OFFSETS": (4,),
+    "SET_PED_DESIRED_HEADING": (1,),
+    "SIMULATE_PLAYER_INPUT_GAIT": (3,),
+    "START_PLAYER_TELEPORT": (4,),
+    "TASK_ACHIEVE_HEADING": (1,),
+    "TASK_GO_STRAIGHT_TO_COORD": (6,),
+    "TASK_GOTO_ENTITY_OFFSET": (4,),
+    "TASK_GUARD_ASSIGNED_DEFENSIVE_AREA": (4,),
+    "TASK_START_SCENARIO_AT_POSITION": (5,),
+    "TASK_VEHICLE_PARK": (5,),
+    "TASK_WANDER_STANDARD": (1,),
+    "_GET_OBJECT_OFFSET_FROM_COORDS": (3,),
+    "_0xC208B673CE446B61": (3,),  # SET_PLAYER_SWITCH_OUTRO
+    "_0xFCF37A457CB96DC0": (4,),  # IS_PED_HEADING_TOWARDS_POSITION
+    "_0xFE466162C4401D18": (6,),  # START_SHAPE_TEST_BOX
+}
+DEGREE_RESULTS = {"GET_ANGLE_BETWEEN_2D_VECTORS", "GET_CAM_ROT", "GET_ENTITY_ROTATION", "GET_GAMEPLAY_CAM_RELATIVE_HEADING",
+                  "GET_GAMEPLAY_CAM_RELATIVE_PITCH", "GET_GAMEPLAY_CAM_ROT", "_GET_GAMEPLAY_CAM_ROT"}
+HEADING_RESULTS = {"GET_ENTITY_HEADING", "GET_HEADING_FROM_VECTOR_2D"}
 
 # VI writes a 16-byte paint vector into each output of GET_VEHICLE_COLOURS with an aligned store; V passes int* palette indices,
 # and VI has no palette index, so the pair is left unmapped.
@@ -342,7 +375,25 @@ def lay_out(target, steps):
 
 
 def slot_count(steps):
-    return sum(0 if kind == HIGH_HALF else 2 if kind in (ENTITY, VECTOR, PLAYER_PED) else 1 for kind, _ in steps)
+    return sum(0 if kind == HIGH_HALF else 2 if kind in (ENTITY, VECTOR, PLAYER_PED, RADIANS_VECTOR) else 1 for kind, _ in steps)
+
+
+def convert_angles(native, steps, result):
+    """The steps and result kind with the angles V scripts give and get in degrees converted."""
+    name, steps = native["name"], list(steps)
+    for index in DEGREE_ARGUMENTS.get(name, ()):
+        for j, (kind, i) in enumerate(steps):
+            if i == index and kind in (SLOT, LOW_HALF, VECTOR):
+                steps[j] = (RADIANS_VECTOR if kind == VECTOR else REF_HEADING if native["params"][i][0] == "float*"
+                            else TASK_HEADING if name.startswith("TASK_") else RADIANS, i)
+                break
+        else:
+            sys.exit("%s: no step to convert for its angle in slot %d" % (name, index))
+    if name in HEADING_RESULTS:
+        result = RESULT_HEADING
+    elif name in DEGREE_RESULTS:
+        result = RESULT_DEGREES_VECTOR if result == RESULT_VECTOR else RESULT_DEGREES
+    return steps, result
 
 
 def main():
@@ -431,7 +482,8 @@ def main():
             if scaled not in steps:
                 sys.exit("%s: no plain slot step for its health argument" % native["name"])
             steps = [(THOUSANDTH, index) if (kind, index) == scaled else (kind, index) for kind, index in steps]
-        references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH) for kind, _ in steps)
+        steps, result = convert_angles(native, steps, result)
+        references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH, REF_HEADING) for kind, _ in steps)
         if slot_count(steps) > MAX_SLOTS_VI or references > MAX_REFERENCES or len(steps) > 255:
             classes["unmapped: arguments do not fit"] += 1
             report.append((native["name"], "unmapped", "too many slots for the step encoding"))
@@ -453,7 +505,7 @@ def main():
             notes["arguments reordered by name"] += 1
         if any(kind in (ENTITY, REF_ENTITY) for kind, _ in steps) or result == RESULT_ENTITY:
             notes["entity handle translated"] += 1
-        if any(kind in (VECTOR, REF_VECTOR) for kind, _ in steps) or result == RESULT_VECTOR:
+        if any(kind in (VECTOR, REF_VECTOR, RADIANS_VECTOR) for kind, _ in steps) or result in (RESULT_VECTOR, RESULT_DEGREES_VECTOR):
             notes["vector repacked"] += 1
         if target is vi_by_v_hash.get(native["hash"]):
             notes["paired by the native's hash"] += 1
@@ -463,6 +515,8 @@ def main():
             notes["player index replaced by the player's ped"] += 1
         if any(kind == CONTROL for kind, _ in steps):
             notes["control index translated to an action hash"] += 1
+        if any(kind in (RADIANS, RADIANS_VECTOR, REF_HEADING, TASK_HEADING) for kind, _ in steps) or result in (RESULT_DEGREES, RESULT_HEADING, RESULT_DEGREES_VECTOR):
+            notes["angle converted between degrees and radians"] += 1
         if any(kind in (HASH, REF_HASH) for kind, _ in steps) or result == RESULT_HASH:
             notes["hash widened or narrowed"] += 1
         if any(t == "Any*" for t, _ in native["params"]):

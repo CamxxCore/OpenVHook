@@ -1,3 +1,4 @@
+#include "Angles.h"
 #include "VCompat.h"
 
 #include <algorithm>
@@ -82,7 +83,7 @@ uint64_t * VScriptCompat::InvokeWorld( Composite composite, NativeContext & cont
 
 			// Scripts pass one buffer for all three outputs and read the position, so it is written last.
 			if ( withHeading ) {
-				if ( float * const out = reinterpret_cast<float *>( argument( 5 ) ) ) *out = heading;
+				if ( float * const out = reinterpret_cast<float *>( argument( 5 ) ) ) *out = HeadingDegrees( heading );
 				if ( int * const out = reinterpret_cast<int *>( argument( 6 ) ) ) *out = lanes;
 			}
 			if ( uint64_t * const out = reinterpret_cast<uint64_t *>( argument( 4 ) ) ) {
