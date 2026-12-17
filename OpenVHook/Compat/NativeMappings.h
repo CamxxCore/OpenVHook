@@ -23,6 +23,9 @@ enum class ArgumentKind : uint8_t {
 	RadiansVector,	// three float slots in degrees, as a two-slot vector in radians
 	HeadingPointer,	// a pointer to a heading the native writes, read by the script in degrees
 	TaskHeading,	// Radians, with 40000 kept as "any heading"
+	CombatFlag,		// V behaviour flag index to its VI index
+	CombatFloat,	// V combat float index to its VI index
+	LocalPlayerPed,	// no script argument: the two slots of the local player's ped reference
 };
 
 enum class ResultKind : uint8_t {

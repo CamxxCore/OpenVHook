@@ -9292,7 +9292,7 @@ namespace AUDIO {
 	static void OVERRIDE_TREVOR_RAGE( Any* p0 ) { invoke<Void>( 0x13AD665062541A7E, p0 ); } // 0x13AD665062541A7E 0x05B9B5CF
 	static void RESET_TREVOR_RAGE() { invoke<Void>( 0xE78503B10C4314E0 ); } // 0xE78503B10C4314E0 0xE80CF0D4
 	static void SET_PLAYER_ANGRY( Player player, BOOL IsAngry ) { invoke<Void>( 0xEA241BB04110F091, player, IsAngry ); } // 0xEA241BB04110F091 0x782CA58D
-	static void PLAY_PAIN( int painID, float p1, int p2 ) { invoke<Void>( 0xBC9AE166038A5CEC, painID, p1, p2 ); } // 0xBC9AE166038A5CEC 0x874BD6CB
+	static void PLAY_PAIN( Ped ped, int painID, float p1, BOOL p3 ) { invoke<Void>( 0xBC9AE166038A5CEC, ped, painID, p1, p3 ); } // 0xBC9AE166038A5CEC 0x874BD6CB
 	static void _0xD01005D2BA2EB778( Any* p0 ) { invoke<Void>( 0xD01005D2BA2EB778, p0 ); } // 0xD01005D2BA2EB778 0x59A3A17D
 	static void _0xDDC635D5B3262C56( Any* p0 ) { invoke<Void>( 0xDDC635D5B3262C56, p0 ); } // 0xDDC635D5B3262C56 0x0E387BFE
 	static void SET_AMBIENT_VOICE_NAME( Ped ped, char* name ) { invoke<Void>( 0x6C8065A3B780185B, ped, name ); } // 0x6C8065A3B780185B 0xBD2EA1A1
@@ -9305,7 +9305,7 @@ namespace AUDIO {
 	static BOOL IS_SCRIPTED_SPEECH_PLAYING( Any p0 ) { return invoke<BOOL>( 0xCC9AA18DCC7084F4, p0 ); } // 0xCC9AA18DCC7084F4 0x2C653904
 	static BOOL IS_ANY_SPEECH_PLAYING( Ped ped ) { return invoke<BOOL>( 0x729072355FA39EC9, ped ); } // 0x729072355FA39EC9 0x2B74A6D6
 	static BOOL _0x49B99BF3FDA89A7A( Any p0, Any* p1, BOOL p2 ) { return invoke<BOOL>( 0x49B99BF3FDA89A7A, p0, p1, p2 ); } // 0x49B99BF3FDA89A7A 0x8BD5F11E
-	static BOOL IS_PED_IN_CURRENT_CONVERSATION( Any p0 ) { return invoke<BOOL>( 0x049E937F18F4020C, p0 ); } // 0x049E937F18F4020C 0x7B2F0743
+	static BOOL IS_PED_IN_CURRENT_CONVERSATION( Ped ped ) { return invoke<BOOL>( 0x049E937F18F4020C, ped ); } // 0x049E937F18F4020C 0x7B2F0743
 	static void SET_PED_IS_DRUNK( Any p0, BOOL p1 ) { invoke<Void>( 0x95D2D383D5396B8A, p0, p1 ); } // 0x95D2D383D5396B8A 0xD2EA77A3
 	static void _0xEE066C7006C49C0A( Any p0, Any p1, Any* p2 ) { invoke<Void>( 0xEE066C7006C49C0A, p0, p1, p2 ); } // 0xEE066C7006C49C0A 0x498849F3
 	static BOOL _0xC265DF9FB44A9FBD( Any p0 ) { return invoke<BOOL>( 0xC265DF9FB44A9FBD, p0 ); } // 0xC265DF9FB44A9FBD 0x0CBAF2EF

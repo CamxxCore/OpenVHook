@@ -1,4 +1,5 @@
 #include "Angles.h"
+#include "CombatAttributes.h"
 #include "VCompat.h"
 #include "VehicleSearch.h"
 
@@ -253,8 +254,9 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 				break;
 			}
 
-			case ArgumentKind::PlayerPed: {
-				const EntityReference reference = GetPlayerPed( argument( index ) );
+			case ArgumentKind::PlayerPed:
+			case ArgumentKind::LocalPlayerPed: {
+				const EntityReference reference = GetPlayerPed( kind == ArgumentKind::PlayerPed ? argument( index ) : 0 );
 				slots[slotCount++] = reference.lo;
 				slots[slotCount++] = reference.hi;
 				break;
@@ -279,6 +281,19 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 			case ArgumentKind::NameHash:
 				slots[slotCount++] = WidenHash( HashName( reinterpret_cast<const char *>( argument( index ) ) ) );
 				break;
+
+			case ArgumentKind::CombatFlag:
+			case ArgumentKind::CombatFloat: {
+				const uint32_t id = static_cast<uint32_t>( argument( index ) );
+				const int translated = kind == ArgumentKind::CombatFlag ? TranslateCombatId( CombatFlags, id )
+					: TranslateCombatId( CombatFloats, id );
+				if ( index >= pushedCount || translated < 0 ) {
+					context.ClearResult();
+					return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+				}
+				slots[slotCount++] = static_cast<uint32_t>( translated );
+				break;
+			}
 
 			case ArgumentKind::EntityPointer:
 			case ArgumentKind::VectorPointer:

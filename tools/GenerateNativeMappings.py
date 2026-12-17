@@ -31,6 +31,11 @@ MAX_REFERENCES = 8
 
 # Step kinds and result kinds; Compat/NativeMappings.h declares the same values.
 SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH, NAME_HASH, RADIANS, RADIANS_VECTOR, REF_HEADING, TASK_HEADING = range(18)
+COMBAT_FLAG, COMBAT_FLOAT = 18, 19
+LOCAL_PLAYER_PED = 20
+
+# VI takes a ped where V acts on the local player; the first VI slot of each is the ped.
+LOCAL_PLAYER_PED_ARGUMENTS = {"CREATE_MOBILE_PHONE": 0, "DESTROY_MOBILE_PHONE": 0, "IS_INTERIOR_SCENE": 0}
 RESULT_RAW, RESULT_ENTITY, RESULT_VECTOR, RESULT_HASH, RESULT_THOUSANDFOLD, RESULT_DEGREES, RESULT_HEADING, RESULT_DEGREES_VECTOR = range(8)
 RESULT_NAMES = ("Raw", "Entity", "Vector", "Hash", "Thousandfold", "Degrees", "Heading", "DegreesVector")
 
@@ -74,7 +79,10 @@ HEADING_RESULTS = {"GET_ENTITY_HEADING", "GET_HEADING_FROM_VECTOR_2D"}
 
 # VI writes a 16-byte paint vector into each output of GET_VEHICLE_COLOURS with an aligned store; V passes int* palette indices,
 # and VI has no palette index, so the pair is left unmapped.
-UNMAPPABLE = {"GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index"}
+UNMAPPABLE = {
+    "GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index",
+    "GET_PLAYER_RADIO_STATION_GENRE": "V returns the genre enum; VI returns the station name hash",
+}
 
 # V menu navigation controls, read as pressed when any of these VI actions is. VI registers no cellphone actions (its
 # action table at 0x146191240), and which action a key drives follows VI's active control context: the arrow keys drive
@@ -375,7 +383,7 @@ def lay_out(target, steps):
 
 
 def slot_count(steps):
-    return sum(0 if kind == HIGH_HALF else 2 if kind in (ENTITY, VECTOR, PLAYER_PED, RADIANS_VECTOR) else 1 for kind, _ in steps)
+    return sum(0 if kind == HIGH_HALF else 2 if kind in (ENTITY, VECTOR, PLAYER_PED, RADIANS_VECTOR, LOCAL_PLAYER_PED) else 1 for kind, _ in steps)
 
 
 def convert_angles(native, steps, result):
@@ -483,6 +491,17 @@ def main():
                 sys.exit("%s: no plain slot step for its health argument" % native["name"])
             steps = [(THOUSANDTH, index) if (kind, index) == scaled else (kind, index) for kind, index in steps]
         steps, result = convert_angles(native, steps, result)
+        combat_kind = {"SET_PED_COMBAT_ATTRIBUTES": COMBAT_FLAG, "GET_COMBAT_FLOAT": COMBAT_FLOAT,
+                       "SET_COMBAT_FLOAT": COMBAT_FLOAT}.get(native["name"])
+        if combat_kind is not None:
+            if steps.count((SLOT, 1)) != 1:
+                sys.exit("%s: expected a single combat attribute at input slot 1" % native["name"])
+            steps[steps.index((SLOT, 1))] = combat_kind, 1
+        local = LOCAL_PLAYER_PED_ARGUMENTS.get(native["name"])
+        if local is not None:
+            if steps[local:local + 2] != [(ZERO, 0), (ZERO, 0)]:
+                sys.exit("%s: expected an empty ped at VI slot %d" % (native["name"], local))
+            steps[local:local + 2] = [(LOCAL_PLAYER_PED, 0)]
         references = sum(kind in (REF_ENTITY, REF_VECTOR, REF_HASH, REF_HEADING) for kind, _ in steps)
         if slot_count(steps) > MAX_SLOTS_VI or references > MAX_REFERENCES or len(steps) > 255:
             classes["unmapped: arguments do not fit"] += 1
