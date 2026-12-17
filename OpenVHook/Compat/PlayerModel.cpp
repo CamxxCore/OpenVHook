@@ -142,7 +142,7 @@ uint64_t * VScriptCompat::InvokeSetPlayerModel( NativeContext & context ) {
 	if ( IsNull( ped ) ) {
 		const Results position = Call( Handler( EntityCoordsNative ), { old.lo, old.hi, 1 } );
 		const uint64_t heading = Call( Handler( EntityHeadingNative ), { old.lo, old.hi } ).slots[0] & 0xFFFFFFFF;
-		ped = GetReference( CreateEntity( false, model, position.slots[0], position.slots[1] & 0xFFFFFFFF, heading ) );
+		ped = GetReference( CreateEntity( EntityKind::Ped, model, position.slots[0], position.slots[1] & 0xFFFFFFFF, heading ) );
 		if ( IsNull( ped ) ) {
 			return finish();
 		}

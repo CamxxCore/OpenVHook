@@ -16,6 +16,10 @@ namespace {
 	constexpr uint64_t CreatePedV = 0xD49F9B0955C367DE;
 	constexpr uint64_t CreateVehicleV = 0xAF35D0D2583051B0;
 
+	// CREATE_OBJECT and CREATE_OBJECT_NO_OFFSET.
+	constexpr uint64_t CreateObjectV = 0x509D5878EB39E842;
+	constexpr uint64_t CreateObjectNoOffsetV = 0x9A294B2138ABB884;
+
 	// VI_GET_PED_VITAL, VI_GET_PED_VITAL_MAX and VI_SET_PED_VITAL address one of a ped's six armour slots.
 	constexpr uint64_t PedArmourSlotNative = 0x8A0D044446E8FB87;
 	constexpr uint64_t PedArmourSlotMaxNative = 0x9B2B5774602469A3;
@@ -163,6 +167,8 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 		native.kind = Kind::CreatePed;
 	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreateVehicleV ) ) {
 		native.kind = Kind::CreateVehicle;
+	} else if ( m_runtime->Functions().IsBound() && ( IsNative( hash, CreateObjectV ) || IsNative( hash, CreateObjectNoOffsetV ) ) ) {
+		native.kind = Kind::CreateObject;
 	} else if ( const Composite composite = FindComposite( hash ); composite == Composite::DisableAllControls ) {
 		if ( m_actions == nullptr ) {
 			if ( const uint8_t * search = Utility::FindOptionalPattern<uint8_t>( "inputActionTableSearch", ActionTableSearch ) ) {
@@ -215,8 +221,9 @@ uint64_t * VScriptCompat::Invoke( const void * resolved, NativeContext & context
 	switch ( native.kind ) {
 		case Kind::Mapped:			return InvokeMapped( native, context );
 		case Kind::Composite:		return InvokeComposite( native.composite, context );
-		case Kind::CreatePed:		return InvokeCreation( false, context );
-		case Kind::CreateVehicle:	return InvokeCreation( true, context );
+		case Kind::CreatePed:		return InvokeCreation( EntityKind::Ped, context );
+		case Kind::CreateVehicle:	return InvokeCreation( EntityKind::Vehicle, context );
+		case Kind::CreateObject:	return InvokeCreation( EntityKind::Object, context );
 	}
 
 	context.ClearResult();

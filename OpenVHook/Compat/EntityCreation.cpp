@@ -20,6 +20,9 @@ namespace {
 	const uint32_t CreateVehicleFunction = 0x2EC4D;
 	const uint8_t CreateVehicleCode[] = {
 		0x74, 0x2F, 0x7D, 0xF1, 0x3E, 0x5D, 0x85, 0xB0, 0x17, 0x4F, 0xF1, 0xD5, 0xBD, 0xD5, 0x94, 0x1E };
+
+	// The stock object function takes the model, the position and seven flags it leaves at zero.
+	const uint32_t CreateObjectFunction = 0x1BE38;
 	const uint32_t EntityScriptHeap = 2;
 	const int TaskFinished = 5;
 	const uint64_t CreationTimeoutMs = 15000;
@@ -28,6 +31,11 @@ namespace {
 	const uint64_t ModelValidNative = 0xF848F103C6D37271;
 	const uint64_t EntityModelNative = 0x6DEF2C9A2589560C;
 	const int MaxModelCandidates = 64;
+
+	const char * KindName( EntityKind kind ) {
+
+		return kind == EntityKind::Vehicle ? "vehicle" : kind == EntityKind::Ped ? "ped" : "object";
+	}
 
 	// A task keeps its status in the byte at +0x12 and its result, an entity reference, at +0x28.
 	bool ReadTask( uint64_t task, int * status, uint64_t * reference ) {
@@ -44,19 +52,21 @@ namespace {
 	}
 }
 
-// CREATE_PED takes a ped type before the model, position and heading that CREATE_VEHICLE starts with.
-uint64_t * VScriptCompat::InvokeCreation( bool vehicle, NativeContext & context ) {
+// CREATE_PED takes a ped type before the model, position and heading that CREATE_VEHICLE starts with. CREATE_OBJECT
+// takes the model and position and no heading.
+uint64_t * VScriptCompat::InvokeCreation( EntityKind kind, NativeContext & context ) {
 
 	const uint64_t * const pushed = reinterpret_cast<const uint64_t *>( context.GetArgumentPointer() );
 	const uint32_t pushedCount = static_cast<uint32_t>( context.GetArgumentCount() );
-	const uint32_t first = vehicle ? 0 : 1;
+	const uint32_t first = kind == EntityKind::Ped ? 1 : 0;
 	uint64_t arguments[5] = {};
 	for ( uint32_t i = 0; i < 5 && first + i < pushedCount; i++ ) {
 		arguments[i] = pushed[first + i];
 	}
 
-	const int handle = CreateEntity( vehicle, SubstituteModel( vehicle, WidenHash( static_cast<uint32_t>( arguments[0] ) ) ),
-		( arguments[1] & 0xFFFFFFFF ) | ( arguments[2] << 32 ), arguments[3] & 0xFFFFFFFF, RadiansSlot( arguments[4] ) );
+	const int handle = CreateEntity( kind, SubstituteModel( kind, WidenHash( static_cast<uint32_t>( arguments[0] ) ) ),
+		( arguments[1] & 0xFFFFFFFF ) | ( arguments[2] << 32 ), arguments[3] & 0xFFFFFFFF,
+		kind == EntityKind::Object ? 0 : RadiansSlot( arguments[4] ) );
 
 	context.ClearResult();
 	*reinterpret_cast<uint64_t *>( context.GetResultPointer() ) = static_cast<uint32_t>( handle );
@@ -65,7 +75,7 @@ uint64_t * VScriptCompat::InvokeCreation( bool vehicle, NativeContext & context 
 
 // Grand Theft Auto V's models are not in Grand Theft Auto VI. One it lacks is replaced by the model of an entity of
 // the same kind that is in the world, which is loaded; the player's own model is the last choice.
-uint64_t VScriptCompat::SubstituteModel( bool vehicle, uint64_t model ) {
+uint64_t VScriptCompat::SubstituteModel( EntityKind kind, uint64_t model ) {
 
 	const NativeHandlerFunction isValid = Handler( ModelValidNative );
 	const NativeHandlerFunction entityModel = Handler( EntityModelNative );
@@ -81,7 +91,7 @@ uint64_t VScriptCompat::SubstituteModel( bool vehicle, uint64_t model ) {
 	}
 
 	int handles[MaxModelCandidates];
-	const int count = GetEntities( vehicle ? EntityKind::Vehicle : EntityKind::Ped, handles, MaxModelCandidates );
+	const int count = GetEntities( kind, handles, MaxModelCandidates );
 	const EntityReference player = GetPlayerPed( 0 );
 	uint64_t candidates[MaxModelCandidates];
 	int candidateCount = 0;
@@ -108,19 +118,19 @@ uint64_t VScriptCompat::SubstituteModel( bool vehicle, uint64_t model ) {
 		candidates[candidateCount++] = playerModel;
 	}
 	if ( candidateCount == 0 ) {
-		LOG_WARNING( "Entity creation: model %llX is not in this game and the world has no %s to take a model from", model, vehicle ? "vehicle" : "ped" );
+		LOG_WARNING( "Entity creation: model %llX is not in this game and the world has no %s to take a model from", model, KindName( kind ) );
 		return model;
 	}
 
 	static std::mt19937 generator( std::random_device{}() );
 	const uint64_t substitute = candidates[std::uniform_int_distribution<int>( 0, candidateCount - 1 )( generator )];
 	if ( m_substitutedModels.insert( model ).second ) {
-		LOG_WARNING( "Entity creation: model %llX is not in this game; its %s are created from the models of ones in the world (this one from %llX)", model, vehicle ? "vehicles" : "peds", substitute );
+		LOG_WARNING( "Entity creation: model %llX is not in this game; a %s of that model is created from the model of one in the world (this one from %llX)", model, KindName( kind ), substitute );
 	}
 	return substitute;
 }
 
-int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading ) {
+int VScriptCompat::CreateEntity( EntityKind kind, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading ) {
 
 	ScriptFunctions & functions = m_runtime->Functions();
 	ActiveThreadHolder * vm = nullptr;
@@ -133,21 +143,28 @@ int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t position
 
 	void * program = vm->activeThread->program;
 	const auto code = *reinterpret_cast<const uint8_t * const *>( static_cast<const char *>( program ) + 0xE8 );
-	const uint32_t offset = vehicle ? CreateVehicleFunction : CreatePedFunction;
+	const bool vehicle = kind == EntityKind::Vehicle;
+	const uint32_t offset = vehicle ? CreateVehicleFunction : kind == EntityKind::Ped ? CreatePedFunction : CreateObjectFunction;
+
+	// The ped entry identifies the build of the native program; the object entry has its place in that build.
+	const uint32_t checked = vehicle ? CreateVehicleFunction : CreatePedFunction;
 	const auto expected = vehicle ? CreateVehicleCode : CreatePedCode;
 	const size_t length = vehicle ? sizeof( CreateVehicleCode ) : sizeof( CreatePedCode );
-	if ( !code || memcmp( code + offset, expected, length ) ) {
-		LOG_ERROR( "Entity creation: unexpected native program entry at 0x%X", offset );
+	if ( !code || memcmp( code + checked, expected, length ) ) {
+		LOG_ERROR( "Entity creation: unexpected native program entry at 0x%X", checked );
 		return 0;
 	}
 
 	// Preserve the V defaults. The vehicle setup flags enable +0x3A and +0x45.
 	const uint64_t pedArgs[] = { model, positionXY, positionZ, heading, 0, 0, 1, 0, 0, 0, 1, 0, 0 };
 	const uint64_t vehicleArgs[] = { 0, model, 0, positionXY, positionZ, heading, 0x44, 0, 0 };
+	const uint64_t objectArgs[] = { model, positionXY, positionZ, 0, 0, 0, 0, 0, 0, 0 };
+	const uint64_t * const args = vehicle ? vehicleArgs : kind == EntityKind::Ped ? pedArgs : objectArgs;
+	const uint32_t argCount = vehicle ? 9 : kind == EntityKind::Ped ? 13 : 10;
 	const ScriptFunctionRef function = { offset, 0, program };
 	uint64_t task = 0;
 	int handle = 0;
-	functions.Call( vm, function, vehicle ? vehicleArgs : pedArgs, vehicle ? 9 : 13, EntityScriptHeap, task, *host );
+	functions.Call( vm, function, args, argCount, EntityScriptHeap, task, *host );
 	if ( ( host->pin[0] & 0xF ) == EntityScriptHeap ) {
 		// The suspended fiber owns the request. Keep the pin on the host so unregister can release it too.
 		const uint64_t deadline = GetTickCount64() + CreationTimeoutMs;
@@ -160,7 +177,7 @@ int VScriptCompat::CreateEntity( bool vehicle, uint64_t model, uint64_t position
 			}
 			if ( status == TaskFinished ) {
 				handle = GetHandle( { reference[0], reference[1] } );
-				if ( !handle ) LOG_WARNING( "Entity creation: the game made no %s for model %llX", vehicle ? "vehicle" : "ped", model );
+				if ( !handle ) LOG_WARNING( "Entity creation: the game made no %s for model %llX", KindName( kind ), model );
 				break;
 			}
 			if ( GetTickCount64() >= deadline ) {

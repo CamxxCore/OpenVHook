@@ -49,7 +49,7 @@ private:
 		SetPlayerModel,		// SET_PLAYER_MODEL: the player moved to a new ped of the model
 	};
 
-	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle };
+	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle, CreateObject };
 
 	struct Native {
 		Kind						kind;
@@ -73,7 +73,7 @@ private:
 
 	// Finds the natives the composite calls; false when the build lacks one.
 	bool					BindComposite( Composite composite );
-	uint64_t *				InvokeCreation( bool vehicle, NativeContext & context );
+	uint64_t *				InvokeCreation( EntityKind kind, NativeContext & context );
 
 	bool					CanSetPlayerModel() const;
 	uint64_t *				InvokeSetPlayerModel( NativeContext & context );
@@ -84,10 +84,10 @@ private:
 	// Takes a hidden ped of the model off the list and shows it again; the null reference when there is none.
 	EntityReference			RestorePed( uint64_t model );
 
-	uint64_t				SubstituteModel( bool vehicle, uint64_t model );
+	uint64_t				SubstituteModel( EntityKind kind, uint64_t model );
 
 	// The handle of the entity made, 0 when none was.
-	int						CreateEntity( bool vehicle, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading );
+	int						CreateEntity( EntityKind kind, uint64_t model, uint64_t positionXY, uint64_t positionZ, uint64_t heading );
 
 	// The null reference when the engine has no ped for the index.
 	EntityReference			GetPlayerPed( uint64_t player ) const;
