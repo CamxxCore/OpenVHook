@@ -1,4 +1,5 @@
 #include "VCompat.h"
+#include "VehicleSearch.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\Pattern.h"
 
@@ -106,6 +107,7 @@ NativeHandlerFunction VScriptCompat::Handler( uint64_t hash ) const {
 void VScriptCompat::Attach( TitleRuntimeVI & runtime ) {
 
 	m_runtime = &runtime;
+	VehicleSearch::Install();
 
 	if ( !runtime.Functions().IsBound() ) {
 		LOG_WARNING( "CREATE_PED and CREATE_VEHICLE are unavailable" );

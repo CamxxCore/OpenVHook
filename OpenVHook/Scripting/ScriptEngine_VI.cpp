@@ -8,6 +8,8 @@
 #include "..\DirectXHook\DX12Hook.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cstring>
 #include <unordered_map>
 
 using namespace Utility;
@@ -63,6 +65,8 @@ private:
 	};
 
 	static void					OnConstructPool( uint32_t count );
+	static uint32_t				OnPoolSize( void * sizes, uint32_t buckets, uint32_t pool, uint32_t fallback );
+	static uint64_t				OnGenerateGuid( uint8_t * guid, uint16_t kind );
 	static void					OnSweep( uint32_t mode );
 	static void					OnTick( scrThread * thread, uint32_t mode );
 	void						SyncHosts( const ScriptMap & scripts );
@@ -95,6 +99,17 @@ private:
 	void *						( *m_componentsOf )( uint8_t * ) = nullptr;
 	const uint32_t *			m_referenceClass = nullptr;
 	fwSlotPool **				m_referencePool = nullptr;
+
+	// The title's configured pool sizes by pool name hash; the reference pool is grown by one slot per ped, vehicle and
+	// object. m_titleReferences is the reference pool's configured size, 0 until the title asks for it.
+	uint32_t					( *m_poolSize )( void *, uint32_t, uint32_t, uint32_t ) = nullptr;
+	uint32_t					m_titleReferences = 0;
+
+	// A reference's GUID is the session, the second, a 10-bit counter and a kind, so the title makes at most 1024 distinct
+	// ones a second and a later one resolves to the earlier entity. The generator is wrapped to keep second and counter
+	// increasing; m_lastGuid holds the last pair as second << 10 | counter.
+	uint64_t					( *m_generateGuid )( uint8_t *, uint16_t ) = nullptr;
+	std::atomic<uint64_t>		m_lastGuid = 0;
 
 	// The HUD feed's plain-text ticker entry: manager, seconds on screen, NUL-terminated UTF-8 text.
 	void **						m_hudManager = nullptr;
@@ -136,6 +151,16 @@ ScriptEngine_VI & ScriptEngine_VI::Instance() {
 // expand the array and construct every slot without replacing objects already in use by the game.
 void ScriptEngine_VI::PrepareScriptPool() {
 
+	m_poolSize = FindPattern<uint32_t( void *, uint32_t, uint32_t, uint32_t )>( "poolSize", "85 D2 74 2A 41 89 D2 44 89 C0 31 D2 41 F7 F2 48 8B 04 D1 48 85 C0 74 16 44 39 00 74 06 48 8B 40 08 EB F0" );
+	if ( !m_poolSize || !CreateHook( m_poolSize, &OnPoolSize ) || !ApplyHooks() ) {
+		LOG_WARNING( "VI script reference pool keeps its configured size" );
+	}
+
+	m_generateGuid = FindPattern<uint64_t( uint8_t *, uint16_t )>( "generateReferenceGuid", "56 57 55 53 48 83 EC 28 48 8D 5C 24 20 89 D6 48 89 CF BA 02 00 00 00 48 89 D9 E8" );
+	if ( !m_generateGuid || !CreateHook( m_generateGuid, &OnGenerateGuid ) || !ApplyHooks() ) {
+		LOG_WARNING( "VI script references repeat after 1024 in a second" );
+	}
+
 	const size_t callbacks = g_scriptManager.RegistrationCount();
 	if ( !callbacks ) return;
 	if ( callbacks > m_budget && callbacks <= UINT16_MAX ) m_budget = static_cast<uint32_t>( callbacks );
@@ -152,6 +177,56 @@ void ScriptEngine_VI::OnConstructPool( uint32_t count ) {
 	const uint32_t requested = count && count <= UINT16_MAX - engine.m_budget ? count + engine.m_budget : count;
 	engine.m_constructPool( requested );
 	LOG_PRINT( "VI script pool constructed with %u slots (configured %u)", requested, count );
+}
+
+uint64_t ScriptEngine_VI::OnGenerateGuid( uint8_t * guid, uint16_t kind ) {
+
+	const uint32_t CounterBits = 10;
+	const size_t SecondOffset = 8;
+	const size_t CounterOffset = 12;
+
+	auto & engine = Instance();
+	const uint64_t session = engine.m_generateGuid( guid, kind );
+
+	uint32_t second;
+	memcpy( &second, guid + SecondOffset, sizeof( second ) );
+	const uint64_t earliest = uint64_t( second ) << CounterBits;
+
+	uint64_t last = engine.m_lastGuid.load();
+	uint64_t next;
+	do {
+		next = (std::max)( last + 1, earliest );
+	} while ( !engine.m_lastGuid.compare_exchange_weak( last, next ) );
+
+	second = static_cast<uint32_t>( next >> CounterBits );
+	const uint16_t counter = static_cast<uint16_t>( next & ( ( 1u << CounterBits ) - 1 ) );
+	memcpy( guid + SecondOffset, &second, sizeof( second ) );
+	memcpy( guid + CounterOffset, &counter, sizeof( counter ) );
+	return session;
+}
+
+uint32_t ScriptEngine_VI::OnPoolSize( void * sizes, uint32_t buckets, uint32_t pool, uint32_t fallback ) {
+
+	// Pool name hashes: fwScriptGuid, Peds, Vehicles, Object.
+	const uint32_t ReferencePool = 0x7311A8D7;
+	const uint32_t EntityPools[] = { 0x8DA12117, 0x74B31BE3, 0x39958261 };
+
+	auto & engine = Instance();
+	const uint32_t size = engine.m_poolSize( sizes, buckets, pool, fallback );
+	if ( pool != ReferencePool ) {
+		return size;
+	}
+
+	uint64_t grown = size;
+	for ( const uint32_t entities : EntityPools ) {
+		grown += engine.m_poolSize( sizes, buckets, entities, 0 );
+	}
+
+	// The pool's free list holds 24-bit indices.
+	const uint32_t requested = static_cast<uint32_t>( (std::min)( grown, uint64_t( 0xFFFFF0 ) ) );
+	engine.m_titleReferences = size;
+	LOG_PRINT( "VI script reference pool sized %u slots (configured %u)", requested, size );
+	return requested;
 }
 
 bool ScriptEngine_VI::Initialize() {
@@ -218,6 +293,9 @@ bool ScriptEngine_VI::Attach() {
 	}
 
 	LOG_PRINT( "VI script pool at attach: %u slots, capacity %u", m_pool->count, m_pool->capacity );
+	if ( const fwSlotPool * references = m_referencePool != nullptr ? *m_referencePool : nullptr ) {
+		LOG_PRINT( "VI script reference pool at attach: %u of %u in use", references->m_liveCount, references->m_capacity );
+	}
 	return CreateHook( m_tick, &OnTick ) && CreateHook( m_sweep, &OnSweep ) && ApplyHooks();
 }
 
@@ -299,7 +377,8 @@ EntityReference ScriptEngine_VI::ReferenceFor( uint8_t * entity ) {
 	return m_resolveReference( &reference ) == entity ? reference : EntityReference {};
 }
 
-// An eighth of the pool stays for the title. The objects alone outnumber the pool, so they stop at half of it.
+// A grown pool keeps the title's configured size for the title. Otherwise an eighth of it stays for the title, and the
+// objects, which alone outnumber it, stop at half of it.
 uint32_t ScriptEngine_VI::SpareReferences( EntityKind kind ) const {
 
 	const fwSlotPool * pool = m_referencePool != nullptr ? *m_referencePool : nullptr;
@@ -307,7 +386,9 @@ uint32_t ScriptEngine_VI::SpareReferences( EntityKind kind ) const {
 		return 0;
 	}
 
-	const uint32_t limit = kind == EntityKind::Object ? pool->m_capacity / 2 : pool->m_capacity - pool->m_capacity / 8;
+	const bool grown = m_titleReferences != 0 && pool->m_capacity > m_titleReferences;
+	const uint32_t limit = grown ? pool->m_capacity - m_titleReferences
+		: kind == EntityKind::Object ? pool->m_capacity / 2 : pool->m_capacity - pool->m_capacity / 8;
 	const uint32_t live = pool->m_liveCount;
 	return live < limit ? limit - live : 0;
 }

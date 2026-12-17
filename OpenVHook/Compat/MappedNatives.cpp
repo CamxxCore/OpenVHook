@@ -1,5 +1,6 @@
 #include "Angles.h"
 #include "VCompat.h"
+#include "VehicleSearch.h"
 
 #include <algorithm>
 #include <cstring>
@@ -316,7 +317,7 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 
 	std::fill_n( slots + slotCount, MaxResultSlots, 0 );
 	NativeFrame frame = { slots, slots + slotCount, slotCount, 0 };
-	native.handler( &frame );
+	VehicleSearch::Invoke( mapping.hashV, native.handler, &frame );
 
 	// A control read also asks the control's other actions, until one answers differently from an idle control.
 	if ( controlSlot >= 0 && std::ranges::find( ControlReadNatives, mapping.hashVI ) != std::end( ControlReadNatives ) ) {

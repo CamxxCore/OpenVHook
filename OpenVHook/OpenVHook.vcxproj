@@ -100,6 +100,7 @@
     <ClCompile Include="Compat\EntityCreation.cpp" />
     <ClCompile Include="Compat\MappedNatives.cpp" />
     <ClCompile Include="Compat\WorldNatives.cpp" />
+    <ClCompile Include="Compat\VehicleSearch.cpp" />
     <ClCompile Include="Compat\NativeMappings.cpp" />
     <ClCompile Include="Compat\PlayerModel.cpp" />
     <ClCompile Include="Compat\VCompat.cpp" />
@@ -134,6 +135,7 @@
     <ClInclude Include="Compat\Angles.h" />
     <ClInclude Include="Compat\NativeMappings.h" />
     <ClInclude Include="Compat\VCompat.h" />
+    <ClInclude Include="Compat\VehicleSearch.h" />
     <ClInclude Include="Scripting\NativeTables.h" />
     <ClInclude Include="Scripting\ScriptExtension.h" />
     <ClInclude Include="Scripting\NativeInvoker.h" />

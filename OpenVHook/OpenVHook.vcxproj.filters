@@ -72,6 +72,9 @@
     <ClCompile Include="Compat\WorldNatives.cpp">
       <Filter>Compat</Filter>
     </ClCompile>
+    <ClCompile Include="Compat\VehicleSearch.cpp">
+      <Filter>Compat</Filter>
+    </ClCompile>
     <ClCompile Include="Compat\EntityCreation.cpp">
       <Filter>Compat</Filter>
     </ClCompile>
@@ -131,6 +134,9 @@
       <Filter>Compat</Filter>
     </ClInclude>
     <ClInclude Include="Compat\VCompat.h">
+      <Filter>Compat</Filter>
+    </ClInclude>
+    <ClInclude Include="Compat\VehicleSearch.h">
       <Filter>Compat</Filter>
     </ClInclude>
     <ClInclude Include="Scripting\ScriptExtension.h">
