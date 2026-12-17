@@ -77,21 +77,27 @@ namespace {
 
 uint64_t * ScriptEngine::CallNative( uint64_t hash, NativeContext & context ) {
 
-	const NativeInvoker::Native * native = m_natives.Find( hash );
+	NativeInvoker::Native * native = m_natives.Find( hash );
 
-	if ( native != nullptr ) {
+	if ( native != nullptr && native->cutoff.Allows( GetTickCount64() ) ) {
 
 		NativeFault fault = {};
 		const uint32_t lockDepth = NativeLockDepth();
 		__try {
 
-			return m_natives.Invoke( *native, context );
+			uint64_t * const results = m_natives.Invoke( *native, context );
+			native->cutoff.Returned();
+			return results;
 		} __except ( RecordNativeFault( GetExceptionInformation(), fault ) ) {
 			LOG_ERROR( "Native %p faulted in handler %p (first argument %x): exception %08X at %p (image +0x%llX), access %llu of %p, thread %lu",
 				hash, native->handler, context.GetArgument<uint64_t>( 0 ), fault.code, reinterpret_cast<void *>( fault.address ),
 				static_cast<unsigned long long>( fault.imageOffset ), static_cast<unsigned long long>( fault.access ),
 				reinterpret_cast<void *>( fault.target ), GetCurrentThreadId() );
 			ReleaseNativeLock( lockDepth );
+			if ( native->cutoff.Faulted( GetTickCount64() ) ) {
+				LOG_ERROR( "Native %p faulted %u calls in a row; its calls return zero for %llu seconds",
+					hash, FaultCutoff::FaultLimit, FaultCutoff::PauseMilliseconds / 1000 );
+			}
 		}
 	}
 

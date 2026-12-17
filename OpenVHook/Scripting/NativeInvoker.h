@@ -2,6 +2,7 @@
 
 #include "NativeTables.h"
 #include "RageTypes.h"
+#include "..\Utility\FaultCutoff.h"
 
 #include <atomic>
 #include <unordered_map>
@@ -86,6 +87,7 @@ public:
 	struct Native {
 		void *					handler = nullptr;
 		const void *			extended = nullptr;
+		FaultCutoff				cutoff;
 	};
 
 	typedef std::unordered_map<uint64_t, rage::six::NativeHandlerFunction> HandlerMap;
@@ -106,7 +108,7 @@ public:
 
 	// Null for a native neither the running title nor the extension has, and for every native until Bind. Each hash
 	// is resolved once.
-	const Native *			Find( uint64_t hash );
+	Native *				Find( uint64_t hash );
 
 	// The title's own handler for a hash, asked every time: the registration table's on Grand Theft Auto V, the one
 	// bound under that hash on Grand Theft Auto VI.

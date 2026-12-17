@@ -130,6 +130,7 @@
     <ClInclude Include="Input\InputHook.h" />
     <ClInclude Include="OpenVHook.h" />
     <ClInclude Include="DirectXHook\Overlay.h" />
+    <ClInclude Include="Compat\Angles.h" />
     <ClInclude Include="Compat\NativeMappings.h" />
     <ClInclude Include="Compat\VCompat.h" />
     <ClInclude Include="Scripting\NativeTables.h" />
@@ -140,6 +141,7 @@
     <ClInclude Include="Scripting\ScriptEngine.h" />
     <ClInclude Include="Scripting\ScriptManager.h" />
     <ClInclude Include="Utility\CallbackList.h" />
+    <ClInclude Include="Utility\FaultCutoff.h" />
     <ClInclude Include="Utility\General.h" />
     <ClInclude Include="Utility\Log.h" />
     <ClInclude Include="Utility\Pattern.h" />

@@ -121,6 +121,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Compat\Angles.h">
+      <Filter>Compat</Filter>
+    </ClInclude>
     <ClInclude Include="Compat\NativeMappings.h">
       <Filter>Compat</Filter>
     </ClInclude>
@@ -156,6 +159,9 @@
       <Filter>Utility\Log</Filter>
     </ClInclude>
     <ClInclude Include="Utility\CallbackList.h">
+      <Filter>Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Utility\FaultCutoff.h">
       <Filter>Utility</Filter>
     </ClInclude>
     <ClInclude Include="Utility\General.h">

@@ -25,8 +25,8 @@ public:
 	void					Update();
 
 	// Calls the native with that hash on the context's arguments and returns a pointer to its results. A native the
-	// running version lacks, or one that faults, yields a zeroed result, as does every native until the version has
-	// bound the title's natives.
+	// running version lacks, or one that faults or is paused by its FaultCutoff, yields a zeroed result, as does every
+	// native until the version has bound the title's natives.
 	uint64_t *				CallNative( uint64_t hash, NativeContext & context );
 
 	// Null for a handle that names no live entity.

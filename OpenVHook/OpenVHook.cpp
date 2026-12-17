@@ -54,11 +54,32 @@ static DWORD WINAPI UpdateThread( LPVOID ) {
 	}
 }
 
+// One copy serves the process. The name holds the process id, and the handle stays open for the life of the process.
+static bool IsFirstCopy() {
+
+	char name[64];
+	sprintf_s( name, "Local\\OpenVHook-%lu", GetCurrentProcessId() );
+	const HANDLE marker = CreateMutexA( NULL, FALSE, name );
+	const DWORD error = GetLastError();
+	if ( marker != NULL && error == ERROR_ALREADY_EXISTS ) {
+		CloseHandle( marker );
+	}
+
+	// Access is denied only to a marker that exists.
+	return error != ERROR_ALREADY_EXISTS && error != ERROR_ACCESS_DENIED;
+}
+
 // Plugins import OpenVHook, so unloading them during hot reload would otherwise unload it too. Pinned, it stays mapped
 // for the life of the process and only detaches at process exit, when the hooked threads are already gone.
 BOOL APIENTRY DllMain( HINSTANCE hModule, DWORD dwReason, LPVOID ) {
 
 	if ( dwReason == DLL_PROCESS_ATTACH ) {
+
+		// Refusing the load keeps a second copy from hooking what the first has hooked.
+		if ( !IsFirstCopy() ) {
+			OutputDebugStringA( "OpenVHook: another copy is already loaded in this process; this one does not load\n" );
+			return FALSE;
+		}
 
 		HMODULE pinned = NULL;
 		GetModuleHandleExA( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCSTR>( &DllMain ), &pinned );

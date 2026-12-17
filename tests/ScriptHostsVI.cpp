@@ -128,6 +128,20 @@ struct ScriptHostTests {
 		assert( Near( heading, 270.0f ) );
 	}
 
+	static void Cutoff() {
+
+		FaultCutoff cutoff;
+		assert( cutoff.Allows( 0 ) && !cutoff.Faulted( 0 ) && !cutoff.Faulted( 0 ) && cutoff.Allows( 0 ) );
+		cutoff.Returned();
+		assert( !cutoff.Faulted( 0 ) && !cutoff.Faulted( 0 ) && cutoff.Faulted( 100 ) );
+		assert( !cutoff.Allows( 100 ) && !cutoff.Allows( 10099 ) && cutoff.Allows( 10100 ) );
+
+		// The call after a pause starts the next one when it faults and clears the count when it returns.
+		assert( cutoff.Faulted( 10100 ) && !cutoff.Allows( 20099 ) && cutoff.Allows( 20100 ) );
+		cutoff.Returned();
+		assert( cutoff.Allows( 0 ) && !cutoff.Faulted( 20100 ) );
+	}
+
 	static char ** Tls() {
 		static auto block = reinterpret_cast<char *>( &current );
 		return &block;
@@ -346,6 +360,7 @@ struct ScriptHostTests {
 		engine.m_extension->Attach( engine );
 		engine.m_natives.Bind( NativeInvoker::HandlerMap{}, engine.m_extension );
 		Angles();
+		Cutoff();
 		engine.m_functions.m_getOwningScript = []( uint32_t * id ) -> char { *id = holder.activeThread->id; return 1; };
 		engine.m_functions.m_enterScriptHeap = []( uint32_t * scope, uint32_t heap ) { assert( heap == 2 ); return scope; };
 		engine.m_functions.m_leaveScriptHeap = []( uint32_t * ) -> int64_t { return 0; };

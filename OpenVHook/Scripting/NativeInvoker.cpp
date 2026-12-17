@@ -183,7 +183,7 @@ NativeInvoker::Native NativeInvoker::Resolve( uint64_t hash ) const {
 	return {};
 }
 
-const NativeInvoker::Native * NativeInvoker::Find( uint64_t hash ) {
+NativeInvoker::Native * NativeInvoker::Find( uint64_t hash ) {
 
 	if ( !m_bound ) {
 		return nullptr;
