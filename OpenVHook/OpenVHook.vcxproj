@@ -101,6 +101,7 @@
     <ClCompile Include="Compat\MappedNatives.cpp" />
     <ClCompile Include="Compat\WorldNatives.cpp" />
     <ClCompile Include="Compat\NativeMappings.cpp" />
+    <ClCompile Include="Compat\PlayerModel.cpp" />
     <ClCompile Include="Compat\VCompat.cpp" />
     <ClCompile Include="Scripting\NativeRevisions.cpp" />
     <ClCompile Include="Scripting\NativeInvoker.cpp" />

@@ -84,6 +84,9 @@ uint64_t * VScriptCompat::InvokeComposite( Composite composite, NativeContext & 
 		case Composite::RandomFloat:
 			return InvokeWorld( composite, context );
 
+		case Composite::SetPlayerModel:
+			return InvokeSetPlayerModel( context );
+
 		default:
 			break;
 	}

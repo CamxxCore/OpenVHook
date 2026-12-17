@@ -77,101 +77,16 @@ int EntityPools::CollectHandles(EntityKind kind, int * handles, int maxHandles) 
 	return 0;
 }
 
-// The initialiser loads the pool-name hash with `mov r8d, imm32` and later stores the new pool with `mov cs:global, rsi`.
-static six::fwSlotPool ** FindSlotPoolByNameHash(const char * label, uint32_t nameHash)
-{
-	char text[32];
-	sprintf_s(text, "41 B8 %02X %02X %02X %02X", nameHash & 0xFF, (nameHash >> 8) & 0xFF, (nameHash >> 16) & 0xFF, nameHash >> 24);
-
-	const uint8_t * hashLoad = FindPattern<uint8_t>(label, text);
-	if (hashLoad == nullptr) {
-		return nullptr;
-	}
-
-	for (const uint8_t * p = hashLoad + 6; p < hashLoad + 0x100; p++) {
-		if (p[0] == 0x48 && p[1] == 0x89 && p[2] == 0x35) {
-			return FollowOperand<six::fwSlotPool *>(p + 3);
-		}
-	}
-
-	LOG_ERROR("%s is not stored after its name hash 0x%08X", label, nameHash);
-	return nullptr;
-}
-
 bool SlotPools::Initialize()
 {
-	static const struct { EntityKind kind; uint32_t nameHash; const char * label; } NamedPools[] = {
-		{ EntityKind::Vehicle,	0x23A26452, "vehicleSlotPool" },
-		{ EntityKind::Ped,		0x69497B33, "pedSlotPool" },
-		{ EntityKind::Object,	0xAF3469BC, "objectSlotPool" },
-	};
-
-	bool all = true;
-	for (const auto & entry : NamedPools) {
-
-		six::fwSlotPool ** global = FindSlotPoolByNameHash(entry.label, entry.nameHash);
-		m_pSlotPools[static_cast<int>(entry.kind)] = global;
-		all = all && global != nullptr;
-	}
-
-	return all;
+	// The title's count of every pool in use: it loads each entry of the table in turn, the first one here.
+	m_table = FindPatternDispl<six::fwSlotPool *>("entityPoolTable", "00 00 00 00 48 8B 05 ? ? ? ? 48 85 C0 74 14 8B 48 0C 8B 40 10 48 C1 E1 20", 7);
+	return m_table != nullptr;
 }
 
-uint8_t * SlotPools::FindObject(int32_t handle) const
-{
-	EntityKind kind;
-	switch (six::ScriptHandle::TypeCode(handle)) {
-		case six::ScriptHandle::TypeVehicle:	kind = EntityKind::Vehicle; break;
-		case six::ScriptHandle::TypePed:		kind = EntityKind::Ped; break;
-		case six::ScriptHandle::TypeObject:	kind = EntityKind::Object; break;
-		default:							return nullptr;
-	}
-
-	const six::fwSlotPool * pool = Get(kind);
-	if (pool == nullptr) {
-		return nullptr;
-	}
-
-	const uint32_t * const slotWordsEnd = pool->m_slotWords + pool->m_capacity;
-	const size_t itemSize = pool->m_itemSize;
-	uint8_t * object = pool->m_storage;
-
-	for (const uint32_t * slotWord = pool->m_slotWords; slotWord != slotWordsEnd; slotWord++, object += itemSize) {
-
-		if ((*slotWord & six::fwSlotPool::LiveSlot) == six::fwSlotPool::LiveSlot && *reinterpret_cast<const int32_t *>(object) == handle) {
-			return object;
-		}
-	}
-
-	return nullptr;
-}
-
-int SlotPools::CollectHandles(EntityKind kind, int * handles, int maxHandles) const
+const six::fwSlotPool * SlotPools::Get(EntityKind kind) const
 {
 	static const uint32_t TypeCodes[] = { six::ScriptHandle::TypeVehicle, six::ScriptHandle::TypePed, six::ScriptHandle::TypeObject };
 
-	const six::fwSlotPool * pool = Get(kind);
-	if (pool == nullptr) {
-		return 0;
-	}
-
-	const uint32_t typeCode = TypeCodes[static_cast<int>(kind)];
-	const uint32_t * const slotWordsEnd = pool->m_slotWords + pool->m_capacity;
-	const size_t itemSize = pool->m_itemSize;
-	const uint8_t * object = pool->m_storage;
-
-	int count = 0;
-	for (const uint32_t * slotWord = pool->m_slotWords; slotWord != slotWordsEnd && count < maxHandles; slotWord++, object += itemSize) {
-
-		if ((*slotWord & six::fwSlotPool::LiveSlot) != six::fwSlotPool::LiveSlot) {
-			continue;
-		}
-
-		const int32_t handle = *reinterpret_cast<const int32_t *>(object);
-		if (handle != 0 && six::ScriptHandle::TypeCode(handle) == typeCode) {
-			handles[count++] = handle;
-		}
-	}
-
-	return count;
+	return m_table != nullptr && kind < EntityKind::Pickup ? m_table[TypeCodes[static_cast<int>(kind)]] : nullptr;
 }

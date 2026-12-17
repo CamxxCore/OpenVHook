@@ -50,6 +50,8 @@ private:
 	ScriptFunctions &			Functions() override { return m_functions; }
 	uint8_t *					ResolveEntity( const EntityReference & reference ) override;
 	EntityReference				ReferenceFor( uint8_t * entity ) override;
+	uint32_t					SpareReferences( EntityKind kind ) const override;
+	EntityPosition				PositionOf( const uint8_t * entity ) const override;
 	void						VisitEntities( EntityKind kind, bool ( *visit )( uint8_t * entity, void * context ), void * context ) override;
 	ScriptHostTask *			CurrentTask( ActiveThreadHolder *& vm ) override;
 
@@ -88,23 +90,17 @@ private:
 	// An engine reference maps to its object; an object is given a reference the first time a script asks for one.
 	uint8_t *					( *m_resolveReference )( const EntityReference * ) = nullptr;
 	void *						( *m_referenceFor )( uint8_t *, EntityReference * ) = nullptr;
+	// The component of an entity that holds its reference: the list of components, the component's class hash.
+	void *						( *m_findComponent )( void *, uint32_t ) = nullptr;
+	void *						( *m_componentsOf )( uint8_t * ) = nullptr;
+	const uint32_t *			m_referenceClass = nullptr;
+	fwSlotPool **				m_referencePool = nullptr;
 
 	// The HUD feed's plain-text ticker entry: manager, seconds on screen, NUL-terminated UTF-8 text.
 	void **						m_hudManager = nullptr;
 	void						( *m_postTickerText )( void *, float, const char * ) = nullptr;
 	uint32_t					( *m_tickerMilliseconds )( const char * ) = nullptr;
 
-	// The spatial grids the title queries for nearby entities (GET_CLOSEST_VEHICLE uses the vehicle one): position,
-	// radius, up to max results of { grid item, squared distance }; the entity is the tagged pointer just before the
-	// item, at item - 0x6F4 in the vehicle grid and item - 0x20 in the ped grid (GET_CLOSEST_PED).
-	struct GridHit {
-		const uint8_t *	item;
-		float			distanceSquared;
-		uint32_t		pad;
-	};
-	int							( *m_queryGrid )( void *, const float *, float, GridHit *, int, int ) = nullptr;
-	void **						m_vehicleGrid = nullptr;
-	void **						m_pedGrid = nullptr;
 	bool						IsEntity( uint8_t * object ) const;
 
 	// The recursive lock most native handlers take: owner thread id in the high half of +0x0, depth at +0x10. The owner
@@ -171,6 +167,13 @@ bool ScriptEngine_VI::Initialize() {
 
 	m_resolveReference			= FindPattern<uint8_t *( const EntityReference * )>( "resolveScriptReference", "41 57 41 56 41 54 56 57 53 48 83 EC 38 48 83 39 00" );
 	m_referenceFor				= FindPattern<void *( uint8_t *, EntityReference * )>( "scriptReferenceFor", "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ? ? ? ? 8B 15" );
+	if ( m_referenceFor != nullptr ) {
+		const uint8_t * code = reinterpret_cast<const uint8_t *>( m_referenceFor );
+		m_componentsOf			= FollowOperand<void *( uint8_t * )>( code + 0x0D );
+		m_referenceClass		= FollowOperand<const uint32_t>( code + 0x13 );
+		m_findComponent			= FollowOperand<void *( void *, uint32_t )>( code + 0x1B );
+	}
+	m_referencePool				= FindPatternDispl<fwSlotPool *>( "scriptReferencePool", "E8 ? ? ? ? 48 89 C6 49 89 C6 48 85 C0 75 ? 48 8B 0D", 19 );
 
 	m_hudManager				= FindPatternDispl<void *>( "hudManager", "48 8B 05 ? ? ? ? C3 CC CC CC CC CC CC CC CC 48 63 C2 80 BC 01", 3 );
 	m_postTickerText			= FindPattern<void( void *, float, const char * )>( "hudPostTickerText", "41 56 56 57 53 48 81 EC A8 00 00 00 C5 F8 29 B4 24 ? ? ? ? 48 8D 5C 24 ? 48 89 CF 4C 89 C6 C5 F8 28 F1 48 89 D9 E8 ? ? ? ? 4C 8D B4 24 ? ? ? ? 48 89 F2 C5 FA 11 73 ? 4C 89 F1 E8 ? ? ? ? 48 89 F9 48 89 DA 41 C7 46 ? ? ? ? ? E8 ? ? ? ? 49 8B 0E E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 8D 0D ? ? ? ? 49 89 46 ? 49 89 4E ? 49 8B 4E ? 48 85 C9 75" );
@@ -186,10 +189,6 @@ bool ScriptEngine_VI::Initialize() {
 			m_releaseNativeLock = FollowOperand<void( uint8_t * )>( lockedHandler + 0x33 );
 		}
 	}
-
-	m_queryGrid					= FindPattern<int( void *, const float *, float, GridHit *, int, int )>( "querySpatialGrid", "48 83 EC 58 C4 E2 79 18 C2" );
-	m_vehicleGrid				= FindPatternDispl<void *>( "vehicleGrid", "48 8B 0D ? ? ? ? 48 8D 54 24 ? 4C 8D 4C 24 ? C5 F8 28 D6 C6 44 24", 3 );
-	m_pedGrid					= FindPatternDispl<void *>( "pedGrid", "48 8B 0D ? ? ? ? 48 8D 94 24 ? ? ? ? 4C 8D 8C 24 ? ? ? ? C5 F8 28 03", 3 );
 
 	m_pools.Initialize();
 
@@ -222,21 +221,6 @@ bool ScriptEngine_VI::Attach() {
 	return CreateHook( m_tick, &OnTick ) && CreateHook( m_sweep, &OnSweep ) && ApplyHooks();
 }
 
-namespace {
-
-	// The entity a grid item belongs to when its entity type byte is the wanted one; null otherwise or when the item
-	// cannot be read.
-	uint8_t * EntityOfGridItem( const uint8_t * item, ptrdiff_t entityOffset, uint8_t wantedType ) {
-
-		__try {
-			auto entity = reinterpret_cast<uint8_t *>( *reinterpret_cast<const uintptr_t *>( item - entityOffset ) & ~uintptr_t( 0xF ) );
-			return entity != nullptr && entity[0x30] == wantedType ? entity : nullptr;
-		} __except ( EXCEPTION_EXECUTE_HANDLER ) {
-			return nullptr;
-		}
-	}
-}
-
 bool ScriptEngine_VI::IsEntity( uint8_t * object ) const {
 
 	const uint32_t EntityClassHash = 0xB1389614;
@@ -249,39 +233,18 @@ bool ScriptEngine_VI::IsEntity( uint8_t * object ) const {
 	}
 }
 
-// Every entity of the kind in the vehicle and ped grids, found by a query around the map origin that covers the map.
 void ScriptEngine_VI::VisitEntities( EntityKind kind, bool ( *visit )( uint8_t * entity, void * context ), void * context ) {
 
-	const uint8_t typeOfKind[] = { 2, 3, 4, 0 };
-	const uint8_t wanted = typeOfKind[static_cast<int>( kind )];
-	if ( wanted == 0 || m_queryGrid == nullptr ) {
+	const fwSlotPool * pool = m_pools.Get( kind );
+	if ( pool == nullptr ) {
 		return;
 	}
 
-	// The query sorts at most 1600 grid items in its stack scratch, so this covers a whole grid.
-	const int MaxHits = 2048;
-	static GridHit hits[MaxHits];
-	alignas( 16 ) const float origin[4] = {};
+	for ( uint32_t i = 0; i < pool->m_capacity; i++ ) {
 
-	struct GridSource {
-		void **		grid;
-		ptrdiff_t	entityOffset;
-	};
-
-	for ( const GridSource & source : { GridSource{ m_vehicleGrid, 0x6F4 }, GridSource{ m_pedGrid, 0x20 } } ) {
-
-		void ** grid = source.grid;
-		if ( grid == nullptr || *grid == nullptr ) {
-			continue;
-		}
-
-		const int found = m_queryGrid( *grid, origin, 1.0e6f, hits, MaxHits, 0 );
-		for ( int i = 0; i < found; i++ ) {
-
-			uint8_t * entity = EntityOfGridItem( hits[i].item, source.entityOffset, wanted );
-			if ( entity != nullptr && IsEntity( entity ) && !visit( entity, context ) ) {
-				return;
-			}
+		uint8_t * entity = pool->GetAt( i );
+		if ( entity != nullptr && IsEntity( entity ) && !visit( entity, context ) ) {
+			return;
 		}
 	}
 }
@@ -321,11 +284,44 @@ uint8_t * ScriptEngine_VI::ResolveEntity( const EntityReference & reference ) {
 
 EntityReference ScriptEngine_VI::ReferenceFor( uint8_t * entity ) {
 
-	EntityReference reference = {};
-	if ( m_referenceFor != nullptr && entity != nullptr ) {
-		m_referenceFor( entity, &reference );
+	if ( m_referenceFor == nullptr || m_resolveReference == nullptr || entity == nullptr ) {
+		return {};
 	}
-	return reference;
+
+	const EntityKind kind = entity[0x30] == ScriptHandle::TypeObject ? EntityKind::Object : EntityKind::Vehicle;
+	if ( SpareReferences( kind ) == 0 && m_findComponent( m_componentsOf( entity ), *m_referenceClass ) == nullptr ) {
+		return {};
+	}
+
+	// An entity whose reference does not lead back to it does not exist to the natives either.
+	EntityReference reference = {};
+	m_referenceFor( entity, &reference );
+	return m_resolveReference( &reference ) == entity ? reference : EntityReference {};
+}
+
+// An eighth of the pool stays for the title. The objects alone outnumber the pool, so they stop at half of it.
+uint32_t ScriptEngine_VI::SpareReferences( EntityKind kind ) const {
+
+	const fwSlotPool * pool = m_referencePool != nullptr ? *m_referencePool : nullptr;
+	if ( pool == nullptr ) {
+		return 0;
+	}
+
+	const uint32_t limit = kind == EntityKind::Object ? pool->m_capacity / 2 : pool->m_capacity - pool->m_capacity / 8;
+	const uint32_t live = pool->m_liveCount;
+	return live < limit ? limit - live : 0;
+}
+
+// The fourth lane of an entity's translation holds the x and y tile numbers the first two are relative to.
+EntityPosition ScriptEngine_VI::PositionOf( const uint8_t * entity ) const {
+
+	const float TileSize = 32.0f;
+
+	float local[3];
+	int16_t tile[2];
+	memcpy( local, entity + 0x70, sizeof( local ) );
+	memcpy( tile, entity + 0x7C, sizeof( tile ) );
+	return { local[0] + tile[0] * TileSize, local[1] + tile[1] * TileSize, local[2] };
 }
 
 // Posts on the HUD's ticker channel as the game's own systems do; a non-positive duration takes the game's

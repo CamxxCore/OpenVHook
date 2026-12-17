@@ -46,6 +46,7 @@ private:
 		GroundZ,			// GET_GROUND_Z_FOR_3D_COORD: the ground height of GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD
 		RandomInt,			// GET_RANDOM_INT_IN_RANGE: no counterpart, drawn here
 		RandomFloat,		// GET_RANDOM_FLOAT_IN_RANGE: no counterpart, drawn here
+		SetPlayerModel,		// SET_PLAYER_MODEL: the player moved to a new ped of the model
 	};
 
 	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle };
@@ -73,6 +74,15 @@ private:
 	// Finds the natives the composite calls; false when the build lacks one.
 	bool					BindComposite( Composite composite );
 	uint64_t *				InvokeCreation( bool vehicle, NativeContext & context );
+
+	bool					CanSetPlayerModel() const;
+	uint64_t *				InvokeSetPlayerModel( NativeContext & context );
+
+	// Deletes a ped that stopped being the player, or hides it when the game refuses to.
+	void					RetirePed( EntityReference ped );
+
+	// Takes a hidden ped of the model off the list and shows it again; the null reference when there is none.
+	EntityReference			RestorePed( uint64_t model );
 
 	uint64_t				SubstituteModel( bool vehicle, uint64_t model );
 
@@ -115,6 +125,9 @@ private:
 	std::vector<EntityReference>					m_references;
 	std::map<std::pair<uint64_t, uint64_t>, int>	m_handles;
 	std::unordered_map<uint32_t, uint64_t>			m_wideHashes;
+
+	// Peds the game never deletes, such as the story's own characters, hidden while the player uses another model.
+	std::vector<EntityReference>					m_hiddenPeds;
 
 	// The models already reported as replaced.
 	std::unordered_set<uint64_t>					m_substitutedModels;

@@ -38,21 +38,16 @@ private:
 	int(*m_AddressToEntity)(int64_t) = nullptr;
 };
 
-// Grand Theft Auto VI slot pools, located by the pool-name hash their initialiser passes to
-// fwConfigManager::GetSizeOfPool. The title has no pickup pool of its own.
+// Grand Theft Auto VI's entity pools, in the table the title indexes with the type code of an entity index. The title has
+// no pickup pool of its own.
 class SlotPools
 {
 public:
 	bool		Initialize();
 
-	uint8_t *	FindObject(int32_t handle) const;
-	int			CollectHandles(EntityKind kind, int * handles, int maxHandles) const;
+	// Null for a kind without a pool and before the title has made its pools.
+	const rage::six::fwSlotPool *	Get(EntityKind kind) const;
 
 private:
-	const rage::six::fwSlotPool * Get(EntityKind kind) const {
-		rage::six::fwSlotPool ** slot = kind < EntityKind::Pickup ? m_pSlotPools[static_cast<int>(kind)] : nullptr;
-		return slot ? *slot : nullptr;
-	}
-
-	rage::six::fwSlotPool **	m_pSlotPools[static_cast<int>(EntityKind::Pickup)] = {};
+	rage::six::fwSlotPool **	m_table = nullptr;
 };

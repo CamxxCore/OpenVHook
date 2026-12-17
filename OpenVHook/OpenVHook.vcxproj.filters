@@ -60,6 +60,9 @@
     <ClCompile Include="Compat\NativeMappings.cpp">
       <Filter>Compat</Filter>
     </ClCompile>
+    <ClCompile Include="Compat\PlayerModel.cpp">
+      <Filter>Compat</Filter>
+    </ClCompile>
     <ClCompile Include="Compat\VCompat.cpp">
       <Filter>Compat</Filter>
     </ClCompile>

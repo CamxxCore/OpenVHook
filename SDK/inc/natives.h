@@ -9888,6 +9888,7 @@ namespace STREAMING {
 	static BOOL IS_MODEL_IN_CDIMAGE( Hash model ) { return invoke<BOOL>( 0x35B9E0803292B641, model ); } // 0x35B9E0803292B641 0x1094782F
 	static BOOL IS_MODEL_VALID( Hash model ) { return invoke<BOOL>( 0xC0296A2EDF545E92, model ); } // 0xC0296A2EDF545E92 0xAF8F8E9D
 	static BOOL IS_MODEL_A_VEHICLE( Hash model ) { return invoke<BOOL>( 0x19AAC8F07BFEC53E, model ); } // 0x19AAC8F07BFEC53E 0xFFFC85D4
+	static BOOL IS_MODEL_A_PED( Hash model ) { return invoke<BOOL>( 0x75816577FEA6DAD5, model ); } // 0x75816577FEA6DAD5
 	static void REQUEST_COLLISION_AT_COORD( float x, float y, float z ) { invoke<Void>( 0x07503F7948F491A7, x, y, z ); } // 0x07503F7948F491A7 0xCD9805E7
 	static void REQUEST_COLLISION_FOR_MODEL( Hash model ) { invoke<Void>( 0x923CB32A3B874FCB, model ); } // 0x923CB32A3B874FCB 0x3930C042
 	static BOOL HAS_COLLISION_FOR_MODEL_LOADED( Hash model ) { return invoke<BOOL>( 0x22CCA434E368F03A, model ); } // 0x22CCA434E368F03A 0x41A094F8

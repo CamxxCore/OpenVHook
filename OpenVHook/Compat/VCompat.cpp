@@ -77,6 +77,7 @@ VScriptCompat::Composite VScriptCompat::FindComposite( uint64_t hash ) {
 		{ 0xC906A7DAB05C8D2B, Composite::GroundZ },
 		{ 0xD53343AA4FB7DD28, Composite::RandomInt },
 		{ 0x313CE5879CEB6FCD, Composite::RandomFloat },
+		{ 0x00A1CADD00108836, Composite::SetPlayerModel },
 	};
 
 	const CompositeNative * found = FindInRow( hash, []( uint64_t candidate ) -> const CompositeNative * {
@@ -136,6 +137,9 @@ bool VScriptCompat::BindComposite( Composite composite ) {
 		case Composite::RandomInt:
 		case Composite::RandomFloat:
 			return true;
+
+		case Composite::SetPlayerModel:
+			return CanSetPlayerModel();
 
 		default:
 			break;
@@ -229,28 +233,39 @@ int VScriptCompat::FindHandle( uint8_t * entity ) {
 
 int VScriptCompat::GetEntities( EntityKind kind, int * handles, int maxHandles ) {
 
-	struct Collect {
-		VScriptCompat *	compat;
-		int *			handles;
-		int				max;
-		int				count;
-	} collect = { this, handles, maxHandles, 0 };
-
 	if ( m_runtime == nullptr || maxHandles <= 0 ) {
 		return 0;
 	}
 
+	std::vector<uint8_t *> entities;
 	m_runtime->VisitEntities( kind, []( uint8_t * entity, void * context ) {
+		static_cast<std::vector<uint8_t *> *>( context )->push_back( entity );
+		return true;
+	}, &entities );
 
-		Collect & collect = *static_cast<Collect *>( context );
-		const int handle = collect.compat->FindHandle( entity );
-		if ( handle != 0 && std::find( collect.handles, collect.handles + collect.count, handle ) == collect.handles + collect.count ) {
-			collect.handles[collect.count++] = handle;
+	// Every handle takes one of the title's references, so the nearest entities come first when not all can have one.
+	const uint8_t * player = entities.size() > m_runtime->SpareReferences( kind ) ? m_runtime->ResolveEntity( GetPlayerPed( 0 ) ) : nullptr;
+	if ( player != nullptr ) {
+		const EntityPosition center = m_runtime->PositionOf( player );
+		const auto distance = [&]( const uint8_t * entity ) {
+			const EntityPosition position = m_runtime->PositionOf( entity );
+			const float x = position.x - center.x, y = position.y - center.y, z = position.z - center.z;
+			return x * x + y * y + z * z;
+		};
+		std::ranges::sort( entities, {}, distance );
+	}
+
+	int count = 0;
+	for ( uint8_t * entity : entities ) {
+		if ( count == maxHandles ) {
+			break;
 		}
-		return collect.count < collect.max;
-	}, &collect );
-
-	return collect.count;
+		const int handle = FindHandle( entity );
+		if ( handle != 0 ) {
+			handles[count++] = handle;
+		}
+	}
+	return count;
 }
 
 int VScriptCompat::GetHandle( const EntityReference & reference ) {

@@ -180,6 +180,8 @@ struct StubRuntime final : TitleRuntimeVI {
 	ScriptFunctions &	Functions() override { return functions; }
 	uint8_t *			ResolveEntity( const rage::six::EntityReference & ) override { return nullptr; }
 	rage::six::EntityReference ReferenceFor( uint8_t * ) override { return {}; }
+	uint32_t			SpareReferences( EntityKind ) const override { return 0; }
+	EntityPosition		PositionOf( const uint8_t * ) const override { return {}; }
 	void				VisitEntities( EntityKind, bool ( * )( uint8_t *, void * ), void * ) override {}
 	ScriptHostTask *	CurrentTask( rage::six::ActiveThreadHolder *& ) override { return nullptr; }
 };
