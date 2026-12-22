@@ -341,8 +341,7 @@ static const float kMenuX = 0.03f, kMenuY = 0.10f;
 
 static void DrawPanel( int texture, int height, float y ) {
 
-	const float sizeY = height / ( 2.0f * 1080.0f );
-	drawTexture( texture, 0, 1, 120, sizeY, sizeY, 0.0f, 0.0f, kMenuX, y, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f );
+	drawTexture( texture, 0, 1, 120, kPanelWidth / 1920.0f, height / 1080.0f, 0.0f, 0.0f, kMenuX, y, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f );
 }
 
 static void OnPresent( void * ) {

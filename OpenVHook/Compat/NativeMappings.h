@@ -26,6 +26,7 @@ enum class ArgumentKind : uint8_t {
 	CombatFlag,		// V behaviour flag index to its VI index
 	CombatFloat,	// V combat float index to its VI index
 	LocalPlayerPed,	// no script argument: the two slots of the local player's ped reference
+	Constant,		// no script argument: one slot holding g_nativeMappingConstants[index]
 };
 
 enum class ResultKind : uint8_t {
@@ -53,6 +54,9 @@ struct NativeMapping {
 extern const NativeMapping	g_nativeMappings[];
 extern const int			g_nativeMappingCount;
 extern const uint16_t		g_nativeMappingSteps[];
+
+// The values a hand-written pair passes where the script has no argument.
+extern const uint32_t		g_nativeMappingConstants[];
 
 // joaat of each Grand Theft Auto V input name in lower case, by control index; Grand Theft Auto VI names its actions
 // the same way.

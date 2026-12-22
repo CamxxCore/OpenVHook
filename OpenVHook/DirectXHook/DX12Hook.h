@@ -32,6 +32,9 @@ public:
 	void DrawTexture( int id, int index, int level, int time, float sizeX, float sizeY, float centerX, float centerY,
 		float posX, float posY, float rotation, float screenHeightScaleFactor, float r, float g, float b, float a ) override;
 
+	void SubmitQuads( std::vector<OverlayQuad> quads ) override;
+	bool GetScreenSize( UINT & width, UINT & height ) const override;
+
 	void OnPresent( IDXGISwapChain * swapChain );
 	void OnExecuteCommandLists( ID3D12CommandQueue * queue );
 	void OnResizeBuffers( IDXGISwapChain * swapChain );
@@ -104,13 +107,15 @@ private:
 	HANDLE								m_fenceEvent = NULL;
 	UINT64								m_fenceValue = 0;
 	std::vector<Frame>					m_frames;
-	UINT								m_width = 0;
-	UINT								m_height = 0;
+	std::atomic<UINT>					m_width = 0;
+	std::atomic<UINT>					m_height = 0;
 
 	std::mutex								m_textureLock;
 	std::vector<Sprite>						m_pendingTextures;
 	std::vector<Sprite>						m_sprites;
 	int										m_nextTextureId = 0;
+	std::vector<OverlayQuad>				m_quads;
+	ULONGLONG								m_quadsTime = 0;
 };
 
 extern DX12Hook g_dx12Hook;

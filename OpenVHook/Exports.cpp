@@ -177,6 +177,16 @@ extern "C" OPENVHOOK_API void OpenVHook_SetThreadWait( void ( *wait )( uint32_t 
 	ScriptManager::SetThreadWait( wait );
 }
 
+extern "C" OPENVHOOK_API BOOL OpenVHook_GetEntityReference( int handle, uint64_t * reference ) {
+
+	return reference != nullptr && ScriptEngine::Get().GetEntityReference( handle, reference );
+}
+
+extern "C" OPENVHOOK_API int OpenVHook_GetEntityHandle( const uint64_t * reference ) {
+
+	return reference != nullptr ? ScriptEngine::Get().GetEntityHandle( reference ) : 0;
+}
+
 extern "C" OPENVHOOK_API BOOL OpenVHook_GetGameInfo( OpenVHookGameInfo * info ) {
 
 	using namespace Utility;

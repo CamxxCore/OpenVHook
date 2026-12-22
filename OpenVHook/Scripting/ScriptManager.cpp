@@ -1,5 +1,6 @@
 #include "ScriptManager.h"
 #include "ScriptEngine.h"
+#include "ScriptExtension.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\General.h"
 #include "..\Utility\Game.h"
@@ -43,9 +44,17 @@ void Script::Reset() {
 	m_sleepingForever = false;
 }
 
+const Script * Script::Current() {
+
+	return g_currentScript;
+}
+
 void Script::Tick() {
 
+	ScriptExtension * const extension = ScriptExtension::Installed();
+
 	if ( m_sleepingForever || NowMilliseconds() < m_wakeTime ) {
+		if ( extension ) extension->OnScriptTicked( this, false );
 		return;
 	}
 
@@ -60,6 +69,8 @@ void Script::Tick() {
 		g_currentScript = this;
 		SwitchToFiber( m_fiber );
 		g_currentScript = nullptr;
+
+		if ( extension ) extension->OnScriptTicked( this, true );
 	}
 
 	else if (ScriptEngine::Get().IsPlaying()) {

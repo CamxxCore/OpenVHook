@@ -25,6 +25,9 @@ public:
 
 	void Tick();
 	void Reset();
+
+	// The script whose fiber is running on this thread; null outside one.
+	static const Script *	Current();
 	bool Finished() const { return m_sleepingForever; }
 
 	void Yield( uint32_t time );

@@ -67,12 +67,13 @@ bool CompileSpriteShaders( ID3DBlob ** vertexShader, ID3DBlob ** pixelShader ) {
 	return true;
 }
 
-// The texture keeps its aspect: one uniform scale, taken from the axis on which the screen is larger relative to the texture.
+// sizeX is the sprite's width as a part of the screen's. sizeY times heightScale is its height as a part of the screen's:
+// a caller passes the screen's aspect ratio as heightScale, so equal sizes give a square.
 void BuildSpriteQuad( const SpritePlacement & placement, float screenWidth, float screenHeight, float textureWidth, float textureHeight,
 	SpriteVertex * out ) {
 
-	const float ratioX = screenWidth / textureWidth, ratioY = screenHeight / textureHeight;
-	const float scale = ratioX > ratioY ? ratioX * placement.sizeX * 2.0f : ( ratioY > ratioX ? ratioY * placement.sizeY * 2.0f : 1.0f );
+	const float scaleX = placement.sizeX * screenWidth / textureWidth;
+	const float scaleY = placement.sizeY * placement.heightScale * screenHeight / textureHeight;
 	const float angle = placement.rotation * 2.0f * 3.14159265f;
 	const float c = std::cos( angle ), s = std::sin( angle );
 	const float originX = placement.centerX * textureWidth, originY = placement.centerY * textureHeight;
@@ -81,13 +82,32 @@ void BuildSpriteQuad( const SpritePlacement & placement, float screenWidth, floa
 	const float corners[4][4] = { { 0, 0, 0, 0 }, { textureWidth, 0, 1, 0 }, { 0, textureHeight, 0, 1 }, { textureWidth, textureHeight, 1, 1 } };
 	SpriteVertex quad[4];
 	for ( int i = 0; i < 4; i++ ) {
-		const float lx = ( corners[i][0] - originX ) * scale;
-		const float ly = ( corners[i][1] - originY ) * scale;
+		const float lx = ( corners[i][0] - originX ) * scaleX;
+		const float ly = ( corners[i][1] - originY ) * scaleY;
 		quad[i] = { px + lx * c - ly * s, py + lx * s + ly * c, corners[i][2], corners[i][3], placement.r, placement.g, placement.b, placement.a };
 	}
 
 	out[0] = quad[0]; out[1] = quad[1]; out[2] = quad[2];
 	out[3] = quad[2]; out[4] = quad[1]; out[5] = quad[3];
+}
+
+void BuildOverlayQuad( const OverlayQuad & quad, float screenWidth, float screenHeight, SpriteVertex * out ) {
+
+	const float left = quad.left * screenWidth, right = quad.right * screenWidth;
+	const float top = quad.top * screenHeight, bottom = quad.bottom * screenHeight;
+	const float centerX = ( left + right ) * 0.5f, centerY = ( top + bottom ) * 0.5f;
+	const float c = std::cos( quad.rotation ), s = std::sin( quad.rotation );
+
+	const float corners[4][4] = { { left, top, quad.u0, quad.v0 }, { right, top, quad.u1, quad.v0 }, { left, bottom, quad.u0, quad.v1 },
+		{ right, bottom, quad.u1, quad.v1 } };
+	SpriteVertex vertices[4];
+	for ( int i = 0; i < 4; i++ ) {
+		const float lx = corners[i][0] - centerX, ly = corners[i][1] - centerY;
+		vertices[i] = { centerX + lx * c - ly * s, centerY + lx * s + ly * c, corners[i][2], corners[i][3], quad.r, quad.g, quad.b, quad.a };
+	}
+
+	out[0] = vertices[0]; out[1] = vertices[1]; out[2] = vertices[2];
+	out[3] = vertices[2]; out[4] = vertices[1]; out[5] = vertices[3];
 }
 
 void BuildSpriteProjection( float screenWidth, float screenHeight, float projection[4][4] ) {

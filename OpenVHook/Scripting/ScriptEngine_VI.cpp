@@ -36,6 +36,8 @@ protected:
 	bool						Attach() override;
 	uint8_t *					FindEntity( int handle ) override;
 	int							FindHandle( uint8_t * address ) override;
+	bool						GetEntityReference( int handle, uint64_t * reference ) override;
+	int							GetEntityHandle( const uint64_t * reference ) override;
 	uint32_t					NativeLockDepth() const override;
 	void						ReleaseNativeLock( uint32_t depth ) override;
 	bool						ShowNotification( const char * text, float seconds ) override;
@@ -340,6 +342,25 @@ uint8_t * ScriptEngine_VI::FindEntity( int handle ) {
 int ScriptEngine_VI::FindHandle( uint8_t * address ) {
 
 	return m_extension != nullptr ? m_extension->FindHandle( address ) : 0;
+}
+
+bool ScriptEngine_VI::GetEntityReference( int handle, uint64_t * reference ) {
+
+	uint8_t * const entity = FindEntity( handle );
+	if ( entity == nullptr ) {
+		return false;
+	}
+
+	const EntityReference found = ReferenceFor( entity );
+	reference[0] = found.lo;
+	reference[1] = found.hi;
+	return found.lo != 0 || found.hi != 0;
+}
+
+int ScriptEngine_VI::GetEntityHandle( const uint64_t * reference ) {
+
+	uint8_t * const entity = ResolveEntity( EntityReference{ reference[0], reference[1] } );
+	return entity != nullptr ? FindHandle( entity ) : 0;
 }
 
 uint8_t * ScriptEngine_VI::ResolveEntity( const EntityReference & reference ) {

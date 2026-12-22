@@ -70,6 +70,14 @@ protected:
 	virtual uint8_t *		FindEntity( int handle ) = 0;
 	virtual int				FindHandle( uint8_t * address ) = 0;
 
+public:
+
+	// The title's own two-slot reference for a script handle, and back; false and 0 where the title has none.
+	virtual bool			GetEntityReference( int handle, uint64_t * reference ) { return false; }
+	virtual int				GetEntityHandle( const uint64_t * reference ) { return 0; }
+
+protected:
+
 	// How deep the calling thread holds the title's native lock; 0 when it holds none or the title has none.
 	virtual uint32_t		NativeLockDepth() const { return 0; }
 

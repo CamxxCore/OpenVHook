@@ -41,3 +41,9 @@ extern "C" OPENVHOOK_API BOOL OpenVHook_GetGameInfo( OpenVHookGameInfo * info );
 // game to advance calls the function on such a thread; it returns on that thread once the game ran for at least the
 // given milliseconds. Null removes it.
 extern "C" OPENVHOOK_API void OpenVHook_SetThreadWait( void ( *wait )( uint32_t milliseconds ) );
+
+// Grand Theft Auto VI names an entity by a two-slot reference; a script built for Grand Theft Auto V holds an int
+// handle for it. These convert between the two, for a plugin that calls natives of both games. FALSE and 0 for an
+// entity that is gone, and on Grand Theft Auto V.
+extern "C" OPENVHOOK_API BOOL OpenVHook_GetEntityReference( int handle, uint64_t * reference );
+extern "C" OPENVHOOK_API int OpenVHook_GetEntityHandle( const uint64_t * reference );

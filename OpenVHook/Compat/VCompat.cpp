@@ -1,9 +1,11 @@
 #include "VCompat.h"
+#include "ModelKeys.h"
 #include "VehicleSearch.h"
 #include "..\Utility\Log.h"
 #include "..\Utility\Pattern.h"
 
 #include <algorithm>
+#include <optional>
 
 using namespace Utility;
 using namespace rage::six;
@@ -163,7 +165,15 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 
 	Native native = {};
 
-	if ( m_runtime->Functions().IsBound() && IsNative( hash, CreatePedV ) ) {
+	const ScreenDraw::Native screen = FindInRow( hash, []( uint64_t candidate ) {
+		const ScreenDraw::Native found = ScreenDraw::Find( candidate );
+		return found != ScreenDraw::Native::None ? std::optional( found ) : std::nullopt;
+	} ).value_or( ScreenDraw::Native::None );
+
+	if ( screen != ScreenDraw::Native::None ) {
+		native.kind = Kind::Screen;
+		native.screen = screen;
+	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreatePedV ) ) {
 		native.kind = Kind::CreatePed;
 	} else if ( m_runtime->Functions().IsBound() && IsNative( hash, CreateVehicleV ) ) {
 		native.kind = Kind::CreateVehicle;
@@ -194,6 +204,17 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 		native.composite = composite;
 	} else {
 		const NativeMapping * mapping = FindMapping( hash );
+		const FixedAnswers::Answer fixed = mapping != nullptr ? FixedAnswers::Answer::None : FindInRow( hash, []( uint64_t candidate ) {
+			const FixedAnswers::Answer found = FixedAnswers::Find( candidate );
+			return found != FixedAnswers::Answer::None ? std::optional( found ) : std::nullopt;
+		} ).value_or( FixedAnswers::Answer::None );
+
+		if ( fixed != FixedAnswers::Answer::None ) {
+			native.kind = Kind::Fixed;
+			native.fixed = fixed;
+			return &m_natives.insert_or_assign( hash, native ).first->second;
+		}
+
 		if ( mapping == nullptr ) {
 			LOG_WARNING( "Native %llX is not in this build and maps to no native of it; calls return zero", hash );
 			return nullptr;
@@ -224,10 +245,22 @@ uint64_t * VScriptCompat::Invoke( const void * resolved, NativeContext & context
 		case Kind::CreatePed:		return InvokeCreation( EntityKind::Ped, context );
 		case Kind::CreateVehicle:	return InvokeCreation( EntityKind::Vehicle, context );
 		case Kind::CreateObject:	return InvokeCreation( EntityKind::Object, context );
+		case Kind::Screen:			return m_screen.Invoke( native.screen, context );
+		case Kind::Fixed:			return FixedAnswers::Invoke( native.fixed, context );
 	}
 
 	context.ClearResult();
 	return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
+}
+
+void VScriptCompat::OnScriptTicked( const void * script, bool ran ) {
+
+	if ( m_runtime != nullptr ) {
+		m_screen.EndTick( script, ran );
+		if ( ran ) {
+			m_devices.EndTick( script );
+		}
+	}
 }
 
 uint8_t * VScriptCompat::FindEntity( int handle ) {
@@ -304,6 +337,10 @@ EntityReference VScriptCompat::GetReference( int handle ) const {
 
 uint32_t VScriptCompat::NarrowHash( uint64_t hash ) {
 
+	if ( const uint32_t nameHash = ModelKeys::FindNameHash( hash ) ) {
+		return nameHash;
+	}
+
 	const uint32_t narrow = static_cast<uint32_t>( hash );
 	if ( hash >> 32 ) {
 		m_wideHashes[narrow] = hash;
@@ -314,5 +351,10 @@ uint32_t VScriptCompat::NarrowHash( uint64_t hash ) {
 uint64_t VScriptCompat::WidenHash( uint32_t hash ) const {
 
 	auto known = m_wideHashes.find( hash );
-	return known != m_wideHashes.end() ? known->second : hash;
+	if ( known != m_wideHashes.end() ) {
+		return known->second;
+	}
+
+	const uint64_t modelKey = ModelKeys::FindKey( hash );
+	return modelKey != 0 ? modelKey : hash;
 }

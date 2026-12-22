@@ -20,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NATIVES = ROOT / "SDK" / "inc" / "natives.h"
 ALIASES = ROOT / "tools" / "NativeMappingAliases.json"
+EXTRA_V = ROOT / "tools" / "NativeMappingExtraV.h"
+RECIPES = ROOT / "tools" / "NativeMappingRecipes.json"
 CONVERGENCE = ROOT / "docs" / "gta6-port" / "sdk-convergence.json"
 HANDLERS = ROOT / "docs" / "gta6-port" / "research" / "native-naming" / "inputs" / "gta6-native-hashes.json"
 HASH_MAP = ROOT / "OpenVHook" / "Scripting" / "NativeRevisions.cpp"
@@ -33,6 +35,9 @@ MAX_REFERENCES = 8
 SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, LOW_HALF, HIGH_HALF, CONTROL, THOUSANDTH, NAME_HASH, RADIANS, RADIANS_VECTOR, REF_HEADING, TASK_HEADING = range(18)
 COMBAT_FLAG, COMBAT_FLOAT = 18, 19
 LOCAL_PLAYER_PED = 20
+CONSTANT = 21
+RECIPE_STEPS = {"slot": SLOT, "entity": ENTITY, "vector": VECTOR, "hash": HASH, "name": NAME_HASH, "radians": RADIANS,
+                "radvec": RADIANS_VECTOR, "playerped": PLAYER_PED}
 
 # VI takes a ped where V acts on the local player; the first VI slot of each is the ped.
 LOCAL_PLAYER_PED_ARGUMENTS = {"CREATE_MOBILE_PHONE": 0, "DESTROY_MOBILE_PHONE": 0, "IS_INTERIOR_SCENE": 0}
@@ -81,6 +86,7 @@ HEADING_RESULTS = {"GET_ENTITY_HEADING", "GET_HEADING_FROM_VECTOR_2D"}
 # and VI has no palette index, so the pair is left unmapped.
 UNMAPPABLE = {
     "GET_VEHICLE_COLOURS": "VI has paint vectors, no V palette index",
+    "SET_AMMO_IN_CLIP": "VI's native of that name crashes the game",
     "GET_PLAYER_RADIO_STATION_GENRE": "V returns the genre enum; VI returns the station name hash",
 }
 
@@ -174,7 +180,8 @@ def match_step(v_type, vi_type):
     if v_type.endswith("*"):
         pointee = v_type[:-1]
         if pointee == "char":
-            if vi_type in ("Hash", "Hash32"):
+            # VI takes the hash of a name wherever V took the name; its declarations type many of them int.
+            if vi_type in ("Hash", "Hash32", "int"):
                 return NAME_HASH, False
             return (SLOT, vi_type == "char*") if vi_type in ("char*", "Any", "Any*", "void*") else None
         if not pointer_vi:
@@ -411,6 +418,9 @@ def main():
 
     vi_text, v_text = NATIVES.read_text(encoding="ascii").split("\n#else\n", 1)
     v_natives, vi_natives = parse(v_text), parse(vi_text)
+    # Later V natives the SDK list lacks, written by tools/ImportVNatives.py.
+    if EXTRA_V.exists():
+        v_natives += parse(EXTRA_V.read_text(encoding="ascii"))
     vi_by_name = {n["name"]: n for n in vi_natives}
     # A leading underscore marks a name the SDK guessed, which proves nothing about the native's hash.
     vi_by_name_hash = {joaat(n["name"]): n for n in vi_natives if not n["name"].startswith("_")}
@@ -424,6 +434,13 @@ def main():
     revisions = [[int(h, 16) for h in re.findall(r"0x[0-9A-Fa-f]+", row)]
                  for row in re.findall(r"\{([^{}]*)\}", HASH_MAP.read_text(encoding="ascii"))]
     hash_map = {h for row in revisions for h in row} - {0}
+
+    # An alias keyed by a V hash ("0x...") names the native under any of its revisions, whatever the SDK calls it.
+    renames_by_hash = {}
+    for key, name in renames.items():
+        if key.startswith("0x"):
+            for h in next((row for row in revisions if int(key, 16) in row), [int(key, 16)]):
+                renames_by_hash[h] = name
 
     # A native both titles have keeps its hash: the VI one is a V revision, halves swapped and bits inverted.
     vi_by_hash = {n["hash"]: n for n in vi_natives}
@@ -447,7 +464,8 @@ def main():
             report.append((native["name"], "unmapped", UNMAPPABLE[native["name"]]))
             continue
         target = (vi_by_v_hash.get(native["hash"]) or vi_by_name_hash.get(native["name_hash"])
-                  or vi_by_name.get(native["name"]) or vi_by_name.get(renames.get(native["name"], "")))
+                  or vi_by_name.get(native["name"]) or vi_by_name.get(renames.get(native["name"], ""))
+                  or vi_by_name.get(renames_by_hash.get(native["hash"], "")))
         if target is UNDECLARED:
             classes["unmapped: the VI native is not declared in the SDK"] += 1
             report.append((native["name"], "unmapped", "the VI native is not declared in the SDK"))
@@ -544,6 +562,37 @@ def main():
 
         entries.append((native["hash"], target["hash"], steps, result, native["name"]))
 
+    # A recipe is a pair written by hand for a native whose VI counterpart takes values the script never passes:
+    # each step is "<kind>:<V argument slot>", "localped", or a constant (an int, a hex string or a float "1.0f").
+    constants = []
+    if RECIPES.exists():
+        import struct
+        for recipe in json.loads(RECIPES.read_text(encoding="ascii")):
+            hash_v = int(recipe["v"], 16)
+            row = next((r for r in revisions if hash_v in r), [hash_v])
+            entries = [entry for entry in entries if entry[0] not in row]
+            steps = []
+            for step in recipe["steps"]:
+                if isinstance(step, str) and ":" in step:
+                    kind, index = step.split(":")
+                    steps.append((RECIPE_STEPS[kind], int(index)))
+                elif step == "localped":
+                    steps.append((LOCAL_PLAYER_PED, 0))
+                else:
+                    if isinstance(step, str) and step.endswith("f"):
+                        value = struct.unpack("<I", struct.pack("<f", float(step[:-1])))[0]
+                    else:
+                        value = (int(step, 16) if isinstance(step, str) else step) & 0xFFFFFFFF
+                    if value not in constants:
+                        constants.append(value)
+                    steps.append((CONSTANT, constants.index(value)))
+            result = RESULT_NAMES.index(recipe.get("result", "Raw"))
+            hash_vi = int(recipe["vi"], 16) if recipe["vi"].startswith("0x") else vi_by_name[recipe["vi"]]["hash"]
+            entries.append((hash_v, hash_vi, steps, result, recipe["name"]))
+            notes["written by hand (recipe)"] += 1
+        if len(constants) > 256:
+            sys.exit("more than 256 recipe constants")
+
     entries.sort()
     lines = [
         '#include "NativeMappings.h"',
@@ -563,6 +612,8 @@ def main():
         lines.append("    " + ", ".join("0x%04X" % step for step in pool[start:start + 16]) + ",")
     controls = [line.strip() for line in CONTROLS.read_text(encoding="ascii").splitlines()
                 if line.strip() and not line.startswith("#")]
+    lines += ["};", "", "const uint32_t g_nativeMappingConstants[] = {"]
+    lines += ["    " + ", ".join("0x%08X" % value for value in constants or [0]) + ","]
     lines += ["};", "", "const uint32_t g_controlActions[] = {"]
     for start in range(0, len(controls), 8):
         lines.append("    " + ", ".join("0x%08X" % joaat(CONTROL_ACTION_OVERRIDES.get(name, (name,))[0])

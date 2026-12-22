@@ -51,6 +51,9 @@ public:
 	virtual int							FindHandle( uint8_t * entity ) = 0;
 	virtual int							GetEntities( EntityKind kind, int * handles, int maxHandles ) = 0;
 
+	// After each tick of a plugin script; ran is false when the script slept through it.
+	virtual void						OnScriptTicked( const void * script, bool ran ) {}
+
 protected:
 
 	ScriptExtension() { Registered() = this; }

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "NativeMappings.h"
+#include "DeviceControls.h"
+#include "FixedAnswers.h"
+#include "ScreenDraw.h"
 #include "..\Scripting\ScriptExtension.h"
 
 #include <map>
@@ -22,6 +25,8 @@ public:
 	uint8_t *		FindEntity( int handle ) override;
 	int				FindHandle( uint8_t * entity ) override;
 	int				GetEntities( EntityKind kind, int * handles, int maxHandles ) override;
+
+	void			OnScriptTicked( const void * script, bool ran ) override;
 
 	// Null for a hash that is no Grand Theft Auto V native or has no Grand Theft Auto VI counterpart. Any revision of
 	// a native's hash finds it.
@@ -49,11 +54,13 @@ private:
 		SetPlayerModel,		// SET_PLAYER_MODEL: the player moved to a new ped of the model
 	};
 
-	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle, CreateObject };
+	enum class Kind : uint8_t { Mapped, Composite, CreatePed, CreateVehicle, CreateObject, Screen, Fixed };
 
 	struct Native {
 		Kind						kind;
 		Composite					composite = Composite::None;
+		ScreenDraw::Native			screen = ScreenDraw::Native::None;
+		FixedAnswers::Answer		fixed = FixedAnswers::Answer::None;
 		const NativeMapping *		mapping = nullptr;
 		rage::six::NativeHandlerFunction	handler = nullptr;
 	};
@@ -131,4 +138,7 @@ private:
 
 	// The models already reported as replaced.
 	std::unordered_set<uint64_t>					m_substitutedModels;
+
+	ScreenDraw										m_screen;
+	DeviceControls									m_devices;
 };

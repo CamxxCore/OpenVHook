@@ -24,7 +24,10 @@ namespace {
 	};
 
 	const UINT MaxFrames = 16;
-	const UINT FrameVertexBytes = MaxSprites * 6 * sizeof( SpriteVertex );
+	const UINT FrameVertexBytes = ( MaxSprites + MaxOverlayQuads ) * 6 * sizeof( SpriteVertex );
+
+	// A batch no script renews, because the scripts stopped or the game paused them, stops drawing after this long.
+	const ULONGLONG QuadLifetime = 1000;
 
 	typedef HRESULT( STDMETHODCALLTYPE * PresentFunction )( IDXGISwapChain *, UINT, UINT );
 	typedef HRESULT( STDMETHODCALLTYPE * Present1Function )( IDXGISwapChain1 *, UINT, UINT, const DXGI_PRESENT_PARAMETERS * );
@@ -287,7 +290,7 @@ bool DX12Hook::CreateOverlay( IDXGISwapChain * swapChain ) {
 	}
 
 	m_overlayReady = true;
-	LOG_PRINT( "DX12Hook: overlay ready on swap chain 0x%p, queue 0x%p, %ux%u", swapChain, queue, m_width, m_height );
+	LOG_PRINT( "DX12Hook: overlay ready on swap chain 0x%p, queue 0x%p, %ux%u", swapChain, queue, m_width.load(), m_height.load() );
 
 	return true;
 }
@@ -753,17 +756,21 @@ void DX12Hook::DrawOverlay() {
 
 	std::lock_guard<std::mutex> lock( m_textureLock );
 
+	const ULONGLONG now = GetTickCount64();
+	if ( !m_quads.empty() && now - m_quadsTime > QuadLifetime ) {
+		m_quads.clear();
+	}
+
 	UINT count = 0;
 	for ( auto & sprite : m_sprites ) {
 		if ( sprite.enabled ) count++;
 	}
 
-	if ( count == 0 ) {
+	if ( count == 0 && m_quads.empty() ) {
 		return;
 	}
 
 	// A sprite expires after the frame that draws it, so a long frame cannot drop it before its owner renews it.
-	const ULONGLONG now = GetTickCount64();
 	struct ExpireAfterDraw {
 		std::vector<Sprite> & sprites;
 		ULONGLONG now;
@@ -781,14 +788,47 @@ void DX12Hook::DrawOverlay() {
 	const float width = static_cast<float>( m_width );
 	const float height = static_cast<float>( m_height );
 	SpriteVertex * vertices = reinterpret_cast<SpriteVertex *>( m_vertexData + static_cast<size_t>( index ) * FrameVertexBytes );
-	std::vector<UINT> drawn;
+	struct Run {
+		UINT srvIndex, first, count;
+	};
+	std::vector<Run> runs;
+	UINT written = 0;
 
+	const auto append = [&]( UINT srvIndex ) {
+
+		if ( runs.empty() || runs.back().srvIndex != srvIndex ) {
+			runs.push_back( { srvIndex, written, 0 } );
+		}
+		runs.back().count += 6;
+		written += 6;
+	};
+
+	std::unordered_map<int, UINT> srvIndices;
+	for ( const auto & sprite : m_sprites ) {
+		srvIndices.emplace( sprite.id, sprite.srvIndex );
+	}
+
+	for ( const OverlayQuad & quad : m_quads ) {
+
+		const auto texture = srvIndices.find( quad.texture );
+		if ( texture == srvIndices.end() || written / 6 >= MaxOverlayQuads ) continue;
+
+		BuildOverlayQuad( quad, width, height, vertices + written );
+		append( texture->second );
+	}
+
+	UINT spriteCount = 0;
 	for ( auto & sprite : m_sprites ) {
 
-		if ( !sprite.enabled || drawn.size() >= MaxSprites ) continue;
+		if ( !sprite.enabled || spriteCount >= MaxSprites ) continue;
 
-		BuildSpriteQuad( sprite, width, height, static_cast<float>( sprite.width ), static_cast<float>( sprite.height ), vertices + drawn.size() * 6 );
-		drawn.push_back( sprite.srvIndex );
+		BuildSpriteQuad( sprite, width, height, static_cast<float>( sprite.width ), static_cast<float>( sprite.height ), vertices + written );
+		append( sprite.srvIndex );
+		spriteCount++;
+	}
+
+	if ( runs.empty() ) {
+		return;
 	}
 
 	frame.allocator->Reset();
@@ -821,9 +861,9 @@ void DX12Hook::DrawOverlay() {
 
 	const UINT srvSize = m_device->GetDescriptorHandleIncrementSize( D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
 	const D3D12_GPU_DESCRIPTOR_HANDLE srvStart = m_srvHeap->GetGPUDescriptorHandleForHeapStart();
-	for ( UINT i = 0; i < drawn.size(); i++ ) {
-		m_commandList->SetGraphicsRootDescriptorTable( 1, { srvStart.ptr + static_cast<UINT64>( drawn[i] ) * srvSize } );
-		m_commandList->DrawInstanced( 6, 1, i * 6, 0 );
+	for ( const Run & run : runs ) {
+		m_commandList->SetGraphicsRootDescriptorTable( 1, { srvStart.ptr + static_cast<UINT64>( run.srvIndex ) * srvSize } );
+		m_commandList->DrawInstanced( run.count, 1, run.first, 0 );
 	}
 
 	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
@@ -917,6 +957,7 @@ void DX12Hook::DrawTexture( int id, int index, int level, int time, float sizeX,
 		sprite.disableTime = GetTickCount64() + time;
 		sprite.sizeX = sizeX;
 		sprite.sizeY = sizeY;
+		sprite.heightScale = screenHeightScaleFactor > 0.0f ? screenHeightScaleFactor : 1.0f;
 		sprite.centerX = centerX;
 		sprite.centerY = centerY;
 		sprite.posX = posX;
@@ -927,4 +968,18 @@ void DX12Hook::DrawTexture( int id, int index, int level, int time, float sizeX,
 		sprite.b = b;
 		sprite.a = a;
 	}
+}
+
+void DX12Hook::SubmitQuads( std::vector<OverlayQuad> quads ) {
+
+	std::lock_guard<std::mutex> lock( m_textureLock );
+	m_quads = std::move( quads );
+	m_quadsTime = GetTickCount64();
+}
+
+bool DX12Hook::GetScreenSize( UINT & width, UINT & height ) const {
+
+	width = m_width;
+	height = m_height;
+	return width != 0 && height != 0;
 }

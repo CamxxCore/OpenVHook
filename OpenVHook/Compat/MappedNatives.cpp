@@ -1,4 +1,5 @@
 #include "Angles.h"
+#include "..\Scripting\ScriptManager.h"
 #include "CombatAttributes.h"
 #include "VCompat.h"
 #include "VehicleSearch.h"
@@ -226,6 +227,10 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 				slots[slotCount++] = argument( index ) & 0xFFFFFFFF;
 				break;
 
+			case ArgumentKind::Constant:
+				slots[slotCount++] = g_nativeMappingConstants[index];
+				break;
+
 			case ArgumentKind::HighHalf:
 				slots[slotCount - 1] |= argument( index ) << 32;
 				break;
@@ -332,10 +337,16 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 
 	std::fill_n( slots + slotCount, MaxResultSlots, 0 );
 	NativeFrame frame = { slots, slots + slotCount, slotCount, 0 };
-	VehicleSearch::Invoke( mapping.hashV, native.handler, &frame );
+
+	// A read of a disabled control that has a device binding is answered from the devices alone, so that one press is
+	// not also reported by the title's own action on another frame.
+	const bool fromDevices = controlSlot >= 0 && m_devices.Answer( mapping.hashV, control, Script::Current(), slots[slotCount] );
+	if ( !fromDevices ) {
+		VehicleSearch::Invoke( mapping.hashV, native.handler, &frame );
+	}
 
 	// A control read also asks the control's other actions, until one answers differently from an idle control.
-	if ( controlSlot >= 0 && std::ranges::find( ControlReadNatives, mapping.hashVI ) != std::end( ControlReadNatives ) ) {
+	if ( !fromDevices && controlSlot >= 0 && std::ranges::find( ControlReadNatives, mapping.hashVI ) != std::end( ControlReadNatives ) ) {
 
 		const uint64_t idle = mapping.hashVI == ControlReleasedNative ? 1 : 0;
 		const ControlAlternate * const end = g_controlAlternates + g_controlAlternateCount;
