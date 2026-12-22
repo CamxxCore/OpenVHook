@@ -36,8 +36,9 @@ SLOT, ENTITY, VECTOR, HASH, REF_ENTITY, REF_VECTOR, REF_HASH, ZERO, PLAYER_PED, 
 COMBAT_FLAG, COMBAT_FLOAT = 18, 19
 LOCAL_PLAYER_PED = 20
 CONSTANT = 21
+BITS8 = 22
 RECIPE_STEPS = {"slot": SLOT, "entity": ENTITY, "vector": VECTOR, "hash": HASH, "name": NAME_HASH, "radians": RADIANS,
-                "radvec": RADIANS_VECTOR, "playerped": PLAYER_PED}
+                "radvec": RADIANS_VECTOR, "playerped": PLAYER_PED, "bits8": BITS8}
 
 # VI takes a ped where V acts on the local player; the first VI slot of each is the ped.
 LOCAL_PLAYER_PED_ARGUMENTS = {"CREATE_MOBILE_PHONE": 0, "DESTROY_MOBILE_PHONE": 0, "IS_INTERIOR_SCENE": 0}

@@ -69,7 +69,60 @@ namespace {
 		{ 0x0145F696AAAAD2E4, N::HasTextureDict },
 	};
 
-	const wchar_t * const FontFaces[] = { L"Segoe UI", L"Segoe Script", L"Consolas", L"Arial Narrow", L"Impact" };
+	// Grand Theft Auto V's five font families, each as the faces to try in order: the game's own face where the user
+	// has it installed or in the fonts folder beside OpenVHook, then faces every Windows has.
+	struct FontFamilyFaces {
+		const wchar_t *	faces[4];
+		int				weight;
+	};
+
+	constexpr FontFamilyFaces Families[] = {
+		{ { L"Chalet London Nineteen Sixty", L"ChaletLondonNineteenSixty", L"Segoe UI", nullptr }, FW_NORMAL },
+		{ { L"SignPainter HouseScript", L"SignPainter-HouseScript", L"Brush Script MT", L"Segoe Script" }, FW_NORMAL },
+		{ { L"Consolas", nullptr, nullptr, nullptr }, FW_NORMAL },
+		{ { L"Chalet Comprime Cologne Sixty", L"ChaletComprime-CologneSixty", L"Bahnschrift Condensed", L"Arial" }, FW_NORMAL },
+		{ { L"Pricedown Bl", L"Pricedown", L"Impact", nullptr }, FW_NORMAL },
+	};
+
+	const wchar_t * g_faces[std::size( Families )] = {};
+
+	bool IsInstalled( HDC dc, const wchar_t * face ) {
+
+		LOGFONTW query = {};
+		query.lfCharSet = DEFAULT_CHARSET;
+		wcsncpy_s( query.lfFaceName, face, _TRUNCATE );
+
+		bool found = false;
+		EnumFontFamiliesExW( dc, &query, []( const LOGFONTW *, const TEXTMETRICW *, DWORD, LPARAM context ) -> int {
+			*reinterpret_cast<bool *>( context ) = true;
+			return 0;
+		}, reinterpret_cast<LPARAM>( &found ), 0 );
+		return found;
+	}
+
+	void ChooseFaces() {
+
+		const std::wstring folder = Utf8ToWide( GetOurModuleFolder() + "\\fonts\\" );
+		WIN32_FIND_DATAW file;
+		const HANDLE search = FindFirstFileW( ( folder + L"*.?tf" ).c_str(), &file );
+		if ( search != INVALID_HANDLE_VALUE ) {
+			do {
+				AddFontResourceExW( ( folder + file.cFileName ).c_str(), FR_PRIVATE, nullptr );
+			} while ( FindNextFileW( search, &file ) );
+			FindClose( search );
+		}
+
+		HDC dc = CreateCompatibleDC( nullptr );
+		for ( size_t family = 0; family < std::size( Families ); family++ ) {
+			for ( const wchar_t * face : Families[family].faces ) {
+				if ( face != nullptr && ( g_faces[family] == nullptr || !IsInstalled( dc, g_faces[family] ) ) ) {
+					g_faces[family] = face;
+				}
+			}
+			LOG_PRINT( "ScreenDraw: font family %zu is drawn with %S", family, g_faces[family] );
+		}
+		DeleteDC( dc );
+	}
 
 	int FontFamily( int font ) {
 
@@ -183,20 +236,111 @@ namespace {
 		return x >= 6 && x <= 58 && y >= 6 && y <= 58 && !( x > 12 && x < 52 && y > 12 && y < 52 );
 	}
 
-	// White shapes in place of the commonmenu textures menus draw most, which Grand Theft Auto VI does not ship.
-	std::vector<uint8_t> StandIn( const std::string & name ) {
+	struct StandInImage {
+		std::vector<uint8_t>	pixels;
+		int						width = StandInSize;
+		int						height = StandInSize;
+
+		bool empty() const { return pixels.empty(); }
+	};
+
+	// A white image whose opacity at each pixel is what the function gives for it, from 0 to 1.
+	template<typename Opacity>
+	StandInImage Shade( int width, int height, Opacity opacity ) {
+
+		StandInImage image = { std::vector<uint8_t>( static_cast<size_t>( width ) * height * 4, 255 ), width, height };
+		for ( int y = 0; y < height; y++ ) {
+			for ( int x = 0; x < width; x++ ) {
+				float sum = 0.0f;
+				for ( int s = 0; s < 4; s++ ) {
+					sum += std::clamp( static_cast<float>( opacity( x + ( s % 2 + 0.5f ) / 2.0f, y + ( s / 2 + 0.5f ) / 2.0f ) ), 0.0f, 1.0f );
+				}
+				image.pixels[( static_cast<size_t>( y ) * width + x ) * 4 + 3] = static_cast<uint8_t>( sum * 255.0f / 4.0f );
+			}
+		}
+		return image;
+	}
+
+	// The lines of a globe of the given radius about the origin: its rim, three meridians and three parallels.
+	float GlobeLines( float x, float y, float radius, float stroke ) {
+
+		const float distance = std::sqrt( x * x + y * y );
+		if ( distance > radius + stroke ) {
+			return 0.0f;
+		}
+
+		float nearest = std::abs( distance - radius );
+		for ( const float part : { 0.0f, 0.38f, 0.74f } ) {
+			const float halfWidth = radius * part;
+			const float reach = radius * radius - y * y;
+			if ( reach > 0.0f ) {
+				nearest = ( std::min )( nearest, std::abs( std::abs( x ) - halfWidth * std::sqrt( reach ) / radius ) );
+			}
+		}
+		for ( const float part : { -0.5f, 0.0f, 0.5f } ) {
+			nearest = ( std::min )( nearest, std::abs( y - radius * part ) );
+		}
+		return nearest <= stroke ? 1.0f : 0.0f;
+	}
+
+	// White shapes in place of the Grand Theft Auto V textures menus draw most, which Grand Theft Auto VI does not ship.
+	StandInImage StandIn( const std::string & dict, const std::string & name ) {
+
+		// The toggle light of a menu row: a disc with a globe's lines, drawn tinted.
+		if ( dict == "mprankbadge" ) {
+			return name != "rankglobe_21x21_colour" ? StandInImage{} : Shade( StandInSize, StandInSize, []( float x, float y ) {
+				const float dx = x - 32.0f, dy = y - 32.0f;
+				return dx * dx + dy * dy > 29.0f * 29.0f ? 0.0f : 0.78f - 0.40f * GlobeLines( dx, dy, 29.0f, 1.3f );
+			} );
+		}
+
+		// Stand-ins for the MP_MENU_GLARE movie a menu lays over its title box: a faint globe at the right of the box,
+		// and the soft light that moves along its lower edge.
+		if ( dict == "mp_menu_glare" ) {
+			if ( name == "globe" ) {
+				return Shade( 512, 128, []( float x, float y ) {
+					const float dx = x - 418.0f, dy = y - 74.0f;
+					return dx * dx + dy * dy > 104.0f * 104.0f ? 0.0f : 0.10f + 0.34f * GlobeLines( dx, dy, 104.0f, 2.2f );
+				} );
+			}
+			if ( name == "glare" ) {
+				return Shade( StandInSize, StandInSize, []( float x, float y ) {
+					const float dx = ( x - 32.0f ) / 32.0f, dy = ( y - 32.0f ) / 32.0f;
+					const float fade = 1.0f - std::sqrt( dx * dx + dy * dy );
+					return fade <= 0.0f ? 0.0f : fade * fade;
+				} );
+			}
+			return {};
+		}
+
+		if ( dict != "commonmenu" ) {
+			return {};
+		}
+
+		// The bars of a menu are brightest at the left.
+		if ( name == "gradient_nav" || name == "gradient_title" ) {
+			return Shade( StandInSize, StandInSize, []( float x, float ) { return 1.0f - 0.30f * x / StandInSize; } );
+		}
+
+		if ( name == "shop_arrows_upanddown" ) {
+			return Shade( StandInSize, StandInSize, []( float x, float y ) {
+				return SegmentDistance( x, y, 17, 27, 32, 12 ) <= 2.6f || SegmentDistance( x, y, 32, 12, 47, 27 ) <= 2.6f
+					|| SegmentDistance( x, y, 17, 37, 32, 52 ) <= 2.6f || SegmentDistance( x, y, 32, 52, 47, 37 ) <= 2.6f ? 1.0f : 0.0f;
+			} );
+		}
 
 		// The menu backdrops are black and fade towards the bottom; menus draw them tinted white.
 		if ( name == "gradient_bgd" || name == "interaction_bgd" ) {
 
-			std::vector<uint8_t> backdrop( StandInSize * StandInSize * 4, 0 );
+			StandInImage image = { std::vector<uint8_t>( StandInSize * StandInSize * 4, 0 ) };
+			std::vector<uint8_t> & backdrop = image.pixels;
 			for ( int y = 0; y < StandInSize; y++ ) {
-				const uint8_t alpha = static_cast<uint8_t>( 255 - y * 90 / ( StandInSize - 1 ) );
+				const uint8_t alpha = static_cast<uint8_t>( 160 - y * 45 / ( StandInSize - 1 ) );
 				for ( int x = 0; x < StandInSize; x++ ) {
 					backdrop[( y * StandInSize + x ) * 4 + 3] = alpha;
 				}
 			}
-			return backdrop;
+			return image;
 		}
 
 		using Shape = bool ( * )( float x, float y );
@@ -220,27 +364,13 @@ namespace {
 			shape = []( float x, float y ) {
 				return InBoxOutline( x, y ) || SegmentDistance( x, y, 20, 20, 44, 44 ) <= 3.5f || SegmentDistance( x, y, 44, 20, 20, 44 ) <= 3.5f;
 			};
-		} else if ( name == "shop_arrows_upanddown" ) {
-			shape = []( float x, float y ) { return InTriangle( x, y, 32, 4, 52, 27, 12, 27 ) || InTriangle( x, y, 12, 37, 52, 37, 32, 60 ); };
-		} else if ( name == "gradient_nav" || name == "gradient_title" ) {
-			shape = []( float, float ) { return true; };
 		}
 
 		if ( shape == nullptr ) {
 			return {};
 		}
 
-		std::vector<uint8_t> pixels( StandInSize * StandInSize * 4, 255 );
-		for ( int y = 0; y < StandInSize; y++ ) {
-			for ( int x = 0; x < StandInSize; x++ ) {
-				int covered = 0;
-				for ( int s = 0; s < 16; s++ ) {
-					covered += shape( x + ( s % 4 + 0.5f ) / 4.0f, y + ( s / 4 + 0.5f ) / 4.0f ) ? 1 : 0;
-				}
-				pixels[( y * StandInSize + x ) * 4 + 3] = static_cast<uint8_t>( covered * 255 / 16 );
-			}
-		}
-		return pixels;
+		return Shade( StandInSize, StandInSize, [shape]( float x, float y ) { return shape( x, y ) ? 1.0f : 0.0f; } );
 	}
 }
 
@@ -265,12 +395,14 @@ void ScreenDraw::BuildAtlases( std::vector<std::vector<uint8_t>> & pixels, std::
 
 	const std::vector<char32_t> codes = AtlasCodes();
 
+	ChooseFaces();
+
 	for ( int family = 0; family < FamilyCount; family++ ) {
 		for ( const int size : AtlasSizes ) {
 
 			HDC dc = CreateCompatibleDC( nullptr );
-			HFONT font = CreateFontW( -size, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
-				ANTIALIASED_QUALITY, DEFAULT_PITCH, FontFaces[family] );
+			HFONT font = CreateFontW( -size, 0, 0, 0, Families[family].weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+				ANTIALIASED_QUALITY, DEFAULT_PITCH, g_faces[family] );
 			HGDIOBJ oldFont = SelectObject( dc, font );
 
 			TEXTMETRICW metrics = {};
@@ -377,7 +509,7 @@ bool ScreenDraw::EnsureAtlases() {
 		for ( size_t i = 0; i < atlases.size(); i++ ) {
 			if ( pixels[i].empty() || atlases[i].glyphs.find( U'?' ) == atlases[i].glyphs.end() ) {
 				LOG_ERROR( "ScreenDraw: unable to draw the glyphs of %S at %d pixels; text in that font is not drawn",
-					FontFaces[i / AtlasSizes.size()], AtlasSizes[i % AtlasSizes.size()] );
+					g_faces[i / AtlasSizes.size()], AtlasSizes[i % AtlasSizes.size()] );
 				continue;
 			}
 			atlases[i].texture = overlay.CreateTexture( pixels[i].data(), AtlasWidth, heights[i], GetOurModuleHandle() );
@@ -599,7 +731,7 @@ int ScreenDraw::WhiteTexture() {
 	return m_white;
 }
 
-// A texture comes from textures\<dictionary>\<name>.png beside OpenVHook, or for commonmenu from a built-in stand-in.
+// A texture comes from textures\<dictionary>\<name>.png beside OpenVHook, or from a built-in stand-in.
 int ScreenDraw::SpriteTexture( const std::string & dict, const std::string & name ) {
 
 	const std::string key = Lower( dict ) + "/" + Lower( name );
@@ -613,11 +745,8 @@ int ScreenDraw::SpriteTexture( const std::string & dict, const std::string & nam
 	const std::string path = GetOurModuleFolder() + "\\textures\\" + dict + "\\" + name + ".png";
 	if ( GetFileAttributesW( Utf8ToWide( path ).c_str() ) != INVALID_FILE_ATTRIBUTES ) {
 		texture = overlay.CreateTexture( path.c_str(), GetOurModuleHandle() );
-	} else if ( Lower( dict ) == "commonmenu" ) {
-		const std::vector<uint8_t> pixels = StandIn( Lower( name ) );
-		if ( !pixels.empty() ) {
-			texture = overlay.CreateTexture( pixels.data(), StandInSize, StandInSize, GetOurModuleHandle() );
-		}
+	} else if ( const StandInImage image = StandIn( Lower( dict ), Lower( name ) ); !image.empty() ) {
+		texture = overlay.CreateTexture( image.pixels.data(), image.width, image.height, GetOurModuleHandle() );
 	}
 
 	if ( texture < 0 ) {
@@ -630,7 +759,8 @@ int ScreenDraw::SpriteTexture( const std::string & dict, const std::string & nam
 
 bool ScreenDraw::HasDictionary( const std::string & dict ) const {
 
-	if ( Lower( dict ) == "commonmenu" ) {
+	const std::string lower = Lower( dict );
+	if ( lower == "commonmenu" || lower == "mprankbadge" || lower == "mp_menu_glare" ) {
 		return true;
 	}
 
@@ -793,7 +923,8 @@ uint64_t * ScreenDraw::Invoke( Native native, NativeContext & context ) {
 			std::string name = SlotString( argument( 1 ) );
 			std::ranges::transform( name, name.begin(), []( unsigned char c ) { return static_cast<char>( std::tolower( c ) ); } );
 			const bool halfSize = name == "arrowleft" || name == "arrowright" || name.ends_with( "_32" );
-			const float size = StandIn( name ).empty() ? 0.0f : halfSize ? 32.0f : 64.0f;
+			const std::string dict = Lower( SlotString( argument( 0 ) ) );
+			const float size = StandIn( dict, name ).empty() ? 0.0f : dict == "mprankbadge" ? 21.0f : halfSize ? 32.0f : 64.0f;
 			results[0] = FloatSlot( size );
 			results[1] = FloatSlot( size );
 			results[2] = 0;

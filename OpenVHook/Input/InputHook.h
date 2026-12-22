@@ -39,11 +39,17 @@ namespace InputHook {
 		uint16_t	releases[256];	// and come up
 		float		cursorX;		// the cursor in the client area, 0 to 1 from the left
 		float		cursorY;		// and from the top
+		int64_t		movedX;			// mouse movement to the right since the hook attached, in the mouse's own counts
+		int64_t		movedY;			// and downwards
 		uint32_t	wheelUp;		// wheel notches away from the user since the hook attached
 		uint32_t	wheelDown;		// and towards the user
 	};
 
 	void					ReadDevices( DeviceState & state );
+
+	// Hides mouse movement from the title and its host for the next moments; a script that locks the look calls this
+	// every frame. ReadDevices still sees the movement.
+	void					LockLook();
 
 	void WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow);
 }

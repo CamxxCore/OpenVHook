@@ -48,6 +48,38 @@ Folder of the program that starts the game
     dinput8.dll
 ```
 
+### If you run the game through a harness
+A harness is a program that runs the game for you, with its own folder layout. The names differ from one harness to
+the next (and from one fork of a harness to the next), so these steps describe what to look for, not exact paths.
+
+1. **Find where the harness loads mods from.** Many have a folder for it, often called `mods`. If the harness's own
+   notes say it loads `ScriptHookV.dll`, put `ScriptHookV.dll` in that folder and leave `dinput8.dll` and
+   `xinput1_4.dll` out. If the harness has no such folder, use the launcher steps above with the program that
+   actually runs the game (it is often in a sub-folder such as `bin`, not the launcher you click).
+2. **Put your `.asi` mods beside `ScriptHookV.dll`**, or in a folder called `asi` or `plugins` inside that folder.
+3. **Put each mod's data folder where the mod looks for it.** Most mods look beside the program that runs the game,
+   which in a harness is usually not the folder `ScriptHookV.dll` is in. A mod that shows empty lists or missing
+   pictures has almost always lost its data folder. The mod's own notes say where it belongs.
+4. **Start the game and check that OpenVHook loaded.** It writes `OpenVHook.log` beside `ScriptHookV.dll`. No log
+   means the harness did not load it: recheck step 1. In the log, a line `Loaded "YourMod.asi"` for each mod means
+   the mods were found; lines beginning `[Warning]` or `[Error]` say what did not work.
+
+```
+Harness folder                  <- an example; your harness may name these differently
+    launcher.exe
+    bin
+        game.exe                <- the program that runs the game
+        YourModData             <- a mod's data folder
+    mods
+        ScriptHookV.dll
+        OpenVHook.log           <- written when OpenVHook loads
+        asi
+            YourMod.asi
+```
+
+After updating a harness, start once and read `OpenVHook.log` again: a new harness version can change how the game
+is run, and the log names anything OpenVHook could no longer find.
+
 ## Making mods
 The Script Hook V SDK in the [SDK](SDK) folder works with OpenVHook. [examples/NativeTrainer](examples/NativeTrainer)
 is a complete example, and [SDK/README.md](SDK/README.md) explains how to target Grand Theft Auto VI: its own natives or

@@ -1,9 +1,11 @@
 #include "InputHook.h"
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include "..\Utility\Log.h"
 #include "..\Utility\CallbackList.h"
+#include "..\Utility\Hooking.h"
 
 using namespace Utility;
 
@@ -63,37 +65,88 @@ static uint32_t g_wheelDown;
 static float g_pointerX = -1.0f;
 static float g_pointerY = -1.0f;
 
-static void MovePointer( HWND window, LPARAM lParam ) {
+// Mouse movement since the hook attached, in the mouse's own counts.
+static int64_t g_movedX = 0;
+static int64_t g_movedY = 0;
+static LONG g_absoluteX = 0;
+static LONG g_absoluteY = 0;
+static bool g_absoluteKnown = false;
 
-	RAWINPUT input;
-	UINT size = sizeof( input );
-	if ( GetRawInputData( reinterpret_cast<HRAWINPUT>( lParam ), RID_INPUT, &input, &size, sizeof( RAWINPUTHEADER ) ) == static_cast<UINT>( -1 )
-		|| input.header.dwType != RIM_TYPEMOUSE ) {
-		return;
+// The WM_INPUT message this thread is handling, whose event is already tracked when the title reads it.
+static thread_local HRAWINPUT t_trackedMessage = NULL;
+
+// A script renews its lock every frame; a lock left alone for this long has lapsed.
+static constexpr ULONGLONG LookLockMilliseconds = 250;
+static std::atomic<ULONGLONG> g_lookLockedAt = 0;
+
+// Raw input, window messages and the asynchronous key state report the same click at different moments, so once raw
+// input arrives it alone says when a mouse button goes down or up.
+static bool g_rawMouse = false;
+
+// Call with g_deviceLock held.
+static void MarkDown( WPARAM key, bool down ) {
+
+	bool & held = g_messageDown[key & 0xFF];
+	if ( held != down ) {
+		( down ? g_presses : g_releases )[key & 0xFF]++;
 	}
+	held = down;
+}
 
+// Call with g_deviceLock held.
+static void MarkRawButtons( USHORT flags, bool focused ) {
+
+	static const struct { USHORT down; USHORT up; WPARAM key; } buttons[] = {
+		{ RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_LEFT_BUTTON_UP, VK_LBUTTON },
+		{ RI_MOUSE_RIGHT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_UP, VK_RBUTTON },
+		{ RI_MOUSE_MIDDLE_BUTTON_DOWN, RI_MOUSE_MIDDLE_BUTTON_UP, VK_MBUTTON } };
+
+	for ( const auto & button : buttons ) {
+		if ( ( flags & button.down ) && focused ) {
+			MarkDown( button.key, true );
+		}
+		if ( flags & button.up ) {
+			MarkDown( button.key, false );
+		}
+	}
+}
+
+static decltype( &GetRawInputData ) g_getRawInputData = GetRawInputData;
+
+static void TrackRawMouse( const RAWMOUSE & mouse ) {
+
+	const HWND window = g_hookedWindow;
 	RECT client;
-	if ( !GetClientRect( window, &client ) || client.right <= 0 || client.bottom <= 0 ) {
+	if ( window == NULL || !GetClientRect( window, &client ) || client.right <= 0 || client.bottom <= 0 ) {
 		return;
 	}
 
 	std::lock_guard lock( g_deviceLock );
+	g_rawMouse = true;
+	MarkRawButtons( mouse.usButtonFlags, GetForegroundWindow() == window );
+
 	if ( g_pointerX < 0.0f ) {
 		g_pointerX = client.right * 0.5f;
 		g_pointerY = client.bottom * 0.5f;
 	}
 
-	const RAWMOUSE & mouse = input.data.mouse;
 	if ( mouse.usFlags & MOUSE_MOVE_ABSOLUTE ) {
 		const bool desktop = ( mouse.usFlags & MOUSE_VIRTUAL_DESKTOP ) != 0;
 		POINT point = {
 			GetSystemMetrics( desktop ? SM_XVIRTUALSCREEN : 0 ) * desktop + MulDiv( mouse.lLastX, GetSystemMetrics( desktop ? SM_CXVIRTUALSCREEN : SM_CXSCREEN ), 65535 ),
 			GetSystemMetrics( desktop ? SM_YVIRTUALSCREEN : 0 ) * desktop + MulDiv( mouse.lLastY, GetSystemMetrics( desktop ? SM_CYVIRTUALSCREEN : SM_CYSCREEN ), 65535 ) };
 		if ( ScreenToClient( window, &point ) ) {
+			g_movedX += g_absoluteKnown ? point.x - g_absoluteX : 0;
+			g_movedY += g_absoluteKnown ? point.y - g_absoluteY : 0;
+			g_absoluteX = point.x;
+			g_absoluteY = point.y;
+			g_absoluteKnown = true;
 			g_pointerX = static_cast<float>( point.x );
 			g_pointerY = static_cast<float>( point.y );
 		}
 	} else {
+		g_movedX += mouse.lLastX;
+		g_movedY += mouse.lLastY;
 		g_pointerX += mouse.lLastX;
 		g_pointerY += mouse.lLastY;
 	}
@@ -102,32 +155,86 @@ static void MovePointer( HWND window, LPARAM lParam ) {
 	g_pointerY = std::clamp( g_pointerY, 0.0f, static_cast<float>( client.bottom ) );
 }
 
+// Shows a reader a mouse that stays where it was when the look was locked. A host can steer the camera from its own
+// raw input, past the title's controls and past the natives that disable them.
+static void HoldMouse( RAWMOUSE & mouse ) {
+
+	static thread_local LONG heldX = 0;
+	static thread_local LONG heldY = 0;
+
+	const bool locked = GetTickCount64() - g_lookLockedAt < LookLockMilliseconds;
+	if ( mouse.usFlags & MOUSE_MOVE_ABSOLUTE ) {
+		if ( locked ) {
+			mouse.lLastX = heldX;
+			mouse.lLastY = heldY;
+		}
+		heldX = mouse.lLastX;
+		heldY = mouse.lLastY;
+	} else if ( locked ) {
+		mouse.lLastX = 0;
+		mouse.lLastY = 0;
+	}
+}
+
+void InputHook::LockLook() {
+
+	g_lookLockedAt = GetTickCount64();
+}
+
+// Raw mouse input goes to the one window a process registers for it, which can belong to a host's own input thread,
+// so movement is taken from whichever thread reads it.
+static UINT WINAPI ReadRawInputData( HRAWINPUT handle, UINT command, LPVOID data, PUINT size, UINT headerSize ) {
+
+	const UINT read = g_getRawInputData( handle, command, data, size, headerSize );
+
+	if ( command == RID_INPUT && data != NULL && read != static_cast<UINT>( -1 ) && read >= sizeof( RAWINPUTHEADER ) + sizeof( RAWMOUSE ) ) {
+		RAWINPUT & input = *static_cast<RAWINPUT *>( data );
+		if ( input.header.dwType == RIM_TYPEMOUSE ) {
+			if ( handle != t_trackedMessage ) {
+				TrackRawMouse( input.data.mouse );
+			}
+			HoldMouse( input.data.mouse );
+		}
+	}
+
+	return read;
+}
+
+static void ReadRawMessage( LPARAM lParam ) {
+
+	RAWINPUT input;
+	UINT size = sizeof( input );
+	ReadRawInputData( reinterpret_cast<HRAWINPUT>( lParam ), RID_INPUT, &input, &size, sizeof( RAWINPUTHEADER ) );
+}
+
 static void SetDown( WPARAM key, bool down ) {
 
 	std::lock_guard lock( g_deviceLock );
-	bool & held = g_messageDown[key & 0xFF];
-	if ( held != down ) {
-		( down ? g_presses : g_releases )[key & 0xFF]++;
-	}
-	held = down;
+	MarkDown( key, down );
 }
 
-static void TrackDevices( HWND window, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
+static void SetButtonDown( WPARAM key, bool down ) {
+
+	std::lock_guard lock( g_deviceLock );
+	if ( !g_rawMouse ) {
+		MarkDown( key, down );
+	}
+}
+
+static void TrackDevices( UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
 	switch ( uMsg ) {
-
-		case WM_INPUT:			MovePointer( window, lParam ); break;
 
 		case WM_KEYDOWN:
 		case WM_SYSKEYDOWN:		SetDown( wParam, true ); break;
 		case WM_KEYUP:
 		case WM_SYSKEYUP:		SetDown( wParam, false ); break;
-		case WM_LBUTTONDOWN:	SetDown( VK_LBUTTON, true ); break;
-		case WM_LBUTTONUP:		SetDown( VK_LBUTTON, false ); break;
-		case WM_RBUTTONDOWN:	SetDown( VK_RBUTTON, true ); break;
-		case WM_RBUTTONUP:		SetDown( VK_RBUTTON, false ); break;
-		case WM_MBUTTONDOWN:	SetDown( VK_MBUTTON, true ); break;
-		case WM_MBUTTONUP:		SetDown( VK_MBUTTON, false ); break;
+		case WM_LBUTTONDOWN:	SetButtonDown( VK_LBUTTON, true ); break;
+		case WM_LBUTTONUP:		SetButtonDown( VK_LBUTTON, false ); break;
+		case WM_RBUTTONDOWN:	SetButtonDown( VK_RBUTTON, true ); break;
+		case WM_RBUTTONUP:		SetButtonDown( VK_RBUTTON, false ); break;
+		case WM_MBUTTONDOWN:	SetButtonDown( VK_MBUTTON, true ); break;
+		case WM_MBUTTONUP:		SetButtonDown( VK_MBUTTON, false ); break;
 
 		case WM_MOUSEWHEEL: {
 			std::lock_guard lock( g_deviceLock );
@@ -150,20 +257,23 @@ void InputHook::ReadDevices( DeviceState & state ) {
 
 	{
 		std::lock_guard lock( g_deviceLock );
+
+		// The title can read its mouse as raw input unseen here and get no button messages.
+		if ( focused && !g_rawMouse ) {
+			for ( int key : { VK_LBUTTON, VK_RBUTTON, VK_MBUTTON } ) {
+				MarkDown( key, ( GetAsyncKeyState( key ) & 0x8000 ) != 0 );
+			}
+		}
+
 		for ( int key = 0; key < 256; key++ ) {
 			state.down[key] = g_messageDown[key];
 			state.presses[key] = g_presses[key];
 			state.releases[key] = g_releases[key];
 		}
+		state.movedX = g_movedX;
+		state.movedY = g_movedY;
 		state.wheelUp = g_wheelUp;
 		state.wheelDown = g_wheelDown;
-	}
-
-	// The title can read its mouse as raw input and get no button messages.
-	if ( focused ) {
-		for ( int key : { VK_LBUTTON, VK_RBUTTON, VK_MBUTTON } ) {
-			state.down[key] = state.down[key] || ( GetAsyncKeyState( key ) & 0x8000 ) != 0;
-		}
 	}
 
 	state.cursorX = 0.5f;
@@ -173,10 +283,13 @@ void InputHook::ReadDevices( DeviceState & state ) {
 	RECT client;
 	if ( g_hookedWindow != NULL && GetCursorPos( &cursor ) && ScreenToClient( g_hookedWindow, &cursor ) && GetClientRect( g_hookedWindow, &client )
 		&& client.right > 0 && client.bottom > 0 ) {
-		// A title that reads raw mouse input holds the system cursor at the centre, where it says nothing.
+		// While it plays, the title hides the system cursor and keeps pulling it back to the centre, where its place
+		// says nothing; the pointer then moves by raw mouse input alone.
+		CURSORINFO info = { sizeof( info ) };
+		const bool hidden = GetCursorInfo( &info ) && ( ( info.flags & CURSOR_SHOWING ) == 0 || info.hCursor == NULL );
+
 		std::lock_guard lock( g_deviceLock );
-		const bool held = abs( cursor.x - client.right / 2 ) <= 2 && abs( cursor.y - client.bottom / 2 ) <= 2;
-		if ( !held || g_pointerX < 0.0f ) {
+		if ( !hidden || g_pointerX < 0.0f ) {
 			g_pointerX = static_cast<float>( cursor.x );
 			g_pointerY = static_cast<float>( cursor.y );
 		}
@@ -187,9 +300,14 @@ void InputHook::ReadDevices( DeviceState & state ) {
 
 LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
+	if ( uMsg == WM_INPUT ) {
+		ReadRawMessage( lParam );
+		t_trackedMessage = reinterpret_cast<HRAWINPUT>( lParam );
+	}
+
 	g_wndProcHandlers.Dispatch( [&]( TWndProcFn handler ) { handler( uMsg, wParam, lParam ); } );
 
-	TrackDevices( hwnd, uMsg, wParam, lParam );
+	TrackDevices( uMsg, wParam, lParam );
 
 	if (uMsg == WM_KEYDOWN || uMsg == WM_KEYUP || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP) {
 
@@ -197,7 +315,11 @@ LRESULT APIENTRY InputHook::WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM
 			uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP, lParam >> 30 & 1, uMsg == WM_SYSKEYUP || uMsg == WM_KEYUP);
 	}
 
-	return CallWindowProc( g_originalWndProc, hwnd, uMsg, wParam, lParam );
+	const LRESULT result = CallWindowProc( g_originalWndProc, hwnd, uMsg, wParam, lParam );
+	if ( uMsg == WM_INPUT ) {
+		t_trackedMessage = NULL;
+	}
+	return result;
 }
 
 void InputHook::WndKeyEvent(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, BOOL isWithAlt, BOOL wasDownBefore, BOOL isUpNow)
@@ -230,6 +352,10 @@ StartupStatus InputHook::Attach() {
 	}
 
 	g_hookedWindow = windowHandle;
+
+	if ( !Utility::CreateHook( g_getRawInputData, &ReadRawInputData ) || !Utility::ApplyHooks() ) {
+		LOG_WARNING( "Mouse movement is read from the title's window messages alone" );
+	}
 
 	char className[64] = {}, title[128] = {};
 	GetClassNameA( windowHandle, className, sizeof( className ) );

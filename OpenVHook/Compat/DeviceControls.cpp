@@ -1,5 +1,6 @@
 #include "DeviceControls.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -9,7 +10,11 @@ namespace {
 	constexpr uint64_t IsDisabledControlJustReleased = 0x305C8DCD79DA8B0F;
 	constexpr uint64_t GetDisabledControlNormal = 0x11E65974A982637C;
 
-	enum class Axis : uint8_t { None, CursorX, CursorY, WheelUp, WheelDown };
+	enum class Axis : uint8_t { None, CursorX, CursorY, WheelUp, WheelDown, LookX, LookY };
+
+	// Mouse counts in one unit of a look control, and the most units one tick reports.
+	constexpr float LookCountsPerUnit = 50.0f;
+	constexpr float LookUnitLimit = 2.0f;
 
 	struct Binding {
 		uint16_t	control;
@@ -19,6 +24,8 @@ namespace {
 
 	// Grand Theft Auto V's default keyboard and mouse bindings, by control index.
 	constexpr Binding Bindings[] = {
+		{ 1, {}, Axis::LookX },									// INPUT_LOOK_LR
+		{ 2, {}, Axis::LookY },									// INPUT_LOOK_UD
 		{ 24, { VK_LBUTTON }, Axis::None },						// INPUT_ATTACK
 		{ 25, { VK_RBUTTON }, Axis::None },						// INPUT_AIM
 		{ 32, { 'W' }, Axis::None },							// INPUT_MOVE_UP_ONLY
@@ -89,6 +96,11 @@ namespace {
 		return false;
 	}
 
+	float LookUnits( int64_t now, int64_t before ) {
+
+		return std::clamp( ( now - before ) / LookCountsPerUnit, -LookUnitLimit, LookUnitLimit );
+	}
+
 	// A wheel has no held state: it counts as pressed for the tick in which it turned.
 	bool Turned( const Binding & binding, const InputHook::DeviceState & now, const InputHook::DeviceState & before ) {
 
@@ -111,10 +123,14 @@ bool DeviceControls::Answer( uint64_t nativeV, uint32_t control, const void * sc
 	}
 
 	std::lock_guard lock( m_lock );
-	Tick & tick = m_ticks[script];
+	const auto [entry, added] = m_ticks.try_emplace( script );
+	Tick & tick = entry->second;
 	if ( !tick.sampled ) {
 		InputHook::ReadDevices( tick.now );
 		tick.sampled = true;
+	}
+	if ( added ) {
+		tick.before = tick.now;
 	}
 
 	const bool wheel = binding->axis == Axis::WheelUp || binding->axis == Axis::WheelDown;
@@ -125,6 +141,8 @@ bool DeviceControls::Answer( uint64_t nativeV, uint32_t control, const void * sc
 	if ( nativeV == GetDisabledControlNormal ) {
 		const float value = binding->axis == Axis::CursorX ? tick.now.cursorX
 			: binding->axis == Axis::CursorY ? tick.now.cursorY
+			: binding->axis == Axis::LookX ? LookUnits( tick.now.movedX, tick.before.movedX )
+			: binding->axis == Axis::LookY ? LookUnits( tick.now.movedY, tick.before.movedY )
 			: held ? 1.0f : 0.0f;
 		result = 0;
 		std::memcpy( &result, &value, sizeof( value ) );

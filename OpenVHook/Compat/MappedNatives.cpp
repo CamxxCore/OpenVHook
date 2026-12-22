@@ -105,6 +105,7 @@ uint64_t * VScriptCompat::InvokeComposite( Composite composite, NativeContext & 
 			NativeFrame frame = { slots, slots + 3, 3, 0 };
 			m_disableAction( &frame );
 		}
+		InputHook::LockLook();
 
 		context.ClearResult();
 		return reinterpret_cast<uint64_t *>( context.GetResultPointer() );
@@ -226,6 +227,17 @@ uint64_t * VScriptCompat::InvokeMapped( const Native & native, NativeContext & c
 			case ArgumentKind::LowHalf:
 				slots[slotCount++] = argument( index ) & 0xFFFFFFFF;
 				break;
+
+			case ArgumentKind::Bits8: {
+				uint64_t bits = 0;
+				for ( uint32_t bit = 0; bit < 8; bit++ ) {
+					if ( argument( index + bit ) & 0xFF ) {
+						bits |= 1ull << bit;
+					}
+				}
+				slots[slotCount++] = bits;
+				break;
+			}
 
 			case ArgumentKind::Constant:
 				slots[slotCount++] = g_nativeMappingConstants[index];

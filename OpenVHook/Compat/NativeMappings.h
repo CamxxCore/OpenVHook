@@ -27,6 +27,7 @@ enum class ArgumentKind : uint8_t {
 	CombatFloat,	// V combat float index to its VI index
 	LocalPlayerPed,	// no script argument: the two slots of the local player's ped reference
 	Constant,		// no script argument: one slot holding g_nativeMappingConstants[index]
+	Bits8,			// eight flag slots, as one slot with a bit for each that is set
 };
 
 enum class ResultKind : uint8_t {

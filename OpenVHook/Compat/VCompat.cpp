@@ -165,6 +165,15 @@ const void * VScriptCompat::Resolve( uint64_t hash, void *& handler ) {
 
 	Native native = {};
 
+	// A host can still be mapping the title's code when the runtime attaches; the script functions are looked for
+	// again when the first native that needs them is resolved.
+	if ( !m_runtime->Functions().IsBound() && ( IsNative( hash, CreatePedV ) || IsNative( hash, CreateVehicleV ) || IsNative( hash, CreateObjectV )
+		|| IsNative( hash, CreateObjectNoOffsetV ) || FindComposite( hash ) == Composite::SetPlayerModel ) ) {
+		if ( m_runtime->Functions().Bind() ) {
+			LOG_PRINT( "Script functions found on a later look; CREATE_PED and CREATE_VEHICLE are available" );
+		}
+	}
+
 	const ScreenDraw::Native screen = FindInRow( hash, []( uint64_t candidate ) {
 		const ScreenDraw::Native found = ScreenDraw::Find( candidate );
 		return found != ScreenDraw::Native::None ? std::optional( found ) : std::nullopt;

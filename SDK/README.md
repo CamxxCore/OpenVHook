@@ -53,7 +53,7 @@ Auto V mod with no changes, runs on Grand Theft Auto VI: OpenVHook translates ea
 the Grand Theft Auto VI native that does the same job. The mod keeps integer handles, degrees and synchronous
 `CREATE_PED`, `CREATE_VEHICLE` and `CREATE_OBJECT`.
 
-About 1,200 of Grand Theft Auto V's natives are translated. **A native that is not translated returns zero and does
+About 1,400 of Grand Theft Auto V's natives are translated. **A native that is not translated returns zero and does
 nothing.** OpenVHook writes one line per such native to `OpenVHook.log` the first time it is called:
 
 ```
@@ -61,8 +61,9 @@ nothing.** OpenVHook writes one line per such native to `OpenVHook.log` the firs
 ```
 
 Read that log first when a ported mod misbehaves. Grand Theft Auto V's 2D drawing natives (`DRAW_RECT`, the text
-natives, `DRAW_SPRITE`) and its Scaleform natives are not translated at the time of writing: a mod that draws its own
-menu with them shows nothing. Draw with the texture functions below instead.
+natives, `DRAW_SPRITE`) are drawn by OpenVHook: text uses Windows fonts, and a sprite's texture comes from
+`textures\<dictionary>\<name>.png` beside `ScriptHookV.dll`, or for common menu shapes from a built-in stand-in. Its
+Scaleform natives are not translated: a mod that draws with them shows nothing there.
 
 A native called by its Grand Theft Auto VI hash is not translated: it takes and returns Grand Theft Auto VI's types.
 The Grand Theft Auto V headers have no 16-byte handle type, so a mod that needs both builds its Grand Theft Auto VI
@@ -86,11 +87,13 @@ Theft Auto V does not match Grand Theft Auto VI; guard such code with the game c
 
 ## Drawing and input
 
-- `createTexture( path )` or `createTextureFromMemory( rgba, width, height )`, `updateTexture` and `drawTexture` draw
-  2D images over the game on both games (Direct3D 11 and 12). `createTexture` needs an absolute path.
+- `createTexture( path )` and `drawTexture` draw 2D images over the game on both games (Direct3D 11 and 12).
+  `createTexture` needs an absolute path. `createTextureFromMemory( rgba, width, height )` and `updateTexture` need
+  Direct3D 12.
 - `showNotification( text, seconds )` asks the game to show a message; it returns false when the game refuses it.
 - `keyboardHandlerRegister` delivers key events; `WndProcHandlerRegister` delivers every window message.
-- `worldGetAllPeds`, `worldGetAllVehicles`, `worldGetAllObjects` and `worldGetAllPickups` list the live entities.
+- `worldGetAllPeds`, `worldGetAllVehicles` and `worldGetAllObjects` list the live entities. `worldGetAllPickups` lists
+  pickups on Grand Theft Auto V and nothing on Grand Theft Auto VI.
 
 ## Threads
 
