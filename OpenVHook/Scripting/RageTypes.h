@@ -377,11 +377,13 @@ namespace rage::six {
 	// What a native handler is called with; results go after the arguments.
 	struct NativeFrame
 	{
-		void *		args;
-		void *		results;
+		uint64_t *	args;
+		uint64_t *	results;
 		uint32_t	argCount;
 		uint32_t	resultCount;
 	};
+
+	static_assert( sizeof( NativeFrame ) == 0x18 && offsetof( NativeFrame, argCount ) == 0x10 && offsetof( NativeFrame, resultCount ) == 0x14 );
 
 	typedef void( *NativeHandlerFunction )( NativeFrame * frame );
 
@@ -391,6 +393,8 @@ namespace rage::six {
 		uint64_t	lo;
 		uint64_t	hi;
 	};
+
+	static_assert( sizeof( EntityReference ) == 0x10 );
 
 	// Lock-free slot pool; object = m_storage + index * m_itemSize. Large pools commit storage lazily in 64 KiB pages,
 	// so only live slots may be dereferenced.

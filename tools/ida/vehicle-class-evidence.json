@@ -1,0 +1,152 @@
+{
+  "builds": {
+    "VI_Scarlett_SHA256": "e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993",
+    "V_master_SHA256": "af3058a2dc007ae39aabcc04cad1764d6d1bca12c7eaf8f8c30e3ab0735b1651"
+  },
+  "classes": [
+    {
+      "name": "CVehicle",
+      "parent": "CDynamicEntity",
+      "lowercase_joaat": "0xf820aaa9",
+      "constructor": "0x140a8a8e0",
+      "vtable": "0x1461f7650",
+      "slots": [
+        {
+          "slot": 0,
+          "va": "0x1424de460",
+          "role": "scalar_deleting_destructor"
+        },
+        {
+          "slot": 1,
+          "va": "0x1424de530",
+          "role": "GetIsClassId"
+        },
+        {
+          "slot": 2,
+          "va": "0x1424de560",
+          "role": "GetClassId"
+        },
+        {
+          "slot": 3,
+          "va": "0x1424de570",
+          "role": "GetBaseClassId"
+        }
+      ],
+      "V_master_GetIsClassId": "0x140f346f0",
+      "V_master_GetClassId": "0x140f3092c",
+      "V_master_class_ID_global": "0x141efe038"
+    },
+    {
+      "name": "CDynamicEntity",
+      "parent": "CEntity",
+      "lowercase_joaat": "0x291dd2f1",
+      "constructor": "0x145149bc0",
+      "vtable": "0x1462e6510",
+      "slots": [
+        {
+          "slot": 0,
+          "va": "0x14274f720",
+          "role": "scalar_deleting_destructor"
+        },
+        {
+          "slot": 1,
+          "va": "0x14274f750",
+          "role": "GetIsClassId"
+        },
+        {
+          "slot": 2,
+          "va": "0x1424de570",
+          "role": "GetClassId"
+        },
+        {
+          "slot": 3,
+          "va": "0x1427420a0",
+          "role": "GetBaseClassId"
+        }
+      ],
+      "V_master_GetIsClassId": null,
+      "V_master_GetClassId": null,
+      "V_master_class_ID_global": null
+    },
+    {
+      "name": "CEntity",
+      "parent": "fwEntity",
+      "lowercase_joaat": "0xb1389614",
+      "constructor": "0x1402a8460",
+      "vtable": "0x1462e68f0",
+      "slots": [
+        {
+          "slot": 0,
+          "va": "0x142742700",
+          "role": "scalar_deleting_destructor"
+        },
+        {
+          "slot": 1,
+          "va": "0x142742730",
+          "role": "GetIsClassId"
+        },
+        {
+          "slot": 2,
+          "va": "0x1427420a0",
+          "role": "GetClassId"
+        },
+        {
+          "slot": 3,
+          "va": "0x1426787c0",
+          "role": "GetBaseClassId"
+        }
+      ],
+      "V_master_GetIsClassId": "0x140547d70",
+      "V_master_GetClassId": "0x140545964",
+      "V_master_class_ID_global": "0x141eae204"
+    }
+  ],
+  "resolvers": [
+    {
+      "va": "0x140350170",
+      "reference_abi": "const ViEntityReference * (RCX)",
+      "class_name": "CEntity",
+      "role": "return_original_object_or_null",
+      "common_resolver": "0x1404372d0",
+      "code_hex": "56 48 83 ec 20 e8 56 71 0e 00 48 85 c0 74 1e 48 89 c6 48 8b 00 ba 14 96 38 b1 48 89 f1 ff 50 08 84 c0 74 09 48 89 f0 48 83 c4 20 5e c3 31 f6 eb f3"
+    },
+    {
+      "va": "0x1407ba630",
+      "reference_abi": "const ViEntityReference * (RCX)",
+      "class_name": "CDynamicEntity",
+      "role": "return_original_object_or_null",
+      "common_resolver": "0x1404372d0",
+      "code_hex": "56 48 83 ec 20 e8 96 cc c7 ff 48 85 c0 74 1e 48 89 c6 48 8b 00 ba f1 d2 1d 29 48 89 f1 ff 50 08 84 c0 74 09 48 89 f0 48 83 c4 20 5e c3 31 f6 eb f3"
+    },
+    {
+      "va": "0x140d35050",
+      "reference_abi": "const ViEntityReference * (RCX)",
+      "class_name": "CVehicle",
+      "role": "return_original_object_or_null",
+      "common_resolver": "0x1404372d0",
+      "code_hex": "56 48 83 ec 20 e8 76 22 70 ff 48 85 c0 74 1e 48 89 c6 48 8b 00 ba a9 aa 20 f8 48 89 f1 ff 50 08 84 c0 74 09 48 89 f0 48 83 c4 20 5e c3 31 f6 eb f3"
+    },
+    {
+      "va": "0x14450ccf0",
+      "reference_abi": "const ViEntityReference * (RCX)",
+      "class_name": "CEntity",
+      "role": "return_class_test_boolean",
+      "common_resolver": "0x1404372d0",
+      "code_hex": "48 83 ec 28 e8 d7 a5 f2 fb 48 85 c0 74 16 48 8b 08 ba 14 96 38 b1 4c 8b 41 08 48 89 c1 48 83 c4 28 49 ff e0 31 c0 48 83 c4 28 c3"
+    },
+    {
+      "va": "0x145c30c50",
+      "reference_abi": "const ViEntityReference * (RCX)",
+      "class_name": "CVehicle",
+      "role": "return_class_test_boolean",
+      "common_resolver": "0x1404372d0",
+      "code_hex": "48 83 ec 28 e8 77 66 80 fa 48 85 c0 74 16 48 8b 08 ba a9 aa 20 f8 4c 8b 41 08 48 89 c1 48 83 c4 28 49 ff e0 31 c0 48 83 c4 28 c3"
+    }
+  ],
+  "V_symbol_source": "C:/Game Dumps/symxfer/out/gta5_master.jsonl",
+  "VI_feature_source": "C:/Game Dumps/IDC/GTA6/labels/target-v2.jsonl",
+  "member_ABIs": {
+    "GetIsClassId": "RCX this, EDX class hash, AL bool",
+    "GetClassId_GetBaseClassId": "RCX this, RDX output storage for 4-byte hash, RAX echoes RDX; results may share folded function bodies"
+  }
+}

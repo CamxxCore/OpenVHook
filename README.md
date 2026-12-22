@@ -50,7 +50,8 @@ Folder of the program that starts the game
 
 ## Making mods
 The Script Hook V SDK in the [SDK](SDK) folder works with OpenVHook. [examples/NativeTrainer](examples/NativeTrainer)
-is a complete example.
+is a complete example, and [SDK/README.md](SDK/README.md) explains how to target Grand Theft Auto VI: its own natives or
+Grand Theft Auto V's, handles, hashes, drawing, threads and what an untranslated native does.
 
 ## Building
 ### Requirements
@@ -76,6 +77,8 @@ Make sure to include **OpenVHook.log** and **asiloader.log**, which are written 
 [Alexander Blade](http://www.dev-c.com/) For the ScriptHookV SDK files which can also be used with OpenVHook.
 
 ScriptHook VI NativeDB (`modpapi/scripthook-vi`, commit `505c54a`) For Grand Theft Auto VI native names and argument types, used in `SDK/inc/natives.h` and `examples/NativeTrainer/natives.h` with changes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+[Kerosene](https://kerosene.gg) by ACDevkit and the Kerosene contributors, MIT, For the Grand Theft Auto VI research tables behind `SDK/inc/vi` and several native names and notes in `SDK/inc/natives.h`.
 
 [OnlyMoisties/gta6-native-db](https://github.com/OnlyMoisties/gta6-native-db) by XeMo For Grand Theft Auto VI native names.
 

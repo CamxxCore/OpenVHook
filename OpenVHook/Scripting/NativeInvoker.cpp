@@ -213,5 +213,5 @@ uint64_t * NativeInvoker::Invoke( const Native & native, NativeContext & context
 	auto args = reinterpret_cast<uint64_t *>( context.GetArgumentPointer() );
 	six::NativeFrame frame = { args, args + context.GetArgumentCount(), static_cast<uint32_t>( context.GetArgumentCount() ), 0 };
 	reinterpret_cast<six::NativeHandlerFunction>( native.handler )( &frame );
-	return reinterpret_cast<uint64_t *>( frame.results );
+	return frame.results;
 }

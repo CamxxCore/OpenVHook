@@ -168,3 +168,4 @@ vcpkg_installed/
 /tools/lab/
 /testbed/
 CLAUDE.local.md
+/tools/kerosene

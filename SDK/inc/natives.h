@@ -5,8 +5,9 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
-// Grand Theft Auto VI natives: all 6829 in the game, 1642 named, 704 pseudo-named (leading underscore) and 4483 known only by
-// hash (_0x<hash>). Entities and vectors take two argument slots.
+// Grand Theft Auto VI: 6829 native IDs (1643 named, 707 with a leading underscore, 4479 hash-only).
+// Entities and vectors occupy two 8-byte slots.
+// Numeric wrappers remain callable when a native's purpose is recovered.
 
 #include <ctype.h>
 #include <string.h>
@@ -108,7 +109,11 @@ namespace AUDIO {
 	static int GET_CURRENT_SCRIPTED_CONVERSATION_LINE( int p0 ) { return invoke<int>( 0x76F3D6A5B7FCA811, p0 ); } // 0x76F3D6A5B7FCA811
 	static int GET_MUSIC_PLAYTIME() { return invoke<int>( 0x3BEBAF84185F2DC2 ); } // 0x3BEBAF84185F2DC2
 	static int GET_NUM_UNLOCKED_RADIO_STATIONS() { return invoke<int>( 0xAF1FE2180E9DF134 ); } // 0xAF1FE2180E9DF134
-	static int GET_PLAYER_RADIO_STATION_GENRE() { return invoke<int>( 0x0329D4DB2FC4C2D5 ); } // 0x0329D4DB2FC4C2D5
+	// Worker 0x144C07EE0 reads the station record's 32-bit name hash at +8.
+	// https://kerosene.gg/research/handbook/radio-and-audio/
+	static Hash32 _GET_PLAYER_RADIO_STATION_HASH() { return invoke<Hash32>( 0x0329D4DB2FC4C2D5 ); }
+	// Legacy VI spelling. This returns the 32-bit station name hash.
+	static int GET_PLAYER_RADIO_STATION_GENRE() { return static_cast<int>( _GET_PLAYER_RADIO_STATION_HASH() ); }
 	static int GET_PLAYER_RADIO_STATION_INDEX() { return invoke<int>( 0x3F95236C1750883B ); } // 0x3F95236C1750883B
 	static int GET_RADIO_STATION_NAME( int radioStation ) { return invoke<int>( 0xFB9357464D7135EA, radioStation ); } // 0xFB9357464D7135EA
 	static void INTERRUPT_CONVERSATION( int i0, Ped ped1, int i2, int i3, int i4, BOOL b5, BOOL b6, BOOL b7 ) { invoke<Void>( 0xA3A3D0595FE75ED1, i0, ped1, i2, i3, i4, b5, b6, b7 ); } // 0xA3A3D0595FE75ED1 Grand Theft Auto V native, by hash
@@ -284,7 +289,8 @@ namespace AUDIO {
 	static void _0xC4758A2FB7A7EB71() { invoke<Void>( 0xC4758A2FB7A7EB71 ); } // 0xC4758A2FB7A7EB71
 	static BOOL _0xC66E5C39D8F38065( ScrGuid p0, int p1, int p2, BOOL p3, int p4, int p5, Any p6, int p7 ) { return invoke<BOOL>( 0xC66E5C39D8F38065, p0, p1, p2, p3, p4, p5, p6, p7 ); } // 0xC66E5C39D8F38065
 	static void _0xC76DC72F6AB0DF3F( int p0, int p1, int p2 ) { invoke<Void>( 0xC76DC72F6AB0DF3F, p0, p1, p2 ); } // 0xC76DC72F6AB0DF3F
-	static void _0xC84DC8F4AF232CC2( int p0 ) { invoke<Void>( 0xC84DC8F4AF232CC2, p0 ); } // 0xC84DC8F4AF232CC2
+	static void UNFREEZE_RADIO_STATION( Hash32 stationNameHash ) { invoke<Void>( 0xC84DC8F4AF232CC2, stationNameHash ); }
+	static void _0xC84DC8F4AF232CC2( int p0 ) { UNFREEZE_RADIO_STATION( static_cast<Hash32>( p0 ) ); }
 	static BOOL _0xC8579021B51E200C( int p0, int p1 ) { return invoke<BOOL>( 0xC8579021B51E200C, p0, p1 ); } // 0xC8579021B51E200C
 	static void _0xC9441974E6FA0BD7( int p0, int p1, int p2 ) { invoke<Void>( 0xC9441974E6FA0BD7, p0, p1, p2 ); } // 0xC9441974E6FA0BD7
 	static BOOL _0xCC76678D9B79D22D( int p0 ) { return invoke<BOOL>( 0xCC76678D9B79D22D, p0 ); } // 0xCC76678D9B79D22D
@@ -305,7 +311,8 @@ namespace AUDIO {
 	static int _0xEA8BDD2E7DA931BA( int p0, int p1, Any p2 ) { return invoke<int>( 0xEA8BDD2E7DA931BA, p0, p1, p2 ); } // 0xEA8BDD2E7DA931BA
 	static void _0xEB9443B72FDDEC28( Any p0, BOOL p1 ) { invoke<Void>( 0xEB9443B72FDDEC28, p0, p1 ); } // 0xEB9443B72FDDEC28
 	static void _0xEBD41FA0EF27A74F( int p0, int p1, int p2 ) { invoke<Void>( 0xEBD41FA0EF27A74F, p0, p1, p2 ); } // 0xEBD41FA0EF27A74F
-	static void _0xEC7A2C2F79854901( int p0 ) { invoke<Void>( 0xEC7A2C2F79854901, p0 ); } // 0xEC7A2C2F79854901
+	static void FREEZE_RADIO_STATION( Hash32 stationNameHash ) { invoke<Void>( 0xEC7A2C2F79854901, stationNameHash ); }
+	static void _0xEC7A2C2F79854901( int p0 ) { FREEZE_RADIO_STATION( static_cast<Hash32>( p0 ) ); }
 	static void _0xEC81D1643DB667B2( int p0, ScrGuid p1 ) { invoke<Void>( 0xEC81D1643DB667B2, p0, p1 ); } // 0xEC81D1643DB667B2
 	static void _0xEC9C32E731043EA8( ScrGuid p0, Any p1, int p2 ) { invoke<Void>( 0xEC9C32E731043EA8, p0, p1, p2 ); } // 0xEC9C32E731043EA8
 	static void _0xECE8CF69D3B02227() { invoke<Void>( 0xECE8CF69D3B02227 ); } // 0xECE8CF69D3B02227
@@ -327,7 +334,8 @@ namespace AUDIO {
 	static BOOL _0xF9B42C6F01A39E88( BOOL p0 ) { return invoke<BOOL>( 0xF9B42C6F01A39E88, p0 ); } // 0xF9B42C6F01A39E88
 	static int _0xFBC5DA887D632DD1( int p0 ) { return invoke<int>( 0xFBC5DA887D632DD1, p0 ); } // 0xFBC5DA887D632DD1
 	static BOOL _0xFCBF9A1833FF0D29( ScrGuid p0, int p1, BOOL p2 ) { return invoke<BOOL>( 0xFCBF9A1833FF0D29, p0, p1, p2 ); } // 0xFCBF9A1833FF0D29
-	static void _0xFD2745E884486216( int p0, BOOL p1 ) { invoke<Void>( 0xFD2745E884486216, p0, p1 ); } // 0xFD2745E884486216
+	static void _SET_RADIO_STATION_MUSIC_ONLY( Hash32 stationNameHash, BOOL toggle ) { invoke<Void>( 0xFD2745E884486216, stationNameHash, toggle ); }
+	static void _0xFD2745E884486216( int p0, BOOL p1 ) { _SET_RADIO_STATION_MUSIC_ONLY( static_cast<Hash32>( p0 ), p1 ); }
 	static int _0xFDA0BC869A81E87B( int p0, Any p1 ) { return invoke<int>( 0xFDA0BC869A81E87B, p0, p1 ); } // 0xFDA0BC869A81E87B
 	static void _CLEAR_CONVERSATION_HISTORY_FOR_SCRIPTED_CONVERSATION( int convoRoot ) { invoke<Void>( 0xCADBD4B810AEDBD1, convoRoot ); } // 0xCADBD4B810AEDBD1
 	static Hash _CREATE_NEW_SCRIPTED_PED_AMBIENT_SPEECH( Ped speaker, Any* params ) { return invoke<Hash>( 0x9C643B9A8D1B2E3B, speaker, params ); } // 0x9C643B9A8D1B2E3B
@@ -1170,7 +1178,7 @@ namespace GRAPHICS {
 	static void _0x77949F0967B23000( int p0, int p1 ) { invoke<Void>( 0x77949F0967B23000, p0, p1 ); } // 0x77949F0967B23000 Takes two ints (id and hash) and forwards to sub_142AFB000; no result.
 	static void _0x7D8E439A8AB6C83D( ScrGuid p0 ) { invoke<Void>( 0x7D8E439A8AB6C83D, p0 ); } // 0x7D8E439A8AB6C83D
 	static void _0x7DFC3475D2052D4E( int p0, int p1, int p2 ) { invoke<Void>( 0x7DFC3475D2052D4E, p0, p1, p2 ); } // 0x7DFC3475D2052D4E Takes three ints and forwards to sub_142AFA8B0; no result.
-	static void _0x7EA9CE4910A25596( Any p0, Any p1, float p2, float p3, float p4, float p5, float p6, int p7, int p8, int p9, int p10, int p11, float p12, float p13, float p14, float p15 ) { invoke<Void>( 0x7EA9CE4910A25596, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15 ); } // 0x7EA9CE4910A25596 Graphics native with 16 args (two ptrs plus floats/ints) that scales an intensity by mode then forwards to light draw helper; no confirmed GTA V command match.
+	static void _DRAW_SPRITE_WITH_UV( Any p0, Any p1, float p2, float p3, float p4, float p5, float p6, int p7, int p8, int p9, int p10, int p11, float p12, float p13, float p14, float p15 ) { invoke<Void>( 0x7EA9CE4910A25596, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15 ); } // 0x7EA9CE4910A25596 name from the script decompiler's dictionary; handler shape and command-sort slot checked against the script call sites (2026-12-17) Graphics native with 16 args (two ptrs plus floats/ints) that scales an intensity by mode then forwards to light draw helper; no confirmed GTA V command match.
 	static int _0x8322B5196D98C143( ScrGuid p0, int p1, int p2 ) { return invoke<int>( 0x8322B5196D98C143, p0, p1, p2 ); } // 0x8322B5196D98C143
 	static BOOL _0x8355B9036B837360( Any p0, int p1, int p2 ) { return invoke<BOOL>( 0x8355B9036B837360, p0, p1, p2 ); } // 0x8355B9036B837360
 	static void _0x83CD1CF74C1DBDBA( int p0, int p1 ) { invoke<Void>( 0x83CD1CF74C1DBDBA, p0, p1 ); } // 0x83CD1CF74C1DBDBA
@@ -1180,7 +1188,7 @@ namespace GRAPHICS {
 	static void _0x8E362010C40045F2( ScrGuid p0, int p1, BOOL p2 ) { invoke<Void>( 0x8E362010C40045F2, p0, p1, p2 ); } // 0x8E362010C40045F2 Takes (guid, int, bool); resolves guid via sub_140D36970 to an entity and either applies (int,bool) to a component when local/owned or queues a network event (action 53) carrying the int and bool.
 	static float _0x93C629215C54A852( ScrGuid p0, int p1 ) { return invoke<float>( 0x93C629215C54A852, p0, p1 ); } // 0x93C629215C54A852 Resolves the object by the given GUID, looks up a table entry keyed by the int argument and returns a float value derived from it.
 	static void _0x9E6374B199417259( BOOL p0 ) { invoke<Void>( 0x9E6374B199417259, p0 ); } // 0x9E6374B199417259 Takes bool and writes it to global unk_1492C7408; simple global toggle with no confirmed GTA V command match.
-	static void _0x9F47B86CD5A28148( Any p0, int p1, float p2, float p3, float p4, float p5, float p6, int p7, int p8, int p9, int p10, float p11, float p12, float p13, float p14 ) { invoke<Void>( 0x9F47B86CD5A28148, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14 ); } // 0x9F47B86CD5A28148 Graphics native taking 15 args (ptr, int, multiple floats/ints) and forwarding to an internal light draw helper; no confirmed GTA V command match and no safe bracket-constrained name.
+	static void _DRAW_SCRIPT_SPRITE_WITH_UV( Any p0, int p1, float p2, float p3, float p4, float p5, float p6, int p7, int p8, int p9, int p10, float p11, float p12, float p13, float p14 ) { invoke<Void>( 0x9F47B86CD5A28148, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14 ); } // 0x9F47B86CD5A28148 name from the script decompiler's dictionary; handler shape and command-sort slot checked against the script call sites (2026-12-17) Graphics native taking 15 args (ptr, int, multiple floats/ints) and forwarding to an internal light draw helper; no confirmed GTA V command match and no safe bracket-constrained name.
 	static float _0xA1522E40CA1C2973() { return invoke<float>( 0xA1522E40CA1C2973 ); } // 0xA1522E40CA1C2973
 	static void _0xA23F519231AA0FDD( int p0 ) { invoke<Void>( 0xA23F519231AA0FDD, p0 ); } // 0xA23F519231AA0FDD
 	static int _0xA41BBA6BCF0EC57E( int p0 ) { return invoke<int>( 0xA41BBA6BCF0EC57E, p0 ); } // 0xA41BBA6BCF0EC57E
@@ -1596,7 +1604,10 @@ namespace MAP {
 	static BOOL _0x432C7F795B63E048( int p0, BOOL p1, BOOL p2 ) { return invoke<BOOL>( 0x432C7F795B63E048, p0, p1, p2 ); } // 0x432C7F795B63E048
 	static void _0x43D5F41AED047FF0( float p0, float p1, float p2, int p3 ) { invoke<Void>( 0x43D5F41AED047FF0, p0, p1, p2, p3 ); } // 0x43D5F41AED047FF0
 	static int _0x5733B712B1BCAFC1( int p0 ) { return invoke<int>( 0x5733B712B1BCAFC1, p0 ); } // 0x5733B712B1BCAFC1
-	static int _0x62918CED7CBC0752( int p0, ScrGuid p1, int p2, int p3, int p4 ) { return invoke<int>( 0x62918CED7CBC0752, p0, p1, p2, p3, p4 ); } // 0x62918CED7CBC0752
+	// The returned handle identifies the attachment. Script calls use 0x48C76438, 0, TRUE for the last three arguments.
+	// https://kerosene.gg/research/world/minimap-blips/
+	static Blip _BLIP_SET_ATTACHED_ENTITY( Blip blip, Entity entity, Hash32 attachmentType, int p3, BOOL p4 ) { return invoke<Blip>( 0x62918CED7CBC0752, blip, entity, attachmentType, p3, p4 ); }
+	static int _0x62918CED7CBC0752( int p0, ScrGuid p1, int p2, int p3, int p4 ) { return _BLIP_SET_ATTACHED_ENTITY( p0, p1, static_cast<Hash32>( p2 ), p3, p4 ); }
 	static void _0x6670D09317835129( ScrGuid p0, float p1 ) { invoke<Void>( 0x6670D09317835129, p0, p1 ); } // 0x6670D09317835129
 	static BOOL _0xB8122E322D15FD34( int p0, BOOL p1, int p2 ) { return invoke<BOOL>( 0xB8122E322D15FD34, p0, p1, p2 ); } // 0xB8122E322D15FD34
 	static int _0xBC36B10812F5D5B8( int p0, int p1, BOOL p2, BOOL p3 ) { return invoke<int>( 0xBC36B10812F5D5B8, p0, p1, p2, p3 ); } // 0xBC36B10812F5D5B8
@@ -1674,7 +1685,9 @@ namespace MISC {
 	static void SET_STUNT_JUMPS_CAN_TRIGGER( BOOL toggle ) { invoke<Void>( 0x58B086DFD377A745, toggle ); } // 0x58B086DFD377A745
 	static void SET_THIS_SCRIPT_CAN_BE_PAUSED( BOOL toggle ) { invoke<Void>( 0x860915E7CDEAC891, toggle ); } // 0x860915E7CDEAC891
 	static void SET_TIME_SCALE( float timeScale ) { invoke<Void>( 0xAF7AB7A9697D509F, timeScale ); } // 0xAF7AB7A9697D509F handler 0x143E91720 writes time scale slot 1 at 0x146DD88F4
-	static void SET_WEATHER_TYPE( Hash weatherType, BOOL p1, BOOL p2, BOOL transition, float transitionTime, BOOL b5, BOOL p5 ) { invoke<Void>( 0x01F6A4A5A6E8B0E5, weatherType, p1, p2, transition, transitionTime, b5, p5 ); } // 0x01F6A4A5A6E8B0E5
+	// 0x143E920D0 reads the low 32-bit weather name hash and normalizes slots 1, 2, 3, 5 and 6 to booleans.
+	// https://kerosene.gg/research/world/weather/
+	static void SET_WEATHER_TYPE( Hash weatherType, BOOL now, BOOL persist, BOOL transition, float transitionTime, BOOL p5, BOOL p6 ) { invoke<Void>( 0x01F6A4A5A6E8B0E5, weatherType, now, persist, transition, transitionTime, p5, p6 ); } // 0x01F6A4A5A6E8B0E5
 	static void SET_WIND_DIRECTION( float direction ) { invoke<Void>( 0xA0A82DD5D52BBF6E, direction ); } // 0xA0A82DD5D52BBF6E
 	static void SET_WIND_SPEED( float speed ) { invoke<Void>( 0x23FB56602FF3D27D, speed ); } // 0x23FB56602FF3D27D
 	static void SHOOT_SINGLE_BULLET_BETWEEN_COORDS( Vector3 vec0, Vector3 vec1, int damage, BOOL p7, Hash weaponHash, Ped ownerPed, BOOL isInvisible, float speed, BOOL p13 ) { invoke<Void>( 0x389F90D37989AB34, vec0, vec1, damage, p7, weaponHash, ownerPed, isInvisible, speed, p13 ); } // 0x389F90D37989AB34
@@ -1898,7 +1911,7 @@ namespace NETWORK {
 	static int _0x72C7F66A4407ABB9( int p0 ) { return invoke<int>( 0x72C7F66A4407ABB9, p0 ); } // 0x72C7F66A4407ABB9
 	static ScrGuid _0x74B68D0A64C21EB3( ScrGuid p0, ScrGuid p1, ScrGuid p2 ) { return invoke<ScrGuid>( 0x74B68D0A64C21EB3, p0, p1, p2 ); } // 0x74B68D0A64C21EB3
 	static ScrGuid _0x75D7EF05B2C9D30B( ScrGuid p0 ) { return invoke<ScrGuid>( 0x75D7EF05B2C9D30B, p0 ); } // 0x75D7EF05B2C9D30B
-	static ScrGuid _0x7640533B8ABF1655( ScrGuid p0, ScrGuid p1, ScrGuid p2, ScrGuid p3, ScrGuid p4 ) { return invoke<ScrGuid>( 0x7640533B8ABF1655, p0, p1, p2, p3, p4 ); } // 0x7640533B8ABF1655
+	static Vector4 _0x7640533B8ABF1655( Vector4 p0, Vector4 p1, Vector4 p2, int p3, int p4, int p5 ) { return invoke<Vector4>( 0x7640533B8ABF1655, p0, p1, p2, p3, p4, p5 ); } // 0x7640533B8ABF1655
 	static float _0x7C8AC0F560017D7F( ScrGuid p0, ScrGuid p1 ) { return invoke<float>( 0x7C8AC0F560017D7F, p0, p1 ); } // 0x7C8AC0F560017D7F
 	static ScrGuid _0x7E150FA21ADC5E1F( ScrGuid p0, ScrGuid p1 ) { return invoke<ScrGuid>( 0x7E150FA21ADC5E1F, p0, p1 ); } // 0x7E150FA21ADC5E1F
 	static void _0x80B8CBB6ACCA7A53( int p0 ) { invoke<Void>( 0x80B8CBB6ACCA7A53, p0 ); } // 0x80B8CBB6ACCA7A53
@@ -2503,7 +2516,7 @@ namespace PED {
 	static BOOL _0x44BEF7812CAA1D0E( ScrGuid p0, float p1 ) { return invoke<BOOL>( 0x44BEF7812CAA1D0E, p0, p1 ); } // 0x44BEF7812CAA1D0E
 	static void _0x45B71D2E50847A12( ScrGuid p0 ) { invoke<Void>( 0x45B71D2E50847A12, p0 ); } // 0x45B71D2E50847A12
 	static BOOL _0x47923DFE602C8727( ScrGuid p0 ) { return invoke<BOOL>( 0x47923DFE602C8727, p0 ); } // 0x47923DFE602C8727
-	static int _0x47E1A0E4C2A8730C( Any p0, ScrGuid p1 ) { return invoke<int>( 0x47E1A0E4C2A8730C, p0, p1 ); } // 0x47E1A0E4C2A8730C
+	static int _0x47E1A0E4C2A8730C( Any packed ) { return invoke<int>( 0x47E1A0E4C2A8730C, packed ); } // 0x47E1A0E4C2A8730C
 	static void _0x48726646BBCF10AC( ScrGuid p0 ) { invoke<Void>( 0x48726646BBCF10AC, p0 ); } // 0x48726646BBCF10AC
 	static BOOL _0x4983A0AA5394A213( ScrGuid p0 ) { return invoke<BOOL>( 0x4983A0AA5394A213, p0 ); } // 0x4983A0AA5394A213
 	static void _0x49BF8B0B044F142F( ScrGuid p0, float p1 ) { invoke<Void>( 0x49BF8B0B044F142F, p0, p1 ); } // 0x49BF8B0B044F142F
@@ -3371,10 +3384,10 @@ namespace SCRIPT {
 	static ScrGuid _0x0C201D841C5F1050( int p0 ) { return invoke<ScrGuid>( 0x0C201D841C5F1050, p0 ); } // 0x0C201D841C5F1050
 	static int _0x0EECA5B3CCE76195( int p0, int p1, BOOL p2 ) { return invoke<int>( 0x0EECA5B3CCE76195, p0, p1, p2 ); } // 0x0EECA5B3CCE76195
 	static int _0x101DC030D715D333( int p0, int p1 ) { return invoke<int>( 0x101DC030D715D333, p0, p1 ); } // 0x101DC030D715D333
-	static BOOL _0x10EBE15121CAB32A( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x10EBE15121CAB32A, p0, p1, p2, p3 ); } // 0x10EBE15121CAB32A
+	static BOOL _0x10EBE15121CAB32A( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x10EBE15121CAB32A, p0, p1, packed ); } // 0x10EBE15121CAB32A
 	static BOOL _0x13EDF6655820CE6F( int p0 ) { return invoke<BOOL>( 0x13EDF6655820CE6F, p0 ); } // 0x13EDF6655820CE6F
-	static BOOL _0x146B1CD1E0D9C3C3( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x146B1CD1E0D9C3C3, p0, p1, p2, p3 ); } // 0x146B1CD1E0D9C3C3
-	static BOOL _0x1970F7D08DCC69EC( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x1970F7D08DCC69EC, p0, p1, p2, p3 ); } // 0x1970F7D08DCC69EC
+	static BOOL _0x146B1CD1E0D9C3C3( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x146B1CD1E0D9C3C3, p0, p1, packed ); } // 0x146B1CD1E0D9C3C3
+	static BOOL _0x1970F7D08DCC69EC( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x1970F7D08DCC69EC, p0, p1, packed ); } // 0x1970F7D08DCC69EC
 	static int _0x1BB5DAAD21AA23D1( ScrGuid p0 ) { return invoke<int>( 0x1BB5DAAD21AA23D1, p0 ); } // 0x1BB5DAAD21AA23D1
 	static BOOL _0x262848AD7AC0EF83( ScrGuid p0, int p1 ) { return invoke<BOOL>( 0x262848AD7AC0EF83, p0, p1 ); } // 0x262848AD7AC0EF83
 	static ScrGuid _0x29BD103B42C45009( int p0 ) { return invoke<ScrGuid>( 0x29BD103B42C45009, p0 ); } // 0x29BD103B42C45009
@@ -3388,7 +3401,7 @@ namespace SCRIPT {
 	static ScrGuid _0x3E87DBFD88373C07( int p0 ) { return invoke<ScrGuid>( 0x3E87DBFD88373C07, p0 ); } // 0x3E87DBFD88373C07
 	static BOOL _0x42781B0042461BAD( ScrGuid p0, Any p1 ) { return invoke<BOOL>( 0x42781B0042461BAD, p0, p1 ); } // 0x42781B0042461BAD
 	static ScrGuid _0x478CCB452B238A2B( int p0 ) { return invoke<ScrGuid>( 0x478CCB452B238A2B, p0 ); } // 0x478CCB452B238A2B
-	static BOOL _0x50309267421BFAA2( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x50309267421BFAA2, p0, p1, p2, p3 ); } // 0x50309267421BFAA2
+	static BOOL _0x50309267421BFAA2( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x50309267421BFAA2, p0, p1, packed ); } // 0x50309267421BFAA2
 	static BOOL _0x530F84B8F3334ACC( int p0, int p1, Any p2, Any p3 ) { return invoke<BOOL>( 0x530F84B8F3334ACC, p0, p1, p2, p3 ); } // 0x530F84B8F3334ACC
 	static BOOL _0x562C7EF61621054C( int p0, int p1, BOOL p2 ) { return invoke<BOOL>( 0x562C7EF61621054C, p0, p1, p2 ); } // 0x562C7EF61621054C
 	static BOOL _0x5716968D2FBDBE38( int p0, int p1 ) { return invoke<BOOL>( 0x5716968D2FBDBE38, p0, p1 ); } // 0x5716968D2FBDBE38
@@ -3402,19 +3415,19 @@ namespace SCRIPT {
 	static BOOL _0x6D433D5A67282592( int p0 ) { return invoke<BOOL>( 0x6D433D5A67282592, p0 ); } // 0x6D433D5A67282592
 	static BOOL _0x6E372E2F4153D4BB( int p0, int p1, BOOL p2 ) { return invoke<BOOL>( 0x6E372E2F4153D4BB, p0, p1, p2 ); } // 0x6E372E2F4153D4BB
 	static ScrGuid _0x6F91CCCA2BDFBA5F( int p0 ) { return invoke<ScrGuid>( 0x6F91CCCA2BDFBA5F, p0 ); } // 0x6F91CCCA2BDFBA5F
-	static BOOL _0x71F7D7BC499601A7( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x71F7D7BC499601A7, p0, p1, p2, p3 ); } // 0x71F7D7BC499601A7
+	static BOOL _0x71F7D7BC499601A7( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x71F7D7BC499601A7, p0, p1, packed ); } // 0x71F7D7BC499601A7
 	static BOOL _0x71F899B60AD82152( int p0, int p1, Any p2 ) { return invoke<BOOL>( 0x71F899B60AD82152, p0, p1, p2 ); } // 0x71F899B60AD82152
 	static BOOL _0x75E00FA63758A428( int p0, int p1 ) { return invoke<BOOL>( 0x75E00FA63758A428, p0, p1 ); } // 0x75E00FA63758A428
 	static BOOL _0x7A6B9C85D0AEC247( int p0, int p1, BOOL p2 ) { return invoke<BOOL>( 0x7A6B9C85D0AEC247, p0, p1, p2 ); } // 0x7A6B9C85D0AEC247
 	static ScrGuid _0x7A7272897F7E8A4B( int p0, int p1 ) { return invoke<ScrGuid>( 0x7A7272897F7E8A4B, p0, p1 ); } // 0x7A7272897F7E8A4B
-	static BOOL _0x82C436D9CF2D9600( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x82C436D9CF2D9600, p0, p1, p2, p3 ); } // 0x82C436D9CF2D9600
+	static BOOL _0x82C436D9CF2D9600( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x82C436D9CF2D9600, p0, p1, packed ); } // 0x82C436D9CF2D9600
 	static int _0x85225889AB617288( int p0, Any p1 ) { return invoke<int>( 0x85225889AB617288, p0, p1 ); } // 0x85225889AB617288
 	static BOOL _0x92CC222DF2B386FC( int p0, int p1, Any p2 ) { return invoke<BOOL>( 0x92CC222DF2B386FC, p0, p1, p2 ); } // 0x92CC222DF2B386FC
 	static BOOL _0x93A628ADC1909628( int p0, int p1 ) { return invoke<BOOL>( 0x93A628ADC1909628, p0, p1 ); } // 0x93A628ADC1909628
 	static int _0x9490C558468C28BD( int p0 ) { return invoke<int>( 0x9490C558468C28BD, p0 ); } // 0x9490C558468C28BD
 	static BOOL _0x969E32AABA75C352( int p0, int p1, int p2, ScrGuid p3, Any p4 ) { return invoke<BOOL>( 0x969E32AABA75C352, p0, p1, p2, p3, p4 ); } // 0x969E32AABA75C352
 	static Any _0x99933F39324E25B7( int p0, ScrGuid p1, ScrGuid p2 ) { return invoke<Any>( 0x99933F39324E25B7, p0, p1, p2 ); } // 0x99933F39324E25B7
-	static BOOL _0x9ED008F5E359FFF8( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0x9ED008F5E359FFF8, p0, p1, p2, p3 ); } // 0x9ED008F5E359FFF8
+	static BOOL _0x9ED008F5E359FFF8( int p0, int p1, Any packed ) { return invoke<BOOL>( 0x9ED008F5E359FFF8, p0, p1, packed ); } // 0x9ED008F5E359FFF8
 	static void _0x9F6BE602193BA61B( int p0, int p1, int p2, ScrGuid p3, Any p4 ) { invoke<Void>( 0x9F6BE602193BA61B, p0, p1, p2, p3, p4 ); } // 0x9F6BE602193BA61B
 	static void _0xA1CFFEF1A3F42846( int p0, int p1 ) { invoke<Void>( 0xA1CFFEF1A3F42846, p0, p1 ); } // 0xA1CFFEF1A3F42846
 	static ScrGuid _0xA6519DD076800888() { return invoke<ScrGuid>( 0xA6519DD076800888 ); } // 0xA6519DD076800888
@@ -3424,7 +3437,7 @@ namespace SCRIPT {
 	static BOOL _0xBFF72BC0132D011F( int p0, ScrGuid p1 ) { return invoke<BOOL>( 0xBFF72BC0132D011F, p0, p1 ); } // 0xBFF72BC0132D011F
 	static BOOL _0xC20997AF2658F6AD( int p0, int p1, Any p2 ) { return invoke<BOOL>( 0xC20997AF2658F6AD, p0, p1, p2 ); } // 0xC20997AF2658F6AD
 	static void _0xC2C63EA7453EAD41( int p0, int p1, BOOL p2, float p3, int p4, BOOL p5 ) { invoke<Void>( 0xC2C63EA7453EAD41, p0, p1, p2, p3, p4, p5 ); } // 0xC2C63EA7453EAD41
-	static BOOL _0xC7A809F88942CC76( int p0, int p1, int p2, ScrGuid p3 ) { return invoke<BOOL>( 0xC7A809F88942CC76, p0, p1, p2, p3 ); } // 0xC7A809F88942CC76
+	static BOOL _0xC7A809F88942CC76( int p0, int p1, Any packed ) { return invoke<BOOL>( 0xC7A809F88942CC76, p0, p1, packed ); } // 0xC7A809F88942CC76
 	static BOOL _0xC7B5F53167C01BB2( int p0, int p1, BOOL p2 ) { return invoke<BOOL>( 0xC7B5F53167C01BB2, p0, p1, p2 ); } // 0xC7B5F53167C01BB2
 	static BOOL _0xCFC87BA6400A3F2D( int p0, ScrGuid p1 ) { return invoke<BOOL>( 0xCFC87BA6400A3F2D, p0, p1 ); } // 0xCFC87BA6400A3F2D
 	static void _0xD33A36F05720C2D7( int p0, ScrGuid p1, int p2, Any p3 ) { invoke<Void>( 0xD33A36F05720C2D7, p0, p1, p2, p3 ); } // 0xD33A36F05720C2D7
@@ -4242,7 +4255,7 @@ namespace UNKNOWN {
 	static void _0x15233839FD942F2F( int p0, BOOL p1 ) { invoke<Void>( 0x15233839FD942F2F, p0, p1 ); } // 0x15233839FD942F2F
 	static Any _0x15235934F23A5F99() { return invoke<Any>( 0x15235934F23A5F99 ); } // 0x15235934F23A5F99 Lazily creates and returns a script object instance whose type registers a set of native methods; no arguments; returns a pointer.
 	static ScrGuid _0x1526D90058E77B0B( ScrGuid p0, int p1 ) { return invoke<ScrGuid>( 0x1526D90058E77B0B, p0, p1 ); } // 0x1526D90058E77B0B
-	static void _0x15A392F3BE10012F( ScrGuid p0, ScrGuid p1, ScrGuid p2, ScrGuid p3, ScrGuid p4 ) { invoke<Void>( 0x15A392F3BE10012F, p0, p1, p2, p3, p4 ); } // 0x15A392F3BE10012F Copies two 16-byte GUIDs and an auxiliary structure, resolves a runtime object from the first GUID, and forwards the second GUID with its payload to an internal handler.
+	static void _0x15A392F3BE10012F( ScrGuid p0, Any cell1, Any cell2, Any cell3, Any cell4, Any cell5, Any cell6, Any cell7 ) { invoke<Void>( 0x15A392F3BE10012F, p0, cell1, cell2, cell3, cell4, cell5, cell6, cell7 ); } // 0x15A392F3BE10012F Copies two 16-byte GUIDs and an auxiliary structure, resolves a runtime object from the first GUID, and forwards the second GUID with its payload to an internal handler.
 	static BOOL _0x15FA506FF1BA23FF( ScrGuid p0, int p1, ScrGuid p2, BOOL p3 ) { return invoke<BOOL>( 0x15FA506FF1BA23FF, p0, p1, p2, p3 ); } // 0x15FA506FF1BA23FF
 	static void _0x160F24D0D535E0F7() { invoke<Void>( 0x160F24D0D535E0F7 ); } // 0x160F24D0D535E0F7
 	static void _0x161F03958F48C2E0( int p0, int p1, int p2, int p3, int p4 ) { invoke<Void>( 0x161F03958F48C2E0, p0, p1, p2, p3, p4 ); } // 0x161F03958F48C2E0
@@ -4513,7 +4526,7 @@ namespace UNKNOWN {
 	static BOOL _0x33E80177B03DA5B6( ScrGuid p0, Any p1, int p2, BOOL p3 ) { return invoke<BOOL>( 0x33E80177B03DA5B6, p0, p1, p2, p3 ); } // 0x33E80177B03DA5B6
 	static void _0x33F3AD9A608AC56E( int p0, Any p1 ) { invoke<Void>( 0x33F3AD9A608AC56E, p0, p1 ); } // 0x33F3AD9A608AC56E
 	static void _0x340CF0692023033A( ScrGuid p0, BOOL p1 ) { invoke<Void>( 0x340CF0692023033A, p0, p1 ); } // 0x340CF0692023033A
-	static void _0x3416604EA3AAF407( int p0, int p1, int p2, ScrGuid p3, int p4, ScrGuid p5 ) { invoke<Void>( 0x3416604EA3AAF407, p0, p1, p2, p3, p4, p5 ); } // 0x3416604EA3AAF407
+	static void _0x3416604EA3AAF407( int p0, int p1, int p2, ScrGuid p3, Any packed ) { invoke<Void>( 0x3416604EA3AAF407, p0, p1, p2, p3, packed ); } // 0x3416604EA3AAF407
 	static void _0x34A1259D3B92244B( Any p0 ) { invoke<Void>( 0x34A1259D3B92244B, p0 ); } // 0x34A1259D3B92244B
 	static void _0x34F56E76DC3AA7C8( BOOL p0 ) { invoke<Void>( 0x34F56E76DC3AA7C8, p0 ); } // 0x34F56E76DC3AA7C8
 	static BOOL _0x34F5EF7DD059B814( int p0 ) { return invoke<BOOL>( 0x34F5EF7DD059B814, p0 ); } // 0x34F5EF7DD059B814
@@ -4546,7 +4559,7 @@ namespace UNKNOWN {
 	static void _0x37C62CA51CFFFBFF( int p0, BOOL p1 ) { invoke<Void>( 0x37C62CA51CFFFBFF, p0, p1 ); } // 0x37C62CA51CFFFBFF
 	static BOOL _0x37CC393D1535153C( ScrGuid p0 ) { return invoke<BOOL>( 0x37CC393D1535153C, p0 ); } // 0x37CC393D1535153C
 	static void _0x37CE04C68AA1A8A0( Any p0 ) { invoke<Void>( 0x37CE04C68AA1A8A0, p0 ); } // 0x37CE04C68AA1A8A0
-	static BOOL _0x37E7EAF72A7ECC79( float p0, ScrGuid p1 ) { return invoke<BOOL>( 0x37E7EAF72A7ECC79, p0, p1 ); } // 0x37E7EAF72A7ECC79
+	static BOOL _0x37E7EAF72A7ECC79( Vector2 position, Any unused ) { return invoke<BOOL>( 0x37E7EAF72A7ECC79, position, unused ); } // 0x37E7EAF72A7ECC79
 	static BOOL _0x382121B2748F00E4( int p0, Any p1 ) { return invoke<BOOL>( 0x382121B2748F00E4, p0, p1 ); } // 0x382121B2748F00E4
 	static BOOL _0x3822B391DCEA772F( ScrGuid p0, ScrGuid p1, BOOL p2 ) { return invoke<BOOL>( 0x3822B391DCEA772F, p0, p1, p2 ); } // 0x3822B391DCEA772F
 	static int _0x383462BD52AD0E50( ScrGuid p0 ) { return invoke<int>( 0x383462BD52AD0E50, p0 ); } // 0x383462BD52AD0E50
@@ -4822,7 +4835,7 @@ namespace UNKNOWN {
 	static int _0x57630A15EAAA0AC4( int p0, Any p1 ) { return invoke<int>( 0x57630A15EAAA0AC4, p0, p1 ); } // 0x57630A15EAAA0AC4
 	static void _0x576D3C5F2CD8CAE0( BOOL p0 ) { invoke<Void>( 0x576D3C5F2CD8CAE0, p0 ); } // 0x576D3C5F2CD8CAE0
 	static void _0x5778DF968A72F823() { invoke<Void>( 0x5778DF968A72F823 ); } // 0x5778DF968A72F823
-	static int _0x57C08508BA6108A5( int p0, Any p1, ScrGuid p2 ) { return invoke<int>( 0x57C08508BA6108A5, p0, p1, p2 ); } // 0x57C08508BA6108A5
+	static int _0x57C08508BA6108A5( int p0, Any packed ) { return invoke<int>( 0x57C08508BA6108A5, p0, packed ); } // 0x57C08508BA6108A5
 	static BOOL _0x57C323B6CFB9608F( ScrGuid p0, int p1, Any p2 ) { return invoke<BOOL>( 0x57C323B6CFB9608F, p0, p1, p2 ); } // 0x57C323B6CFB9608F
 	static int _0x57CE79C1E5D77DA6( int p0, ScrGuid p1, int p2, ScrGuid p3, ScrGuid p4, float p5, int p6, int p7, int p8, Any p9, int p10 ) { return invoke<int>( 0x57CE79C1E5D77DA6, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10 ); } // 0x57CE79C1E5D77DA6 Takes a ptfx name hash, entity Guid, bone, position, rotation, scale, three invert bools and a flag; triggers a non-looped particle effect on an entity bone.
 	static Any _0x57DDE4CA53308CAD( Any p0 ) { return invoke<Any>( 0x57DDE4CA53308CAD, p0 ); } // 0x57DDE4CA53308CAD
@@ -4872,7 +4885,7 @@ namespace UNKNOWN {
 	static void _0x5D6B73FD4A1FFE7F( ScrGuid p0 ) { invoke<Void>( 0x5D6B73FD4A1FFE7F, p0 ); } // 0x5D6B73FD4A1FFE7F
 	static void _0x5D7F2C20F8505C79( Any p0 ) { invoke<Void>( 0x5D7F2C20F8505C79, p0 ); } // 0x5D7F2C20F8505C79
 	static void _0x5DC1B8E8C7FA6938( int p0 ) { invoke<Void>( 0x5DC1B8E8C7FA6938, p0 ); } // 0x5DC1B8E8C7FA6938
-	static void _0x5DC95A285DF53D4D( int p0, int p1, ScrGuid p2 ) { invoke<Void>( 0x5DC95A285DF53D4D, p0, p1, p2 ); } // 0x5DC95A285DF53D4D
+	static void _0x5DC95A285DF53D4D( int p0, Any packed ) { invoke<Void>( 0x5DC95A285DF53D4D, p0, packed ); } // 0x5DC95A285DF53D4D
 	static void _0x5DCA159AAD62EEAB( int p0, int p1, BOOL p2 ) { invoke<Void>( 0x5DCA159AAD62EEAB, p0, p1, p2 ); } // 0x5DCA159AAD62EEAB
 	static void _0x5DE8427DFFAFF878() { invoke<Void>( 0x5DE8427DFFAFF878 ); } // 0x5DE8427DFFAFF878
 	static void _0x5E0E983A5EDC26DE( int p0, int p1 ) { invoke<Void>( 0x5E0E983A5EDC26DE, p0, p1 ); } // 0x5E0E983A5EDC26DE
@@ -4899,7 +4912,7 @@ namespace UNKNOWN {
 	static Any _0x61AFCD525911DC6C( int p0, int p1, Any p2, int p3 ) { return invoke<Any>( 0x61AFCD525911DC6C, p0, p1, p2, p3 ); } // 0x61AFCD525911DC6C
 	static int _0x61DE3301D84733A6( int p0, int p1, ScrGuid p2, ScrGuid p3 ) { return invoke<int>( 0x61DE3301D84733A6, p0, p1, p2, p3 ); } // 0x61DE3301D84733A6
 	static void _0x61DEA2C9752A9062( ScrGuid p0, BOOL p1 ) { invoke<Void>( 0x61DEA2C9752A9062, p0, p1 ); } // 0x61DEA2C9752A9062
-	static void _0x61E8027667A9FFC6( int p0, int p1, int p2, ScrGuid p3 ) { invoke<Void>( 0x61E8027667A9FFC6, p0, p1, p2, p3 ); } // 0x61E8027667A9FFC6
+	static void _0x61E8027667A9FFC6( int p0, int p1, Any packed ) { invoke<Void>( 0x61E8027667A9FFC6, p0, p1, packed ); } // 0x61E8027667A9FFC6
 	static int _0x620D66EB6419777A( int p0, ScrGuid p1, float p2, BOOL p3 ) { return invoke<int>( 0x620D66EB6419777A, p0, p1, p2, p3 ); } // 0x620D66EB6419777A
 	static BOOL _0x622C67FF3C2BDB16( int p0 ) { return invoke<BOOL>( 0x622C67FF3C2BDB16, p0 ); } // 0x622C67FF3C2BDB16
 	static void _0x624ADDE2767A798D( ScrGuid p0 ) { invoke<Void>( 0x624ADDE2767A798D, p0 ); } // 0x624ADDE2767A798D
@@ -5053,7 +5066,7 @@ namespace UNKNOWN {
 	static void _0x75302E20B47E958F( int p0, int p1, ScrGuid p2 ) { invoke<Void>( 0x75302E20B47E958F, p0, p1, p2 ); } // 0x75302E20B47E958F
 	static void _0x753BCCE42C0D4080() { invoke<Void>( 0x753BCCE42C0D4080 ); } // 0x753BCCE42C0D4080
 	static void _0x754907DB6142CB6A( ScrGuid p0 ) { invoke<Void>( 0x754907DB6142CB6A, p0 ); } // 0x754907DB6142CB6A
-	static void _0x75549F1970AC6ACD( int p0, int p1, ScrGuid p2 ) { invoke<Void>( 0x75549F1970AC6ACD, p0, p1, p2 ); } // 0x75549F1970AC6ACD
+	static void _0x75549F1970AC6ACD( int p0, Any packed ) { invoke<Void>( 0x75549F1970AC6ACD, p0, packed ); } // 0x75549F1970AC6ACD
 	static void _0x7582F73F5741F1F4( ScrGuid p0, BOOL p1 ) { invoke<Void>( 0x7582F73F5741F1F4, p0, p1 ); } // 0x7582F73F5741F1F4
 	static void _0x75EDE2B7C4BC2672( ScrGuid p0 ) { invoke<Void>( 0x75EDE2B7C4BC2672, p0 ); } // 0x75EDE2B7C4BC2672
 	static void _0x7615D0A185F4B2AC( ScrGuid p0, Any p1 ) { invoke<Void>( 0x7615D0A185F4B2AC, p0, p1 ); } // 0x7615D0A185F4B2AC
@@ -5153,7 +5166,7 @@ namespace UNKNOWN {
 	static int _0x8358A8449AB90357( Any p0 ) { return invoke<int>( 0x8358A8449AB90357, p0 ); } // 0x8358A8449AB90357
 	static Any _0x83680C18D6BD6BBF( int p0, Any p1 ) { return invoke<Any>( 0x83680C18D6BD6BBF, p0, p1 ); } // 0x83680C18D6BD6BBF
 	static void _0x83959D5574D7F0BE( int p0, BOOL p1 ) { invoke<Void>( 0x83959D5574D7F0BE, p0, p1 ); } // 0x83959D5574D7F0BE
-	static void _0x83B0DF0FFCBE9C28( int p0, int p1, ScrGuid p2 ) { invoke<Void>( 0x83B0DF0FFCBE9C28, p0, p1, p2 ); } // 0x83B0DF0FFCBE9C28
+	static void _0x83B0DF0FFCBE9C28( int p0, Any packed ) { invoke<Void>( 0x83B0DF0FFCBE9C28, p0, packed ); } // 0x83B0DF0FFCBE9C28
 	static int _0x842F0FB46148CDC9( int p0 ) { return invoke<int>( 0x842F0FB46148CDC9, p0 ); } // 0x842F0FB46148CDC9
 	static BOOL _0x8459F1A210ACB326( int p0, Any p1 ) { return invoke<BOOL>( 0x8459F1A210ACB326, p0, p1 ); } // 0x8459F1A210ACB326
 	static void _0x8472E3D7B337BF50( int p0, BOOL p1 ) { invoke<Void>( 0x8472E3D7B337BF50, p0, p1 ); } // 0x8472E3D7B337BF50
@@ -5188,7 +5201,7 @@ namespace UNKNOWN {
 	static int _0x8822848B713C385E( ScrGuid p0, int p1 ) { return invoke<int>( 0x8822848B713C385E, p0, p1 ); } // 0x8822848B713C385E
 	static float _0x8831E3130CC3E2F3( int p0 ) { return invoke<float>( 0x8831E3130CC3E2F3, p0 ); } // 0x8831E3130CC3E2F3
 	static int _0x883D8E165F579543() { return invoke<int>( 0x883D8E165F579543 ); } // 0x883D8E165F579543
-	static int _0x883D8E175F579543( int p0, ScrGuid p1, int p2, int p3, int p4, int p5, float p6, Any p7, int p8, int p9, int p10, int p11, int p12, int p13, int p14, int p15, Any p16, int p17 ) { return invoke<int>( 0x883D8E175F579543, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17 ); } // 0x883D8E175F579543
+	static int _0x883D8E175F579543() { return invoke<int>( 0x883D8E175F579543 ); } // 0x144952B66..0x144952B71 returns zero.
 	static int _0x883D8E185F579543() { return invoke<int>( 0x883D8E185F579543 ); } // 0x883D8E185F579543
 	static ScrGuid _0x884A4CF4F8B77332( Any p0 ) { return invoke<ScrGuid>( 0x884A4CF4F8B77332, p0 ); } // 0x884A4CF4F8B77332
 	static void _0x8852786E0E699005( ScrGuid p0, Any p1 ) { invoke<Void>( 0x8852786E0E699005, p0, p1 ); } // 0x8852786E0E699005
@@ -5561,7 +5574,7 @@ namespace UNKNOWN {
 	static void _0xB349B42239365CDF( int p0 ) { invoke<Void>( 0xB349B42239365CDF, p0 ); } // 0xB349B42239365CDF Takes one int id finds its entry in a large hash map copies out its fields removes it and pushes a status word into a 400 slot ring buffer.
 	static ScrGuid _0xB35C06B9018A1F95( ScrGuid p0, BOOL p1, BOOL p2 ) { return invoke<ScrGuid>( 0xB35C06B9018A1F95, p0, p1, p2 ); } // 0xB35C06B9018A1F95
 	static BOOL _0xB3A33482906E998C( int p0, int p1, int p2 ) { return invoke<BOOL>( 0xB3A33482906E998C, p0, p1, p2 ); } // 0xB3A33482906E998C
-	static void _0xB3B3ABAD40F11A62( int p0, int p1, int p2, ScrGuid p3 ) { invoke<Void>( 0xB3B3ABAD40F11A62, p0, p1, p2, p3 ); } // 0xB3B3ABAD40F11A62
+	static void _0xB3B3ABAD40F11A62( int p0, int p1, Any packed ) { invoke<Void>( 0xB3B3ABAD40F11A62, p0, p1, packed ); } // 0xB3B3ABAD40F11A62
 	static BOOL _0xB3B4C0C5D125F2C1( ScrGuid p0 ) { return invoke<BOOL>( 0xB3B4C0C5D125F2C1, p0 ); } // 0xB3B4C0C5D125F2C1
 	static void _0xB3F14DF572966FCA() { invoke<Void>( 0xB3F14DF572966FCA ); } // 0xB3F14DF572966FCA
 	static void _0xB3F48E673F454605( Any p0 ) { invoke<Void>( 0xB3F48E673F454605, p0 ); } // 0xB3F48E673F454605
@@ -5863,7 +5876,7 @@ namespace UNKNOWN {
 	static void _0xD37DE96EBD7E76AF( ScrGuid p0, int p1 ) { invoke<Void>( 0xD37DE96EBD7E76AF, p0, p1 ); } // 0xD37DE96EBD7E76AF Resolves the object identified by a 16-byte GUID, then forwards the GUID and an integer argument to an internal setter with a context pointer.
 	static Any _0xD37EFD1FF61FC00A( Any p0 ) { return invoke<Any>( 0xD37EFD1FF61FC00A, p0 ); } // 0xD37EFD1FF61FC00A
 	static void _0xD3A9B7AF2AB611C6( int p0 ) { invoke<Void>( 0xD3A9B7AF2AB611C6, p0 ); } // 0xD3A9B7AF2AB611C6
-	static int _0xD3CF049D2B06083D() { return invoke<int>( 0xD3CF049D2B06083D ); } // 0xD3CF049D2B06083D
+	static int _0xD3CF049D2B06083D( NativeStruct<18> packet ) { return invoke<int>( 0xD3CF049D2B06083D, packet ); } // 0xD3CF049D2B06083D
 	static void _0xD3D194E53D8A2876( ScrGuid p0 ) { invoke<Void>( 0xD3D194E53D8A2876, p0 ); } // 0xD3D194E53D8A2876
 	static void _0xD3DC4A2C27EBE4E7( ScrGuid p0, Any p1, BOOL p2 ) { invoke<Void>( 0xD3DC4A2C27EBE4E7, p0, p1, p2 ); } // 0xD3DC4A2C27EBE4E7
 	static void _0xD4074D363491668F( ScrGuid p0, float p1, int p2, int p3 ) { invoke<Void>( 0xD4074D363491668F, p0, p1, p2, p3 ); } // 0xD4074D363491668F
@@ -6240,7 +6253,7 @@ namespace UNKNOWN {
 	static BOOL _0xFC9D0AD97D30A03C( ScrGuid p0, int p1 ) { return invoke<BOOL>( 0xFC9D0AD97D30A03C, p0, p1 ); } // 0xFC9D0AD97D30A03C
 	static BOOL _0xFCB8DFE9665755DB( Any p0, int p1 ) { return invoke<BOOL>( 0xFCB8DFE9665755DB, p0, p1 ); } // 0xFCB8DFE9665755DB
 	static ScrGuid _0xFCE6DF4CC56FA9C8( ScrGuid p0, float p1 ) { return invoke<ScrGuid>( 0xFCE6DF4CC56FA9C8, p0, p1 ); } // 0xFCE6DF4CC56FA9C8
-	static int _0xFCF521ABE199E7EF( int p0, int p1, Any p2, ScrGuid p3 ) { return invoke<int>( 0xFCF521ABE199E7EF, p0, p1, p2, p3 ); } // 0xFCF521ABE199E7EF
+	static int _0xFCF521ABE199E7EF( int p0, int p1, Any packed ) { return invoke<int>( 0xFCF521ABE199E7EF, p0, p1, packed ); } // 0xFCF521ABE199E7EF
 	static BOOL _0xFCFD91BD6D03E398( ScrGuid p0, Any p1 ) { return invoke<BOOL>( 0xFCFD91BD6D03E398, p0, p1 ); } // 0xFCFD91BD6D03E398
 	static void _0xFD5D0406E0A81C8A( int p0, BOOL p1 ) { invoke<Void>( 0xFD5D0406E0A81C8A, p0, p1 ); } // 0xFD5D0406E0A81C8A
 	static void _0xFD65655FBAC675BE( int p0 ) { invoke<Void>( 0xFD65655FBAC675BE, p0 ); } // 0xFD65655FBAC675BE
@@ -6380,7 +6393,7 @@ namespace VEHICLE {
 	static BOOL IS_THIS_MODEL_A_QUADBIKE( Any any0 ) { return invoke<BOOL>( 0xEAFCEB0E8164EABF, any0 ); } // 0xEAFCEB0E8164EABF Grand Theft Auto V native, by hash
 	static BOOL IS_THIS_MODEL_A_TRAIN( Hash model ) { return invoke<BOOL>( 0x3E120E8B03F73707, model ); } // 0x3E120E8B03F73707
 	static BOOL IS_VEHICLE_ALARM_ACTIVATED( Vehicle vehicle ) { return invoke<BOOL>( 0xBADBA0A62170658B, vehicle ); } // 0xBADBA0A62170658B
-	static BOOL IS_VEHICLE_ATTACHED_TO_TOW_TRUCK( Entity entity0, Entity entity1 ) { return invoke<BOOL>( 0xCF8C9C9D77880E7A, entity0, entity1 ); } // 0xCF8C9C9D77880E7A Grand Theft Auto V native, by hash
+	static BOOL IS_VEHICLE_ATTACHED_TO_TOW_TRUCK( Vehicle towTruck, Vehicle towedVehicle ) { return invoke<BOOL>( 0xCF8C9C9D77880E7A, towTruck, towedVehicle ); } // Both references are checked as CVehicle by 0x140D34FC0.
 	static BOOL IS_VEHICLE_ATTACHED_TO_TRAILER( Vehicle vehicle0 ) { return invoke<BOOL>( 0xC427798F0A4DD78D, vehicle0 ); } // 0xC427798F0A4DD78D Grand Theft Auto V native, by hash
 	static BOOL IS_VEHICLE_A_CONVERTIBLE( Vehicle vehicle, BOOL p1 ) { return invoke<BOOL>( 0x4393C2F18484220C, vehicle, p1 ); } // 0x4393C2F18484220C
 	static BOOL IS_VEHICLE_DOOR_DAMAGED( Vehicle vehicle0, int i1 ) { return invoke<BOOL>( 0x1CCF9BB8A9653CFA, vehicle0, i1 ); } // 0x1CCF9BB8A9653CFA Grand Theft Auto V native, by hash

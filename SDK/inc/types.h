@@ -4,6 +4,8 @@
 
 #ifdef OPENVHOOK_GTA_VI
 
+#include "vi/Enums.h"
+
 // A script handle: two 8-byte slots, compared whole.
 struct ScrGuid
 {
