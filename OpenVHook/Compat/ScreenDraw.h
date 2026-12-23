@@ -38,6 +38,9 @@ public:
 		AddInteger,
 		AddFloat,
 		TextScaleHeight,
+		EndFeedPost,		// END_TEXT_COMMAND_THEFEED_POST_TICKER and _MESSAGETEXT: a notification above the radar
+		EndSubtitle,		// END_TEXT_COMMAND_PRINT: a line at the bottom of the screen for a time
+		RemoveFeedPost,
 		HasTextureDict,
 		TextureResolution,
 	};
@@ -86,10 +89,21 @@ private:
 		float	width;
 	};
 
+	// A notification or subtitle a script posted: Grand Theft Auto V keeps these on screen by itself, so they are drawn
+	// with the posting script's layer on each of its ticks until they run out.
+	struct Toast {
+		const void *	script = nullptr;
+		int				id = 0;
+		std::string		text;
+		ULONGLONG		until = 0;
+		bool			subtitle = false;
+	};
+
 	struct Layer {
 		const void *				script = nullptr;
 		std::vector<OverlayQuad>	building;
 		std::vector<OverlayQuad>	shown;
+		std::vector<OverlayQuad>	toasts;
 		ULONGLONG					lastTick = 0;
 	};
 
@@ -114,6 +128,8 @@ private:
 	bool			HasDictionary( const std::string & dict ) const;
 
 	Layer &			CurrentLayer();
+	int				PostToast( bool subtitle, ULONGLONG milliseconds );
+	bool			DrawToasts( const void * script, ULONGLONG now );
 	void			Submit();
 
 	Style						m_style;
@@ -128,4 +144,7 @@ private:
 	std::unordered_set<std::string>			m_missingDictionaries;
 
 	std::vector<Layer>			m_layers;
+	const void *				m_drawingFor = nullptr;
+	std::vector<Toast>			m_toasts;
+	int							m_lastToast = 0;
 };

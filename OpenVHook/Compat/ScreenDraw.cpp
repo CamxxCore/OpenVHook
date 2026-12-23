@@ -29,6 +29,12 @@ namespace {
 	// Layers whose script has not ticked for this long are dropped, as the script has ended.
 	constexpr ULONGLONG LayerLifetime = 1000;
 
+	// Where Grand Theft Auto V shows its notification feed and subtitles, as parts of the screen.
+	constexpr float FeedLeft = 0.015f, FeedWidth = 0.16f, FeedTop = 0.30f, FeedBottom = 0.80f, FeedPadding = 0.004f;
+	constexpr float FeedScale = 0.35f;
+	constexpr float SubtitleTop = 0.88f;
+	constexpr int MaxFeedPosts = 16;
+
 	struct NativeHash {
 		uint64_t			hash;
 		ScreenDraw::Native	native;
@@ -53,6 +59,12 @@ namespace {
 		{ 0xA50ABC31E3CDFAFF, N::TextIgnored },		// SET_TEXT_LEADING
 		{ 0x038C1F517D7FDCF8, N::TextIgnored },		// SET_TEXT_PROPORTIONAL
 		{ 0x25FBB336DF1804CB, N::BeginText },		// BEGIN_TEXT_COMMAND_DISPLAY_TEXT
+		{ 0x202709F4C58A0424, N::BeginText },		// BEGIN_TEXT_COMMAND_THEFEED_POST
+		{ 0xB87A37EEB7FAA67D, N::BeginText },		// BEGIN_TEXT_COMMAND_PRINT
+		{ 0x2ED7843F8F801023, N::EndFeedPost },		// END_TEXT_COMMAND_THEFEED_POST_TICKER
+		{ 0x1CCD9A37359072CF, N::EndFeedPost },		// END_TEXT_COMMAND_THEFEED_POST_MESSAGETEXT
+		{ 0x9D77056A530643F6, N::EndSubtitle },		// END_TEXT_COMMAND_PRINT
+		{ 0xBE4390CB40B3E627, N::RemoveFeedPost },	// THEFEED_REMOVE_ITEM
 		{ 0x54CE8AC98E120CAB, N::BeginText },		// BEGIN_TEXT_COMMAND_GET_SCREEN_WIDTH_OF_DISPLAY_TEXT
 		{ 0x521FB041D93DD0E4, N::BeginText },		// BEGIN_TEXT_COMMAND_GET_NUMBER_OF_LINES_FOR_STRING
 		{ 0xCD015E5BB0D96A57, N::EndDisplayText },
@@ -770,7 +782,7 @@ bool ScreenDraw::HasDictionary( const std::string & dict ) const {
 
 ScreenDraw::Layer & ScreenDraw::CurrentLayer() {
 
-	const void * script = Script::Current();
+	const void * script = m_drawingFor != nullptr ? m_drawingFor : Script::Current();
 	auto found = std::ranges::find( m_layers, script, &Layer::script );
 	if ( found != m_layers.end() ) {
 		return *found;
@@ -787,6 +799,7 @@ void ScreenDraw::Submit() {
 	std::vector<OverlayQuad> quads;
 	for ( const Layer & layer : m_layers ) {
 		quads.insert( quads.end(), layer.shown.begin(), layer.shown.end() );
+		quads.insert( quads.end(), layer.toasts.begin(), layer.toasts.end() );
 	}
 
 	if ( quads.size() > MaxOverlayQuads ) {
@@ -800,17 +813,114 @@ void ScreenDraw::Submit() {
 	ScriptEngine::Get().GetOverlay().SubmitQuads( std::move( quads ) );
 }
 
+int ScreenDraw::PostToast( bool subtitle, ULONGLONG milliseconds ) {
+
+	if ( m_text.empty() ) {
+		return 0;
+	}
+
+	const void * script = Script::Current();
+	if ( subtitle ) {
+		std::erase_if( m_toasts, [&]( const Toast & toast ) { return toast.subtitle && toast.script == script; } );
+	} else if ( std::ranges::count_if( m_toasts, [&]( const Toast & toast ) { return !toast.subtitle && toast.script == script; } ) >= MaxFeedPosts ) {
+		m_toasts.erase( std::ranges::find_if( m_toasts, [&]( const Toast & toast ) { return !toast.subtitle && toast.script == script; } ) );
+	}
+
+	Toast & toast = m_toasts.emplace_back();
+	toast.script = script;
+	toast.id = ++m_lastToast;
+	toast.text = m_text;
+	toast.until = GetTickCount64() + milliseconds;
+	toast.subtitle = subtitle;
+	return toast.id;
+}
+
+bool ScreenDraw::DrawToasts( const void * script, ULONGLONG now ) {
+
+	std::erase_if( m_toasts, [&]( const Toast & toast ) { return toast.until <= now; } );
+
+	const bool any = std::ranges::any_of( m_toasts, [&]( const Toast & toast ) { return toast.script == script; } );
+	const auto found = std::ranges::find( m_layers, script, &Layer::script );
+	if ( !any ) {
+		if ( found == m_layers.end() || found->toasts.empty() ) {
+			return false;
+		}
+
+		found->toasts.clear();
+		return true;
+	}
+
+	const Style savedStyle = m_style;
+	const std::string savedText = m_text;
+	m_drawingFor = script;
+
+	// The text commands add to the layer's frame quads, which are set aside while the notifications are drawn.
+	std::vector<OverlayQuad> frame;
+	frame.swap( CurrentLayer().building );
+
+	// Notifications stack upwards from above the radar, the newest lowest, as Grand Theft Auto V's feed does.
+	float bottom = FeedBottom;
+	bool full = false;
+	for ( auto toast = m_toasts.rbegin(); toast != m_toasts.rend(); ++toast ) {
+		if ( toast->script != script ) {
+			continue;
+		}
+
+		m_text = toast->text;
+		m_style = {};
+
+		if ( toast->subtitle ) {
+			m_style.scale = 0.5f;
+			m_style.justification = 0;
+			m_style.outline = true;
+			DrawTextCommand( 0.5f, SubtitleTop );
+			continue;
+		}
+
+		m_style.scale = FeedScale;
+		m_style.wrapStart = FeedLeft + FeedPadding;
+		m_style.wrapEnd = FeedLeft + FeedWidth - FeedPadding;
+		const float height = ( std::max )( 1, LineCount( m_style.wrapStart ) ) * FeedScale * LineHeightPerScale + 3.0f * FeedPadding;
+		if ( full || bottom - height < FeedTop ) {
+			full = true;
+			continue;
+		}
+
+		OverlayQuad box;
+		box.texture = WhiteTexture();
+		box.left = FeedLeft, box.right = FeedLeft + FeedWidth;
+		box.top = bottom - height, box.bottom = bottom;
+		box.r = box.g = box.b = 0.0f, box.a = 0.72f;
+		CurrentLayer().building.push_back( box );
+
+		DrawTextCommand( m_style.wrapStart, box.top + FeedPadding );
+		bottom = box.top - FeedPadding;
+	}
+
+	Layer & layer = CurrentLayer();
+	layer.toasts.swap( layer.building );
+	layer.building.swap( frame );
+
+	m_drawingFor = nullptr;
+	m_style = savedStyle;
+	m_text = savedText;
+	return true;
+}
+
 void ScreenDraw::EndTick( const void * script, bool ran ) {
 
 	const ULONGLONG now = GetTickCount64();
 	bool changed = false;
 
+	// A notification outlives the frame it was posted in, so it is drawn while its script waits as well.
+	changed = DrawToasts( script, now );
+
 	if ( auto found = std::ranges::find( m_layers, script, &Layer::script ); found != m_layers.end() ) {
+		found->lastTick = now;
 		if ( ran ) {
-			changed = !found->building.empty() || !found->shown.empty();
+			changed |= !found->building.empty() || !found->shown.empty();
 			found->shown.swap( found->building );
 			found->building.clear();
-			found->lastTick = now;
 		} else if ( !found->shown.empty() ) {
 			found->shown.clear();
 			changed = true;
@@ -819,6 +929,10 @@ void ScreenDraw::EndTick( const void * script, bool ran ) {
 
 	const auto stale = std::ranges::remove_if( m_layers, [&]( const Layer & layer ) { return now - layer.lastTick > LayerLifetime; } );
 	if ( !stale.empty() ) {
+		for ( const Layer & layer : stale ) {
+			std::erase_if( m_toasts, [&]( const Toast & toast ) { return toast.script == layer.script; } );
+		}
+
 		m_layers.erase( stale.begin(), stale.end() );
 		changed = true;
 	}
@@ -910,6 +1024,21 @@ uint64_t * ScreenDraw::Invoke( Native native, NativeContext & context ) {
 		case Native::EndDisplayText:
 			DrawTextCommand( real( 0 ), real( 1 ) );
 			m_style = {};
+			break;
+
+		// Long enough to read: Grand Theft Auto V times a notification by its length.
+		case Native::EndFeedPost:
+			results[0] = static_cast<uint32_t>( PostToast( false, std::clamp<ULONGLONG>( 3500 + 55 * m_text.size(), 4000, 10000 ) ) );
+			m_style = {};
+			break;
+
+		case Native::EndSubtitle:
+			PostToast( true, static_cast<ULONGLONG>( std::clamp( static_cast<int>( argument( 0 ) ), 500, 30000 ) ) );
+			m_style = {};
+			break;
+
+		case Native::RemoveFeedPost:
+			std::erase_if( m_toasts, [&]( const Toast & toast ) { return !toast.subtitle && toast.id == static_cast<int>( argument( 0 ) ); } );
 			break;
 
 		case Native::EndWidth:			results[0] = FloatSlot( TextWidth() ); break;

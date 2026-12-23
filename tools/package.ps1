@@ -41,6 +41,7 @@ New-Item -ItemType Directory -Force $Out, "$runtime\bin", "$sdk\lib", "$sample\s
 try {
     foreach ($name in 'ScriptHookV.dll', 'dinput8.dll', 'xinput1_4.dll') { Copy-WithoutPdbPath (Join-Path $bin $name) (Join-Path $runtime "bin\$name") }
     Copy-Item (Join-Path $texts 'readme.txt') $runtime
+    Copy-Item (Join-Path $texts 'Install.cmd') $runtime
     Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $runtime 'LICENSE.txt')
     Copy-Item (Join-Path $repo 'CHANGELOG.md') $runtime
 

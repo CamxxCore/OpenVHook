@@ -2,6 +2,14 @@
 
 ## After version 1.0.2 (not yet released)
 
+- **An install helper.** `Install.cmd` in the download finds your Grand Theft Auto V or VI folder and any LarpCity or
+  LarpMoreBetter harness on the computer, puts OpenVHook's files where that setup loads them from, and shows you the
+  folder your mods go in. It can also install Script Hook V .NET from a copy you have downloaded, and shows where .NET
+  mods go. The first file it replaces is kept beside it with `.previous` added to its name.
+- **Notifications and subtitles.** Grand Theft Auto V mods that post a notification to the feed or print a line at the
+  bottom of the screen now show it on Grand Theft Auto VI: notifications stack on the left above the radar, and the
+  printed line appears at the bottom centre. They stay up for their full time while the mod waits.
+
 For Grand Theft Auto V menus on Grand Theft Auto VI:
 
 - **Closer fonts.** Menu text uses Windows fonts nearer to Grand Theft Auto V's, and no longer depends on a font that

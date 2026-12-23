@@ -14,6 +14,7 @@ Contents
 bin\ScriptHookV.dll   the script hook
 bin\dinput8.dll       the asi loader
 bin\xinput1_4.dll     the same asi loader under another name
+Install.cmd           the install helper
 CHANGELOG.md          what is new
 
 dinput8.dll and xinput1_4.dll do the same job, so use only one of them. Start
@@ -27,7 +28,13 @@ ScriptHookV.dll needs the Microsoft Visual C++ Redistributable (x64), version
 Installing
 ----------
 
-The steps are the same for both games.
+The quick way: double-click Install.cmd. It finds your game and any harness on
+this computer, puts the files in the right place for it, and then shows you
+the folder your mods go in. It can install Script Hook V .NET as well if you
+have its files. You can also drag a game or harness folder onto Install.cmd to
+install there directly.
+
+To install by hand, follow the steps below. They are the same for both games.
 
 1. Copy ScriptHookV.dll and dinput8.dll into the game folder, next to the
    game's .exe.
